@@ -1,3 +1,4 @@
+import { database } from "./postgres.js";
 import { memory } from "./memory.js";
 import { authRoutes, normalize } from "./auth.js";
 import { readFileSync } from "node:fs";
@@ -192,12 +193,13 @@ export function createApp(db = memory()) {
   }, 500 / HZ);
   http.on("close", () => {
     clearInterval(timer);
+    db.close?.();
     for (const code of rooms.keys()) closeRoom(code);
   });
   return { http, io };
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
-  createApp().http.listen(process.env.PORT || 3000);
+  createApp(await database()).http.listen(process.env.PORT || 3000);
 
 export function advanceClock(next, now, step) {
   for (let i = 0; i < MAX_STEPS && next <= now; i++) {

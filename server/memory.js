@@ -4,6 +4,7 @@ export function memory() {
   const players = new Map(),
     sessions = new Map();
   return {
+    async close() {},
     async register(nick, nick_lower, pin_hash) {
       if (players.has(nick_lower)) return;
       const p = {
