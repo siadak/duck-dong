@@ -19,6 +19,12 @@ export function game() {
     y: H / 2,
     length: 1,
     power: 1,
+    charge: 0,
+    smashes: 0,
+    dash: 0,
+    cooldown: 0,
+    vx: 0,
+    vy: 0,
   }));
   return {
     paddles,
@@ -44,6 +50,8 @@ export function tick(s, inputs, emit) {
   }
   const winner = simulate(s, inputs, 1 / HZ, emit);
   if (winner === undefined) return;
+  for (const p of s.paddles)
+    Object.assign(p, { charge: 0, smashes: 0, dash: 0 });
   s.balls = serve(1 - winner);
   s.phase = ++s.score[winner] === WIN ? "over" : "break";
   s.ticks = s.phase === "over" ? 0 : (BREAK * HZ) / 1000;

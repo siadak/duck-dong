@@ -120,3 +120,6 @@ p {
   color: #bcb9e0;
   margin-bottom: 0;
 }
+canvas {
+  user-select: none;
+}

@@ -1,3 +1,4 @@
+import { DASH_CD, CHARGE } from "../shared/config.js";
 import {
   W,
   H,
@@ -105,6 +106,31 @@ export function draw(s, t) {
     label(s.names[i] || "…", x, 16, 8, colors[i]);
     label(s.score[i], x, 42, 18, colors[i]);
     const len = LENGTH * p.length;
+    const px = p.x * scale,
+      top = (p.y - len / 2) * scale;
+    if (p.charge) {
+      c.shadowColor = colors[i];
+      c.shadowBlur = 10;
+      rect(px - 4, top, 8, len * scale, colors[i] + "55");
+      c.shadowBlur = 0;
+      rect(
+        px + (i ? -7 : 5),
+        top,
+        2,
+        (len * scale * p.charge) / CHARGE,
+        "white",
+      );
+    }
+    if (p.cooldown) {
+      rect(px + (i ? -10 : 8), top, 2, len * scale, "#424567");
+      rect(
+        px + (i ? -10 : 8),
+        top,
+        2,
+        len * scale * (1 - p.cooldown / DASH_CD),
+        colors[i],
+      );
+    }
     rect(
       (p.x - THICK / 2) * scale,
       (p.y - len / 2) * scale,

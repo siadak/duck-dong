@@ -118,6 +118,19 @@ socket.on("state", (s) => {
   frames.push({ s, t: performance.now() });
   if (frames.length > 30) frames.shift();
 });
+let charging = false;
+canvas.onmousedown = (e) => {
+  e.preventDefault();
+  if (e.button === 0) charging = true;
+  if (e.button === 2 && socket.connected) socket.emit("dash");
+};
+document.onmouseup = (e) => {
+  if (e.button === 0) charging = false;
+};
+window.onblur = () => {
+  charging = false;
+};
+canvas.ondragstart = () => false;
 canvas.oncontextmenu = (e) => e.preventDefault();
 document.onmousemove = (e) => {
   const r = canvas.getBoundingClientRect();
@@ -137,7 +150,7 @@ setInterval(() => {
   )
     return;
   const seq = inputs.record(predicted, performance.now());
-  socket.volatile.emit("input", { ...input, seq });
+  socket.volatile.emit("input", { ...input, seq, charging });
 }, 1000 / SEND);
 function paint(t) {
   const dt = Math.max(0, t - (lastPaint ?? t)) / 1000;
@@ -154,16 +167,20 @@ function paint(t) {
     }
     const newest = frames.at(-1);
     const s = newest.s;
-    if (input && !s.paused && s.phase !== "over") move(predicted, input, dt);
+    if (input && !s.paused && s.phase !== "over")
+      move(predicted, { ...input, charging }, dt);
+    const paddles = s.paddles.map((p, i) =>
+      i === side ? predicted : mix(a.s.paddles[i], b?.s.paddles[i]),
+    );
     draw(
       {
         ...s,
-        paddles: s.paddles.map((p, i) =>
-          i === side ? predicted : mix(a.s.paddles[i], b?.s.paddles[i]),
-        ),
+        paddles,
         balls:
           s.phase === "play" && !s.paused
-            ? s.balls.map((ball) => extrapolateBall(ball, t - newest.t))
+            ? s.balls.map((ball) =>
+                extrapolateBall(ball, t - newest.t, paddles),
+              )
             : s.balls,
       },
       t,

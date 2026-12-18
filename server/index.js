@@ -1,3 +1,4 @@
+import { dash } from "../public/shared/physics.js";
 import express from "express";
 import { createServer } from "node:http";
 import { randomBytes, randomUUID } from "node:crypto";
@@ -76,8 +77,13 @@ export function createApp() {
           v.seq <= player.ack
         )
           return;
-        player.input = { x: v.x, y: v.y };
+        player.input = { x: v.x, y: v.y, charging: v.charging === true };
         player.ack = v.seq;
+      });
+      const playing = () =>
+        room.state.phase === "play" && ps.every((p) => p?.online);
+      socket.on("dash", () => {
+        if (playing()) dash(room.state.paddles[side], player.input);
       });
       socket.on("again", () => {
         if (room.state.phase !== "over") return;
