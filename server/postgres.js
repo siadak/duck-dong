@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+import { connectionError, retryConnection, logFailure } from "./connection.js";
 import { elo } from "./results.js";
 import { TOP, RECENT } from "../public/shared/config.js";
 import pg from "pg";
@@ -15,12 +17,18 @@ export async function database(url = process.env.DATABASE_URL) {
   return postgres(
     new pg.Pool({
       connectionString: uri.href,
+      idleTimeoutMillis: 30000,
+      connectionTimeoutMillis: 10000,
       ssl: { rejectUnauthorized: true },
     }),
   );
 }
 export async function postgres(pool) {
-  await pool.query(`
+  pool.on("error", (err) =>
+    logFailure("Postgres: błąd bezczynnego połączenia", err),
+  );
+  const query = (...args) => retryConnection(() => pool.query(...args));
+  await query(`
  CREATE TABLE IF NOT EXISTS players(
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(), nick text NOT NULL,nick_lower text NOT NULL UNIQUE,
  pin_hash text NOT NULL,avatar jsonb NOT NULL DEFAULT '{}',elo integer NOT NULL DEFAULT ${INITIAL_ELO},
@@ -34,61 +42,16 @@ export async function postgres(pool) {
  CREATE INDEX IF NOT EXISTS matches_left ON matches(player1_id,created_at DESC);
  CREATE INDEX IF NOT EXISTS matches_right ON matches(player2_id,created_at DESC);
  `);
-  const one = async (sql, ...values) => (await pool.query(sql, values)).rows[0];
+  const one = async (sql, ...values) => (await query(sql, values)).rows[0];
   return {
     async record(m) {
-      const c = await pool.connect();
-      try {
-        await c.query("BEGIN");
-        const { player1_id: a, player2_id: b, winner } = m;
-        let change = 0;
-        if (b) {
-          // Always lock the players in the same order, including simultaneous rematches.
-          const { rows } = await c.query(
-            "select id,elo from players where id in ($1,$2) order by id for update",
-            [a, b],
-          );
-          change = elo(
-            rows.find((p) => p.id === a).elo,
-            rows.find((p) => p.id === b).elo,
-            winner,
-          );
-          for (const [id, diff, won] of [
-            [a, change, 1 - winner],
-            [b, -change, winner],
-          ]) {
-            await c.query(
-              "update players set elo=elo+$2,wins=wins+$3,losses=losses+$4 where id=$1",
-              [id, diff, won, 1 - won],
-            );
-          }
-        }
-        await c.query(
-          "insert into matches(mode,player1_id,player2_id,bot_level,score1,score2,winner,elo_change,settings) values($1,$2,$3,$4,$5,$6,$7,$8,$9)",
-          [
-            m.mode,
-            a,
-            b,
-            m.bot_level,
-            m.score1,
-            m.score2,
-            winner,
-            change,
-            m.settings,
-          ],
-        );
-        await c.query("COMMIT");
-        return change;
-      } catch (err) {
-        await c.query("ROLLBACK");
-        throw err;
-      } finally {
-        c.release();
-      }
+      // Reuse the match ID even if the server committed but the reply was lost.
+      const id = randomUUID();
+      return retryConnection(() => recordAttempt(pool, m, id));
     },
     async ranking(id) {
       return (
-        await pool.query(
+        await query(
           `select * from (select id,nick,avatar,elo,wins,losses,row_number() over(order by elo desc,id)::int as rank from players) r
  where rank<=$1 or id=$2 order by rank`,
           [TOP, id ?? null],
@@ -97,7 +60,7 @@ export async function postgres(pool) {
     },
     async history(id) {
       return (
-        await pool.query(
+        await query(
           `select p.nick,p.avatar,m.bot_level,m.created_at,
  case when m.player1_id=$1 then score1 else score2 end as mine,
  case when m.player1_id=$1 then score2 else score1 end as theirs,
@@ -114,14 +77,19 @@ export async function postgres(pool) {
     avatar: (p, a) => one("update players set avatar=$2 where id=$1", p.id, a),
     register: (nick, key, hash) =>
       one(
-        "insert into players(nick,nick_lower,pin_hash) values($1,$2,$3) on conflict do nothing returning *",
+        "insert into players(nick,nick_lower,pin_hash,id) values($1,$2,$3,$4) on conflict(nick_lower) do update set nick=players.nick where players.id=excluded.id returning *",
         nick,
         key,
         hash,
+        randomUUID(),
       ),
     find: (key) => one("select * from players where nick_lower=$1", key),
     session: (token, p) =>
-      one("insert into sessions(token,player_id) values($1,$2)", token, p.id),
+      one(
+        "insert into sessions(token,player_id) values($1,$2) on conflict(token) do nothing",
+        token,
+        p.id,
+      ),
     resolve: (token) =>
       one(
         "select p.* from players p join sessions s on p.id=s.player_id where s.token=$1",
@@ -130,4 +98,78 @@ export async function postgres(pool) {
     logout: (token) => one("delete from sessions where token=$1", token),
     close: () => pool.end(),
   };
+}
+
+async function recordAttempt(pool, m, id) {
+  const c = await pool.connect();
+  let discard = false;
+  const onError = (err) => {
+    discard = true;
+    logFailure("Postgres: przerwane połączenie transakcji", err);
+  };
+  c.on?.("error", onError);
+  try {
+    await c.query("BEGIN");
+    const { player1_id: a, player2_id: b, winner } = m;
+    let change = 0;
+    if (b) {
+      // Lock both players in a stable order before calculating Elo.
+      const { rows } = await c.query(
+        "select id,elo from players where id in ($1,$2) order by id for update",
+        [a, b],
+      );
+      change = elo(
+        rows.find((p) => p.id === a).elo,
+        rows.find((p) => p.id === b).elo,
+        winner,
+      );
+    }
+    const inserted = await c.query(
+      "insert into matches(id,mode,player1_id,player2_id,bot_level,score1,score2,winner,elo_change,settings) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) on conflict(id) do nothing",
+      [
+        id,
+        m.mode,
+        a,
+        b,
+        m.bot_level,
+        m.score1,
+        m.score2,
+        winner,
+        change,
+        m.settings,
+      ],
+    );
+    if (inserted.rowCount === 0) {
+      const { rows } = await c.query(
+        "select elo_change from matches where id=$1",
+        [id],
+      );
+      change = rows[0].elo_change;
+    } else if (b) {
+      for (const [player, diff, won] of [
+        [a, change, 1 - winner],
+        [b, -change, winner],
+      ]) {
+        await c.query(
+          "update players set elo=elo+$2,wins=wins+$3,losses=losses+$4 where id=$1",
+          [player, diff, won, 1 - won],
+        );
+      }
+    }
+    await c.query("COMMIT");
+    return change;
+  } catch (err) {
+    discard ||= connectionError(err);
+    if (!discard) {
+      try {
+        await c.query("ROLLBACK");
+      } catch {
+        discard = true;
+      }
+    }
+    throw err;
+  } finally {
+    c.off?.("error", onError);
+    c.release(discard);
+  }
 }

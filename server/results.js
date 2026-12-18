@@ -1,3 +1,4 @@
+import { logFailure } from "./connection.js";
 import { ELO_K, ELO_SCALE } from "../public/shared/config.js";
 export function elo(a, b, winner) {
   const expected = 1 / (1 + 10 ** ((b - a) / ELO_SCALE));
@@ -37,7 +38,7 @@ export async function finish(db, players, s) {
     });
     s.result = { change: right.bot ? null : change };
   } catch (err) {
-    console.error("Nie udało się zapisać wyniku", err.code);
+    logFailure("Nie udało się zapisać wyniku", err);
     s.result = { error: true };
   } finally {
     s.saving = false;

@@ -1,3 +1,4 @@
+import { connectionError, unavailable } from "./connection.js";
 import { finish, forfeit } from "./results.js";
 import { specials } from "../public/shared/specials/index.js";
 import { BOT } from "../public/shared/config.js";
@@ -23,6 +24,10 @@ export function createApp(db = memory()) {
   const app = express();
   app.use(express.json({ limit: "4kb" }));
   const auth = authRoutes(app, db);
+  app.use((err, req, res, next) => {
+    if (!connectionError(err)) return next(err);
+    res.status(503).json({ error: unavailable });
+  });
   app.get("/version", (req, res) =>
     res.json({
       version,
@@ -66,7 +71,7 @@ export function createApp(db = memory()) {
         try {
           user = await auth.resolve(data.session);
         } catch {
-          return reject("Błąd bazy danych");
+          return reject(unavailable);
         }
         if (!user) return reject("Sesja wygasła");
         if (joined || !socket.connected) return;
