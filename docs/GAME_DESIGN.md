@@ -19,6 +19,8 @@ Duck Dong to Pong 1 na 1 online w przeglądarce, nastawiony na umiejętności. G
 - Hitstop: po odbiciu piłka zatrzymuje się na chwilę, 30–120 ms, dłużej przy większej prędkości.
 - Silnik obsługuje kilka piłek naraz (multiball z bonusów).
 
+- Licznik pokazuje największą szybkość spośród piłek po przeliczeniu ×130/MAX. Start to 40 km/h, MAX to 130 km/h, limit specjalny to 163 km/h. Im większa szybkość, tym dłuższa smuga i cieplejszy kolor od białego przez żółty i pomarańczowy do czerwonego. Mocne uderzenia powiększają licznik.
+
 ## Sterowanie
 - Ruch myszy: paletka.
 - Lewy przycisk przytrzymany: ładowanie smasha.
@@ -29,24 +31,26 @@ Duck Dong to Pong 1 na 1 online w przeglądarce, nastawiony na umiejętności. G
 ## Smash (etap 2)
 - Ładowanie do 1 s; podczas ładowania paletka porusza się o 40% wolniej i świeci.
 - Odbicie naładowaną paletką mnoży prędkość piłki do 2,2× od progu 0,25 s, zależnie od czasu ładowania.
-- Kolejne smashe tego samego gracza w jednej wymianie dają coraz mniejszy przyrost (każdy o 25% słabszy), a punkt zeruje oba liczniki. Smash wydłuża hitstop o 60 ms, dodaje wstrząs, dźwięk i napis SMASH! Pionowy wskaźnik i poświata pokazują stan ładowania.
+- Kolejne smashe tego samego gracza w jednej wymianie dają coraz mniejszy przyrost (każdy o 25% słabszy), a punkt zeruje oba liczniki. Smash wydłuża hitstop o 60 ms, dodaje wstrząs, dźwięk i napis SMASH! Pionowy wskaźnik i poświata pokazują stan ładowania. Przy pełnym naładowaniu widać błysk i słychać sygnał. Po trafieniu pojawia się mnożnik, a piłka i smuga są czerwone do końca przelotu.
 
 ## Dash (etap 2)
-- Krótki zryw paletki (150 ms z prędkością 3 × MOVE) w stronę kursora w granicach strefy, odnowienie 1,5 s, wskaźnik odnowienia, smuga paletki i dźwięk.
+- Zryw w stronę środka do 140 jednostek w 120 ms w granicach strefy. W pionie paletka nadal śledzi mysz, po zrywie wraca do kursora z normalnym ograniczeniem prędkości. Odnowienie trwa 1,5 s.
+- W trakcie zrywu i przez kolejne 80 ms odbicie daje mnożnik ×1,7 zamiast zwykłej premii za ruch w przód. Mnożnik łączy się ze smashem do 1,25 × MAX. Ruch pionowy nadaje spin. Hitstop trwa 140 ms, a napis DASH!, wstrząs, dźwięk i ognista smuga sygnalizują trafienie.
 
 ## Podkręcenie (etap 2)
 - Pionowa prędkość paletki w chwili uderzenia nadaje piłce rotację. Tor piłki wygina się, rotacja słabnie o połowę co 0,6 s. Serwer wyznacza prędkość paletki z przesunięcia w jednym kroku. Spin obraca wektor prędkości z początkową szybkością do 2,4 rad/s. Składowa pozioma zawsze zachowuje co najmniej 35% prędkości.
 - Ruch paletki w stronę piłki w chwili uderzenia dodaje piłce do 15% prędkości.
 
 ## Pasek specjala (etap 3)
-- Pasek pod wynikiem zyskuje 8 punktów procentowych za odbicie i 15 po stracie punktu.
+- Odbicie daje od 5% na środku do 15% na krawędzi, liniowo względem odległości od środka. Po stracie punktu gracz zyskuje 10%.
+- Niezależnie od bonusów co 6–10 s pojawia się gwiazdka w środkowej części planszy, do dwóch naraz. Znika po 12 s gry, miga przez ostatnie 2 s. Trafienie piłką daje ostatniemu odbijającemu 25%, iskry, dźwięk i informację przy pasku.
 - Pełny pasek + spacja: uzbrojenie na 3 s z miganiem paletki. Pierwsze odbicie zużywa pasek. Po upływie czasu bez trafienia pełny pasek wraca.
 - Pierwszy specjal, Superstrzał: prędkość wejściowa ×1,5 w przedziale od 0,9 × MAX do 1,25 × MAX, spin 6 rad/s, hitstop 220 ms, silny wstrząs, błysk i dźwięk.
 - System ma pozwalać dodawać kolejne specjale (osobny plik na specjal).
 
-## Ściana ze szczeliną (etap 3)
-- Po każdych 3 punktach obu stron łącznie na środku planszy pojawia się pionowa ściana ze szczeliną 2,5 raza szerszą niż piłka, w losowej wysokości.
-- Ściana miga przez pierwszą sekundę wymiany, potem odbija piłkę poza szczeliną. Ma grubość 6 jednostek, a szczelina ma wysokość 25 jednostek. Ściana znika po 20 s albo po zdobyciu punktu.
+## Ściana z cegieł
+- Co 3 punkty łącznie, poza rundami specjalnymi, ściana miga przez sekundę, a potem stoi do końca wymiany. Ma grubość 6 i 23 pełne segmenty o wysokości ok. 19,6 jednostki.
+- Piłka odbija się i wybija wszystkie cegły w miejscu kontaktu, na styku dwie. Otwór przepuszcza kolejne piłki. Bot sprawdza tor na tej samej geometrii bez uszkadzania cegieł.
 
 ## Bonusy (etap 4)
 - Pojawiają się w losowych miejscach środkowej części planszy (poza strefami paletek), co 8–15 s, maks. 2 naraz.
@@ -75,7 +79,8 @@ Duck Dong to Pong 1 na 1 online w przeglądarce, nastawiony na umiejętności. G
 - Lista aktywnych efektów zawiera moment wygaśnięcia w krokach symulacji. Czas biegnie podczas gry, także w trakcie hitstopu. Ponowne zebranie takiego samego efektu czasowego dla tego samego celu odnawia czas. Przeciwne mnożniki długości i mocy działają łącznie.
 - Przelot kończy się przy paletce, tarczy, ścianie środkowej lub po punkcie. Po punkcie pozostały czas powiększenia piłki przechodzi na serwis. Przy kilku powiększonych piłkach obowiązuje najpóźniejszy termin wygaśnięcia.
 - Tylko rywal widzi mgłę na swojej połowie lub traci z oczu niewidzialną piłkę w połowie drogi od zebrania do swojej paletki. Pozycja pozostaje w stanie sieciowym.
-- Ikony 12×12 i paski czasu przy wyniku pokazują efekty. Nazwa zebranego bonusu pojawia się na 1,4 s nad planszą.
+- Ikony 24×24 przy wyniku mają ramki zielone dla efektów korzystnych i czerwone dla wrogich. Pasek pokazuje czas, a dla efektów bez zegara pozostaje pełny do zużycia. Ikony na planszy pulsują. Nazwa i opis pojawiają się w kolorze odbiorcy na 2 s.
+- „Jak grać?” w menu i poczekalni pobiera specjale, bonusy i rundy z serwerowego GET /catalog. Dodaj do każdego wpisu jednozdaniowy opis po polsku w polu description.
 
 ## Wygląd i dźwięk
 - Pixel art: gra rysowana na niskiej rozdzielczości wewnętrznej (480 x 270) i skalowana bez wygładzania (imageSmoothingEnabled = false, image-rendering: pixelated). Fizyka liczy się w jednostkach 800 x 450, niezależnie od rysowania.
@@ -105,7 +110,7 @@ Duck Dong to Pong 1 na 1 online w przeglądarce, nastawiony na umiejętności. G
 ## Etapy
 1. Podstawa: pokoje, ruch paletki 2D, piłka z przyspieszaniem i hitstopem, punkty, pixel art, efekty, dźwięki.
 2. Smash, dash, podkręcenie.
-3. Pasek specjala i Superstrzał, ściana ze szczeliną.
+3. Pasek specjala i Superstrzał, ściana z cegieł.
 4. Bonusy i ustawienia pokoju.
 
 ## Profile i statystyki
@@ -115,14 +120,14 @@ Duck Dong to Pong 1 na 1 online w przeglądarce, nastawiony na umiejętności. G
 - Ukończone PvP dwóch profili i walkowery aktualizują ranking. Przy walkowerze zachowujemy faktyczne punkty i oznaczenie WO. Gra z botem trafia tylko do historii. Mecze z gościem nie trafiają do bazy. Postgres przechowuje players, sessions i matches. Bez DATABASE_URL dane żyją do restartu.
 
 ## Bot i wybór specjala
-Bot analizuje najbliższy dolot do paletki przez maksymalnie 4 s z odbiciami i spinem. Podejmuje decyzje co 300, 180 lub 90 ms. Maksymalny losowy błąd pionowy wynosi odpowiednio 75, 40 i 9 jednostek. Łatwy bot używa tylko ruchu. Średni może ładować smash i wykonać dash. Trudny dodatkowo uzbraja Superstrzał i dobiera miejsce kontaktu pod bonus. Bot używa tych samych ograniczeń ruchu i odnowień co człowiek.
+Bot analizuje najbliższy dolot do paletki przez maksymalnie 4 s z odbiciami i spinem. Podejmuje decyzje co 300, 180 lub 90 ms. Maksymalny losowy błąd pionowy wynosi odpowiednio 75, 40 i 9 jednostek. Łatwy bot używa tylko ruchu. Średni może ładować smash i wykonać dash. Trudny dodatkowo uzbraja specjal meczu i dobiera miejsce kontaktu pod bonus. Bot używa tych samych ograniczeń ruchu i odnowień co człowiek.
 
-Każdy wybiera swój specjal przed rozpoczęciem meczu. Oprócz Superstrzału dostępne są Potrójny strzał (dwie dodatkowe piłki pod kątem ±20°) i Mur obronny (4 s wielokrotnych odbić na własnej krawędzi). Rewanż zachowuje wybory.
+Gospodarz wybiera wspólny specjal lub domyślną opcję Losowy. Serwer losuje z rejestru przy starcie, a przez odliczanie pokazuje nazwę, ikonę i opis. Przy obu paskach pozostają nazwa i ikona. Oprócz Superstrzału dostępne są Potrójny strzał (dwie dodatkowe piłki pod kątem ±20°) i Mur obronny (4 s wielokrotnych odbić na własnej krawędzi). Rewanż zachowuje ustawienie, więc przy opcji Losowy losowanie odbywa się ponownie.
 
 ## Rundy specjalne
-Po punkcie szansa wynosi 25%, z wyłączeniem wymiany po rundzie specjalnej oraz piłki meczowej. Przez 2 s widać zapowiedź. Podczas takiej wymiany nie pojawiają się przedmioty ani standardowa ściana. Trwające efekty czasowe zachowują swoje zegary.
+Po punkcie szansa wynosi 25%, z wyłączeniem wymiany po rundzie specjalnej oraz piłki meczowej. Przez 2 s widać zapowiedź. Podczas takiej wymiany nie pojawiają się bonusy ani standardowa ściana. Trwające efekty czasowe zachowują swoje zegary.
 
-- Rozbijana ściana ma 15 pól, jeden losowy otwór i cegły wytrzymujące dwa trafienia.
+- Rozbijana ściana ma takie same cegły jak zwykła ściana, ale zaczyna z jednym losowym otworem.
 - Złota piłka daje 2 punkty.
 - Hipertempo zaczyna się przy 70% MAX.
 - Ciemność odsłania koła o promieniu 48 pikseli obrazu wokół piłek i paletek.
