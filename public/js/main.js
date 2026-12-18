@@ -1,3 +1,4 @@
+import { legend } from "./legend.js";
 import { editAvatar, portrait } from "./avatar.js";
 import { account, player } from "./account.js";
 import { NOTICE } from "../shared/config.js";
@@ -16,6 +17,7 @@ const canvas = $("canvas"),
   form = $("#setup"),
   panel = $("article"),
   button = $("#action");
+const updateLegend = legend($("#legend"));
 const socket = io({ autoConnect: false });
 let code =
   new URLSearchParams(location.search).get("room")?.toUpperCase() || "";
@@ -132,6 +134,7 @@ socket.on("fx", (e) => {
 socket.on("state", (s) => {
   const prev = frames.at(-1)?.s;
   const own = s.paddles[side];
+  updateLegend(own);
   predicted =
     !prev || s.paused || s.phase === "over" || prev.phase === "over"
       ? { ...own }

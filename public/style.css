@@ -237,3 +237,32 @@ section > form {
 #setup h2 {
   margin-bottom: 1.5cqw;
 }
+main {
+  width: min(94vw, 130vh, 1200px);
+}
+#legend {
+  margin-top: 2cqw;
+  display: flex;
+  justify-content: space-around;
+  color: #d4d0ee;
+  font-size: 1.55cqw;
+}
+#legend span {
+  display: flex;
+  align-items: center;
+  gap: 1cqw;
+}
+#legend canvas {
+  width: 1.6cqw;
+}
+#legend span:last-child canvas {
+  width: 3.75cqw;
+}
+.cooling {
+  opacity: 0.35;
+  filter: grayscale(1);
+}
+.full {
+  color: #ffdb58;
+  filter: drop-shadow(0 0 0.45cqw #ffb824);
+}
