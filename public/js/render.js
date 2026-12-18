@@ -1,4 +1,11 @@
-import { STAR_BLINK, STAR_METER, LIGHT } from "../shared/config.js";
+import { kmh } from "../shared/physics.js";
+import {
+  SLOW,
+  SPEED_COLORS,
+  STAR_BLINK,
+  STAR_METER,
+  LIGHT,
+} from "../shared/config.js";
 import { SMASH_FX, GHOSTS } from "../shared/config.js";
 const ghosts = [[], []];
 import { avatar } from "./avatar.js";
@@ -119,15 +126,14 @@ function glyph(rows, x, y, color, size = 1) {
     }),
   );
 }
-let trail = [],
-  hit,
-  point;
+const trails = new Map();
+let hit, point;
 export function effect(e) {
   if (e.type === "charged") charged[e.side] = performance.now();
   if (e.type === "star") stars[e.side] = { ...e, t: performance.now() };
   if (e.type === "point") {
     point = { ...e, t: performance.now() };
-    trail = [];
+    trails.clear();
   }
   if (
     e.type === "dashHit" ||
@@ -313,24 +319,44 @@ export function draw(s, t) {
           : colors[i],
     );
   });
-  if (s.phase === "play" && visible(s.balls[0], s.viewer)) {
-    trail.push({ ...s.balls[0] });
-    if (trail.length > FX.trail) trail.shift();
-    trail.forEach(({ x, y }, i) => {
-      c.globalAlpha = (i / FX.trail) * 0.5;
-      rect(
-        x * scale - 2,
-        y * scale - 2,
-        4,
-        4,
-        s.balls[0].smash > 1 ? "#ff374f" : "#a7dafa",
-      );
-    });
-    c.globalAlpha = 1;
-  } else trail = [];
+  let fastest = 0;
   for (const b of s.balls) {
-    if (!visible(b, s.viewer)) continue;
-    const r = b.radius ?? R;
+    const speed =
+      Math.hypot(b.vx, b.vy) * (s.paddles[Number(b.vx > 0)].slow ? SLOW : 1);
+    fastest = Math.max(fastest, speed);
+    if (!visible(b, s.viewer)) {
+      trails.delete(b.id);
+      continue;
+    }
+    const r = b.radius ?? R,
+      ratio = Math.min(1, Math.max(0, (speed - START) / (MAX - START)));
+    const color =
+      b.smash > 1
+        ? "#ff374f"
+        : SPEED_COLORS[
+            Math.min(
+              SPEED_COLORS.length - 1,
+              Math.floor(ratio * SPEED_COLORS.length),
+            )
+          ];
+    if (s.phase === "play") {
+      const path = trails.get(b.id) ?? [];
+      path.push({ x: b.x, y: b.y });
+      const limit = Math.round(FX.trail * (0.4 + ratio + (b.fire ? 0.8 : 0)));
+      if (path.length > limit) path.splice(0, path.length - limit);
+      trails.set(b.id, path);
+      path.forEach(({ x, y }, i) => {
+        c.globalAlpha = (0.7 * i) / path.length;
+        rect(
+          x * scale - 2,
+          y * scale - 2,
+          4,
+          4,
+          b.fire ? (i < path.length / 2 ? "#ff4521" : "#ffb833") : color,
+        );
+      });
+      c.globalAlpha = 1;
+    }
     if (b.fire) rect(b.x * scale - 7, b.y * scale - 5, 14, 10, "#ff762d88");
     if (b.duck != null)
       sprite(
@@ -346,7 +372,7 @@ export function draw(s, t) {
         (b.y - r) * scale,
         2 * r * scale,
         2 * r * scale,
-        b.smash > 1 ? "#ff374f" : s.round?.id === "gold" ? "#ffd42a" : "white",
+        color,
       );
   }
   if (fogged(s.paddles, s.viewer)) {
@@ -390,6 +416,17 @@ export function draw(s, t) {
       mask.fill();
     }
     c.drawImage(mask.canvas, 0, 0);
+  }
+  if (s.phase === "play") {
+    const pop = age < SMASH_FX && hit.type !== "hit";
+    rect(192, 250, 96, 20, "#12132ed9");
+    label(
+      kmh(fastest) + " km/h",
+      240,
+      265,
+      pop ? 11 : 8,
+      pop ? "#ffdb58" : "white",
+    );
   }
   if (s.phase === "break" && s.round) {
     rect(60, 106, 360, 56, "#13112b");

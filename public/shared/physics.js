@@ -34,12 +34,14 @@ import {
   PUSH,
   START,
   MAX,
+  KMH_MAX,
   GAIN,
   ANGLE,
   MIN_STOP,
   MAX_STOP,
   STEP,
 } from "./config.js";
+export const kmh = (speed) => Math.round((speed * KMH_MAX) / MAX);
 const clamp = (v, a, b) => Math.max(a, Math.min(v, b));
 export function target(p, { x, y }) {
   const half = (LENGTH * p.length) / 2,

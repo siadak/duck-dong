@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { game, tick } from "../server/game.js";
 import {
+  kmh,
   paddleStep,
   reflect,
   dash,
@@ -17,6 +18,11 @@ import {
   R,
   W,
 } from "../public/shared/config.js";
+test("prędkość w km/h", () => {
+  assert.equal(kmh(340), 40);
+  assert.equal(kmh(1100), 130);
+  assert.equal(kmh(1375), 163);
+});
 test("smash, spowolnienie, malejąca premia i reset", () => {
   const s = game(),
     p = s.paddles[0];
