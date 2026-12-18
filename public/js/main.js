@@ -1,3 +1,4 @@
+import { records, delta } from "./records.js";
 import { legend } from "./legend.js";
 import { editAvatar, portrait } from "./avatar.js";
 import { account, player } from "./account.js";
@@ -53,7 +54,7 @@ function message(title, detail = "", action = "", handler = null) {
   panel.hidden = !title;
   lobby.hidden = true;
   $("#home").hidden = !title;
-  $("h2").textContent = title;
+  $("article h2").textContent = title;
   $("p").textContent = detail;
   button.hidden = !action;
   button.textContent = action;
@@ -143,6 +144,7 @@ socket.on("state", (s) => {
   if (
     prev?.phase !== s.phase ||
     prev?.paused !== s.paused ||
+    !!prev?.result !== !!s.result ||
     prev?.ready.join() !== s.ready.join()
   ) {
     frames = [];
@@ -165,14 +167,25 @@ socket.on("state", (s) => {
       choice.onchange = () => {
         if (!side) socket.emit("choose", choice.value);
       };
-    } else if (s.phase === "over")
+    } else if (s.phase === "over") {
+      const result = s.result;
+      const change = !result
+        ? " · Zapisywanie…"
+        : result.error
+          ? " · Błąd zapisu"
+          : result.change == null
+            ? " · Bez Elo"
+            : " · Elo " + delta(side ? -result.change : result.change);
       message(
-        s.score[side] >= s.settings.limit ? "Wygrana!" : "Przegrana",
-        s.score.join(" : ") + (s.ready[side] ? " · Czekamy na rywala" : ""),
-        s.ready[side] ? "" : "Rewanż",
+        (s.winner === side ? "Wygrana" : "Przegrana") +
+          (s.forfeit ? " walkowerem" : "!"),
+        s.score.join(" : ") +
+          change +
+          (s.ready[side] ? " · Czekamy na rywala" : ""),
+        s.forfeit || !result || s.ready[side] ? "" : "Rewanż",
         () => socket.emit("again"),
       );
-    else message("");
+    } else message("");
   }
   const count = s.phase === "count" ? Math.ceil(s.ticks / HZ) : 0;
   if (count && count !== lastCount) play("count");
@@ -281,7 +294,13 @@ fetch("/version")
       ($("#version").textContent = version + " · " + commit),
   );
 
+for (const kind of ["history", "ranking"])
+  $("#" + kind).onclick = () => {
+    menu.hidden = true;
+    records(kind);
+  };
 function showMenu() {
+  $("#records").hidden = true;
   form.hidden = true;
   $("#editor").hidden = true;
   menu.hidden = false;

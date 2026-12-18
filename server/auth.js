@@ -50,6 +50,13 @@ export function authRoutes(app, db) {
     await db.avatar(req.player, a);
     res.json(a);
   });
+  app.get("/ranking", async (req, res) => {
+    const user = bearer(req) ? await resolve(bearer(req)) : null;
+    res.json(await db.ranking(user?.id));
+  });
+  app.get("/history", authenticated, async (req, res) =>
+    res.json(await db.history(req.player.id)),
+  );
   app.get("/me", authenticated, (req, res) => res.json(profile(req.player)));
   app.post("/logout", async (req, res) => {
     await db.logout(digest(bearer(req)));

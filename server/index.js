@@ -1,3 +1,4 @@
+import { finish, forfeit } from "./results.js";
 import { specials } from "../public/shared/specials/index.js";
 import { BOT } from "../public/shared/config.js";
 import { makeBot, runBot } from "./bot.js";
@@ -89,6 +90,7 @@ export function createApp(db = memory()) {
         });
       }
       const room = rooms.get(code);
+      if (room?.state.forfeit) return reject("Mecz zakończony walkowerem");
       if (!room) return reject("Pokój nie istnieje");
       const ps = room.players;
       let side = ps.findIndex((p) => p && !p.online && p.token === data.token);
@@ -179,7 +181,13 @@ export function createApp(db = memory()) {
         tryDash();
       });
       socket.on("again", () => {
-        if (room.state.phase !== "over") return;
+        if (
+          room.state.phase !== "over" ||
+          !room.state.result ||
+          room.state.forfeit ||
+          !ps.every((p) => p.online)
+        )
+          return;
         player.ready = true;
         if (ps.every((p) => p.ready)) {
           ps.forEach((p) => (p.ready = !!p.bot));
@@ -191,7 +199,13 @@ export function createApp(db = memory()) {
       socket.on("disconnect", () => {
         if (!rooms.has(code)) return;
         player.online = false;
-        player.timer = setTimeout(() => closeRoom(code), RETURN);
+        player.timer = setTimeout(() => {
+          if (!rooms.has(code) || player.online) return;
+          if (forfeit(room.state, side)) {
+            void finish(db, ps, room.state);
+          } else if (!room.state.forfeit) closeRoom(code);
+          if (ps.every((p) => !p?.online || p.bot)) closeRoom(code);
+        }, RETURN);
       });
     });
   });
@@ -199,7 +213,8 @@ export function createApp(db = memory()) {
   function step() {
     frame++;
     for (const [code, { players, state }] of rooms) {
-      const paused = players.some((p) => p && !p.online);
+      const paused =
+        state.phase !== "over" && players.some((p) => p && !p.online);
       if (!paused) {
         const emit = (type, b) => io.to(code).emit("fx", { type, ...b });
         if (players[1]?.bot) runBot(state, players[1], emit);
@@ -209,6 +224,8 @@ export function createApp(db = memory()) {
           emit,
         );
       }
+      if (state.phase === "over" && !state.result && !state.saving)
+        void finish(db, players, state);
       if (frame % (HZ / SEND) === 0)
         io.to(code).volatile.emit("state", {
           ...state,

@@ -266,3 +266,42 @@ main {
   color: #ffdb58;
   filter: drop-shadow(0 0 0.45cqw #ffb824);
 }
+#records {
+  position: absolute;
+  inset: 4%;
+  padding: 2cqw;
+  background: #11122bf7;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1cqw;
+  font-size: 1.55cqw;
+}
+#records div {
+  overflow: auto;
+  width: 100%;
+  flex: 1;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+td {
+  padding: 0.45cqw;
+  border-bottom: 1px solid #34365e;
+}
+tr:first-child {
+  position: sticky;
+  top: 0;
+  background: #29254a;
+  color: #50ecd7;
+}
+.own {
+  background: #ffdb581c;
+  color: #ffdb58;
+}
+#records button {
+  width: 30%;
+  margin: 0;
+}

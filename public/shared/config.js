@@ -130,3 +130,7 @@ export const ROUND_CHANCE = 0.25,
   FAST = 0.7 * MAX,
   LIGHT = 48,
   GOLD = 2;
+export const ELO_K = 32,
+  ELO_SCALE = 400,
+  TOP = 50,
+  RECENT = 30;

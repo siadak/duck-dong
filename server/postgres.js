@@ -1,3 +1,5 @@
+import { elo } from "./results.js";
+import { TOP, RECENT } from "../public/shared/config.js";
 import pg from "pg";
 import { INITIAL_ELO } from "../public/shared/config.js";
 import { memory } from "./memory.js";
@@ -34,6 +36,81 @@ export async function postgres(pool) {
  `);
   const one = async (sql, ...values) => (await pool.query(sql, values)).rows[0];
   return {
+    async record(m) {
+      const c = await pool.connect();
+      try {
+        await c.query("BEGIN");
+        const { player1_id: a, player2_id: b, winner } = m;
+        let change = 0;
+        if (b) {
+          // Always lock the players in the same order, including simultaneous rematches.
+          const { rows } = await c.query(
+            "select id,elo from players where id in ($1,$2) order by id for update",
+            [a, b],
+          );
+          change = elo(
+            rows.find((p) => p.id === a).elo,
+            rows.find((p) => p.id === b).elo,
+            winner,
+          );
+          for (const [id, diff, won] of [
+            [a, change, 1 - winner],
+            [b, -change, winner],
+          ]) {
+            await c.query(
+              "update players set elo=elo+$2,wins=wins+$3,losses=losses+$4 where id=$1",
+              [id, diff, won, 1 - won],
+            );
+          }
+        }
+        await c.query(
+          "insert into matches(mode,player1_id,player2_id,bot_level,score1,score2,winner,elo_change,settings) values($1,$2,$3,$4,$5,$6,$7,$8,$9)",
+          [
+            m.mode,
+            a,
+            b,
+            m.bot_level,
+            m.score1,
+            m.score2,
+            winner,
+            change,
+            m.settings,
+          ],
+        );
+        await c.query("COMMIT");
+        return change;
+      } catch (err) {
+        await c.query("ROLLBACK");
+        throw err;
+      } finally {
+        c.release();
+      }
+    },
+    async ranking(id) {
+      return (
+        await pool.query(
+          `select * from (select id,nick,avatar,elo,wins,losses,row_number() over(order by elo desc,id)::int as rank from players) r
+ where rank<=$1 or id=$2 order by rank`,
+          [TOP, id ?? null],
+        )
+      ).rows;
+    },
+    async history(id) {
+      return (
+        await pool.query(
+          `select p.nick,p.avatar,m.bot_level,m.created_at,
+ case when m.player1_id=$1 then score1 else score2 end as mine,
+ case when m.player1_id=$1 then score2 else score1 end as theirs,
+ (m.player1_id=$1)=(m.winner=0) as win,
+ case when m.player1_id=$1 then elo_change else -elo_change end as change,
+ (m.settings->>'forfeit')::boolean as forfeit
+ from matches m left join players p on p.id=case when m.player1_id=$1 then m.player2_id else m.player1_id end
+ where m.player1_id=$1 or m.player2_id=$1 order by m.created_at desc limit $2`,
+          [id, RECENT],
+        )
+      ).rows;
+    },
+
     avatar: (p, a) => one("update players set avatar=$2 where id=$1", p.id, a),
     register: (nick, key, hash) =>
       one(
