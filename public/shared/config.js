@@ -30,11 +30,11 @@ export const EXTRAPOLATION_MS = 150,
   MAX_STEPS = 5;
 export const CHARGE = 1,
   CHARGE_MOVE = 0.6,
-  SMASH_GAIN = 0.8,
+  SMASH_GAIN = 1.2,
   DIMINISH = 0.75,
-  DASH_TIME = 0.12,
-  DASH_SPEED = 2.5,
-  DASH_CD = 2,
+  DASH_TIME = 0.15,
+  DASH_SPEED = 3,
+  DASH_CD = 1.5,
   SPIN = 2.4,
   HALF_LIFE = 0.6,
   MIN_X = 0.35,
@@ -95,3 +95,43 @@ export const HUD = {
 };
 export const SUPER_NOTES = [165, 330, 660, 1320, 880],
   BONUS_NOTES = [660, 880, 990];
+export const NICK_MIN = 3,
+  NICK_MAX = 16,
+  PIN_LIMIT = 5,
+  PIN_WINDOW = 600000,
+  INITIAL_ELO = 1000;
+export const LIMITS = [5, 7, 11];
+export const MIN_CHARGE = 0.25,
+  SMASH_STOP = 60,
+  SMASH_FX = 480,
+  GHOSTS = 6,
+  SMASH_NOTES = [110, 165, 330],
+  DASH_NOTES = [440, 880];
+export const BOT = {
+    easy: { name: "Łatwy", reaction: 300, error: 75, smash: 0, dash: 0 },
+    medium: {
+      name: "Średni",
+      reaction: 180,
+      error: 40,
+      smash: 0.35,
+      dash: 0.25,
+    },
+    hard: { name: "Trudny", reaction: 90, error: 9, smash: 1, dash: 1 },
+  },
+  BOT_RANGE = 4,
+  BOT_DASH_MIN = 130;
+export const TRIPLE_ANGLE = Math.PI / 9,
+  DEFENSE = 4 * HZ;
+export const ROUND_CHANCE = 0.25,
+  ROUND_INTRO = 2 * HZ,
+  BRICKS = 15,
+  BRICK_HP = 2,
+  MINI = 0.6,
+  FAST = 0.7 * MAX,
+  LIGHT = 48,
+  GOLD = 2;
+export const ELO_K = 32,
+  ELO_SCALE = 400,
+  TOP = 50,
+  RECENT = 30;
+export const SENSITIVITY = { min: 0.5, max: 2, step: 0.1, default: 1 };

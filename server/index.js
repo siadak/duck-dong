@@ -1,3 +1,15 @@
+import { connectionError, unavailable } from "./connection.js";
+import { finish, forfeit } from "./results.js";
+import { specials } from "../public/shared/specials/index.js";
+import { BOT } from "../public/shared/config.js";
+import { makeBot, runBot } from "./bot.js";
+import { database } from "./postgres.js";
+import { memory } from "./memory.js";
+import { authRoutes, normalize } from "./auth.js";
+import { readFileSync } from "node:fs";
+const { version } = JSON.parse(
+  readFileSync(new URL("../package.json", import.meta.url)),
+);
 import { icons } from "../public/shared/bonuses/index.js";
 import { dash } from "../public/shared/physics.js";
 import express from "express";
@@ -8,8 +20,20 @@ import { Server } from "socket.io";
 import { HZ, SEND, RETURN, MAX_STEPS } from "../public/shared/config.js";
 import { arm, game, tick, countdown, playersConnected } from "./game.js";
 
-export function createApp() {
+export function createApp(db = memory()) {
   const app = express();
+  app.use(express.json({ limit: "4kb" }));
+  const auth = authRoutes(app, db);
+  app.use((err, req, res, next) => {
+    if (!connectionError(err)) return next(err);
+    res.status(503).json({ error: unavailable });
+  });
+  app.get("/version", (req, res) =>
+    res.json({
+      version,
+      commit: process.env.RENDER_GIT_COMMIT?.slice(0, 7) || "dev",
+    }),
+  );
   app.use(
     "/font",
     express.static(
@@ -39,20 +63,39 @@ export function createApp() {
   }
   io.on("connection", (socket) => {
     let joined = false;
-    socket.on("join", (data) => {
+    socket.on("join", async (data) => {
       if (joined) return;
-      let code = data?.code;
-      const nick =
-        typeof data?.nick === "string" && data.nick.trim().slice(0, 16);
       const reject = (msg) => socket.emit("errorRoom", msg);
+      let user;
+      if (data?.session) {
+        try {
+          user = await auth.resolve(data.session);
+        } catch {
+          return reject(unavailable);
+        }
+        if (!user) return reject("Sesja wygasła");
+        if (joined || !socket.connected) return;
+      }
+      let code = data?.code;
+      const nick = user?.nick || normalize(data?.nick);
       if (!nick) return reject("Podaj nick");
       if (!code) {
         do {
           code = randomBytes(3).toString("hex").toUpperCase();
         } while (rooms.has(code));
-        rooms.set(code, { players: [null, null], state: game(data.settings) });
+        rooms.set(code, {
+          players: [
+            null,
+            typeof data.botLevel === "string" &&
+            Object.hasOwn(BOT, data.botLevel)
+              ? makeBot(data.botLevel)
+              : null,
+          ],
+          state: game(data.settings),
+        });
       }
       const room = rooms.get(code);
+      if (room?.state.forfeit) return reject("Mecz zakończony walkowerem");
       if (!room) return reject("Pokój nie istnieje");
       const ps = room.players;
       let side = ps.findIndex((p) => p && !p.online && p.token === data.token);
@@ -60,17 +103,25 @@ export function createApp() {
         side = ps.findIndex(
           (p) => p && !p.online && data.tokens.includes(p.token),
         );
+      if (side >= 0 && ps[side].id !== user?.id) side = -1;
+      if (side < 0 && user && ps.some((p) => p?.id === user.id))
+        return reject("Ten profil już gra");
       if (side < 0) side = ps.indexOf(null);
       if (side < 0) return reject("Pokój jest pełny");
       joined = true;
       const player = (ps[side] ??= {
         nick,
+        avatar: user?.avatar || {},
+        id: user?.id,
         token: randomUUID(),
         input: { ...room.state.paddles[side] },
+        lobby: side === 1 && data.lobby === true,
+        special: specials.has(data.special) ? data.special : "super",
         ready: false,
       });
       clearTimeout(player.timer);
       player.online = true;
+      room.state.mousePaused = false;
       player.ack = 0;
       socket.join(code);
       socket.emit("joined", {
@@ -80,15 +131,43 @@ export function createApp() {
         settings: room.state.settings,
         icons,
       });
-      if (ps.every((p) => p?.online)) playersConnected(room.state);
+      const loadChoices = () =>
+        ps.forEach((p, i) => {
+          if (p) room.state.paddles[i].special = p.special || "super";
+        });
+      const start = () => {
+        loadChoices();
+        if (ps.every((p) => p?.online && !p.lobby))
+          playersConnected(room.state);
+      };
+      start();
+      socket.on("choose", (choice) => {
+        if (room.state.phase !== "waiting") return;
+        if (!specials.has(choice)) return;
+        player.special = choice;
+        player.lobby = false;
+        start();
+      });
+      socket.on("mousePause", (value) => {
+        if (
+          !ps[1]?.bot ||
+          typeof value !== "boolean" ||
+          room.state.phase === "over"
+        )
+          return;
+        room.state.mousePaused = value;
+      });
       const playing = () =>
-        room.state.phase === "play" && ps.every((p) => p?.online);
+        room.state.phase === "play" &&
+        !room.state.mousePaused &&
+        ps.every((p) => p?.online);
       let pendingDash;
       function tryDash() {
         if (pendingDash === undefined || pendingDash > player.ack) return;
         // Never substitute a newer target for a skipped input.
         if (pendingDash === player.ack && playing())
-          dash(room.state.paddles[side], player.input);
+          if (dash(room.state.paddles[side], player.input))
+            io.to(code).emit("fx", { type: "dash" });
         pendingDash = undefined;
       }
       socket.on("input", (v) => {
@@ -119,18 +198,31 @@ export function createApp() {
         tryDash();
       });
       socket.on("again", () => {
-        if (room.state.phase !== "over") return;
+        if (
+          room.state.phase !== "over" ||
+          !room.state.result ||
+          room.state.forfeit ||
+          !ps.every((p) => p.online)
+        )
+          return;
         player.ready = true;
         if (ps.every((p) => p.ready)) {
-          ps.forEach((p) => (p.ready = false));
+          ps.forEach((p) => (p.ready = !!p.bot));
           room.state = game(room.state.settings);
+          loadChoices();
           countdown(room.state);
         }
       });
       socket.on("disconnect", () => {
         if (!rooms.has(code)) return;
         player.online = false;
-        player.timer = setTimeout(() => closeRoom(code), RETURN);
+        player.timer = setTimeout(() => {
+          if (!rooms.has(code) || player.online) return;
+          if (forfeit(room.state, side)) {
+            void finish(db, ps, room.state);
+          } else if (!room.state.forfeit) closeRoom(code);
+          if (ps.every((p) => !p?.online || p.bot)) closeRoom(code);
+        }, RETURN);
       });
     });
   });
@@ -138,19 +230,25 @@ export function createApp() {
   function step() {
     frame++;
     for (const [code, { players, state }] of rooms) {
-      const paused = players.some((p) => p && !p.online);
-      if (!paused)
+      const paused =
+        state.phase !== "over" &&
+        (!!state.mousePaused || players.some((p) => p && !p.online));
+      if (!paused) {
+        const emit = (type, b) => io.to(code).emit("fx", { type, ...b });
+        if (players[1]?.bot) runBot(state, players[1], emit);
         tick(
           state,
           players.map((p, i) => p?.input ?? state.paddles[i]),
-          (type, b) => {
-            io.to(code).emit("fx", { type, ...b });
-          },
+          emit,
         );
+      }
+      if (state.phase === "over" && !state.result && !state.saving)
+        void finish(db, players, state);
       if (frame % (HZ / SEND) === 0)
         io.to(code).volatile.emit("state", {
           ...state,
           paused,
+          avatars: players.map((p) => p?.avatar),
           names: players.map((p) => p?.nick),
           acks: players.map((p) => p?.ack ?? 0),
           ready: players.map((p) => p?.ready),
@@ -165,12 +263,13 @@ export function createApp() {
   }, 500 / HZ);
   http.on("close", () => {
     clearInterval(timer);
+    db.close?.();
     for (const code of rooms.keys()) closeRoom(code);
   });
   return { http, io };
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
-  createApp().http.listen(process.env.PORT || 3000);
+  createApp(await database()).http.listen(process.env.PORT || 3000);
 
 export function advanceClock(next, now, step) {
   for (let i = 0; i < MAX_STEPS && next <= now; i++) {

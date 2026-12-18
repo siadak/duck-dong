@@ -69,6 +69,10 @@ export function grant(s, b, id) {
 export function advanceBonuses(s) {
   s.time++;
   clear(s, (e) => e.expires !== null && e.expires <= s.time);
+  if (s.round) {
+    s.spawn++;
+    return;
+  }
   if (!s.settings.bonuses || s.time < s.spawn) return;
   s.spawn = s.time + delay();
   if (s.items.length >= MAX_ITEMS) return;

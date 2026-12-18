@@ -1,0 +1,85 @@
+import { elo } from "./results.js";
+import { TOP, RECENT } from "../public/shared/config.js";
+import { profile } from "./auth.js";
+import { randomUUID } from "node:crypto";
+import { INITIAL_ELO } from "../public/shared/config.js";
+export function memory() {
+  const matches = [],
+    byId = new Map();
+  const players = new Map(),
+    sessions = new Map();
+  return {
+    async record(m) {
+      const a = byId.get(m.player1_id),
+        b = byId.get(m.player2_id);
+      const change = b ? elo(a.elo, b.elo, m.winner) : 0;
+      if (b) {
+        a.elo += change;
+        b.elo -= change;
+        (m.winner ? b : a).wins++;
+        (m.winner ? a : b).losses++;
+      }
+      matches.unshift({ ...m, created_at: new Date(), elo_change: change });
+      return change;
+    },
+    async ranking(id) {
+      return [...players.values()]
+        .sort((a, b) => b.elo - a.elo || a.id.localeCompare(b.id))
+        .map((p, i) => ({ ...profile(p), rank: i + 1 }))
+        .filter((p) => p.rank <= TOP || p.id === id);
+    },
+    async history(id) {
+      return matches
+        .filter((m) => [m.player1_id, m.player2_id].includes(id))
+        .slice(0, RECENT)
+        .map((m) => {
+          const right = m.player2_id === id,
+            opponent = byId.get(right ? m.player1_id : m.player2_id);
+          return {
+            nick: opponent?.nick ?? null,
+            avatar: opponent?.avatar ?? null,
+            bot_level: m.bot_level,
+            created_at: m.created_at,
+            mine: right ? m.score2 : m.score1,
+            theirs: right ? m.score1 : m.score2,
+            win: m.winner === Number(right),
+            change: right ? -m.elo_change : m.elo_change,
+            forfeit: m.settings.forfeit,
+          };
+        });
+    },
+
+    async avatar(p, a) {
+      p.avatar = a;
+    },
+    async close() {},
+    async register(nick, nick_lower, pin_hash) {
+      if (players.has(nick_lower)) return;
+      const p = {
+        id: randomUUID(),
+        nick,
+        nick_lower,
+        pin_hash,
+        avatar: {},
+        elo: INITIAL_ELO,
+        wins: 0,
+        losses: 0,
+      };
+      players.set(nick_lower, p);
+      byId.set(p.id, p);
+      return p;
+    },
+    async find(key) {
+      return players.get(key);
+    },
+    async session(key, p) {
+      sessions.set(key, p);
+    },
+    async resolve(key) {
+      return sessions.get(key);
+    },
+    async logout(key) {
+      sessions.delete(key);
+    },
+  };
+}

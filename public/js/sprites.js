@@ -1,4 +1,4 @@
-const duck = [
+export const duck = [
   ".....##..##.....",
   "......####......",
   "....########....",
@@ -16,7 +16,7 @@ const duck = [
   "..#sssssssss#...",
   "...#########....",
 ];
-const colors = {
+export const colors = {
   "#": "#17112c",
   w: "#fff8b6",
   y: "#ffdb44",

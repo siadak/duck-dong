@@ -1,3 +1,7 @@
+import { LIGHT } from "../shared/config.js";
+import { SMASH_FX, GHOSTS } from "../shared/config.js";
+const ghosts = [[], []];
+import { avatar } from "./avatar.js";
 import { visible, fogged } from "./visibility.js";
 const registry = new Map();
 export function setIcons(icons) {
@@ -22,6 +26,7 @@ import {
   FX,
 } from "../shared/config.js";
 import { sprite } from "./sprites.js";
+const mask = new OffscreenCanvas(WIDTH, HEIGHT).getContext("2d");
 const c = document.querySelector("canvas").getContext("2d");
 c.imageSmoothingEnabled = false;
 const scale = WIDTH / W,
@@ -113,7 +118,7 @@ export function effect(e) {
     point = { ...e, t: performance.now() };
     trail = [];
   }
-  if (e.type === "hit" || e.type === "super")
+  if (e.type === "smash" || e.type === "hit" || e.type === "super")
     hit = { ...e, t: performance.now() };
 }
 export function draw(s, t) {
@@ -123,7 +128,7 @@ export function draw(s, t) {
   const age = t - hit?.t;
   if (age < 150) {
     const force =
-      (hit.type === "super" ? FX.shake * HUD.superShake : FX.shake) *
+      (hit.type !== "hit" ? FX.shake * HUD.superShake : FX.shake) *
       Math.max(0, (Math.hypot(hit.vx, hit.vy) - START) / (MAX - START)) *
       (1 - age / 150);
     c.translate(
@@ -135,6 +140,7 @@ export function draw(s, t) {
   if (
     s.phase === "play" &&
     s.wall &&
+    !s.wall.bricks &&
     (!s.wall.warn || Math.floor(t / BLINK) % 2)
   ) {
     const x = ((W - WALL_WIDTH) * scale) / 2,
@@ -143,11 +149,19 @@ export function draw(s, t) {
     rect(x, 0, WALL_WIDTH * scale, (s.wall.y - GAP / 2) * scale, color);
     rect(x, bottom, WALL_WIDTH * scale, HEIGHT - bottom, color);
   }
+  if (s.wall?.bricks) {
+    const h = HEIGHT / s.wall.bricks.length;
+    s.wall.bricks.forEach((hp, i) => {
+      if (hp)
+        rect(WIDTH / 2 - 3, i * h, 6, h - 1, hp === 1 ? "#a75064" : "#ff9572");
+    });
+  }
   for (const item of s.items)
     icon(item.id, item.x * scale - HUD.icon / 2, item.y * scale - HUD.icon / 2);
   s.paddles.forEach((p, i) => {
     const x = i ? WIDTH * 0.75 : WIDTH * 0.25;
     rect(i ? WIDTH * 0.7 : 0, 0, WIDTH * 0.3, HEIGHT, "#ffffff05");
+    if (s.avatars[i]) avatar(c, s.avatars[i], x - 62, 24);
     label(s.names[i] || "…", x, 16, 8, colors[i]);
     label(s.score[i], x, 42, 18, colors[i]);
     const meterX = x - HUD.meterWidth / 2;
@@ -171,11 +185,22 @@ export function draw(s, t) {
           : (e.expires - s.time) / registry.get(e.id).duration;
       rect(left, HUD.effectsY + HUD.icon + 1, HUD.icon * ratio, 1, colors[i]);
     });
+    if (p.defense) rect(i ? WIDTH - 4 : 0, 0, 4, HEIGHT, "#be91ff");
     if (p.shield)
       rect(i ? WIDTH - HUD.barWidth : 0, 0, HUD.barWidth, HEIGHT, colors[i]);
     const len = LENGTH * p.length;
     const px = p.x * scale,
       top = (p.y - len / 2) * scale;
+    const path = ghosts[i];
+    if (p.dash) {
+      path.push({ px, top });
+      if (path.length > GHOSTS) path.shift();
+    } else path.shift();
+    path.forEach((v, j) => {
+      c.globalAlpha = (j + 1) / (GHOSTS * 2);
+      rect(v.px - 2, v.top, 4, len * scale, colors[i]);
+    });
+    c.globalAlpha = 1;
     if (p.armed)
       rect(
         px - HUD.glow / 2,
@@ -247,7 +272,7 @@ export function draw(s, t) {
         (b.y - r) * scale,
         2 * r * scale,
         2 * r * scale,
-        "white",
+        s.round?.id === "gold" ? "#ffd42a" : "white",
       );
   }
   if (fogged(s.paddles, s.viewer)) {
@@ -255,6 +280,14 @@ export function draw(s, t) {
     rect((s.viewer * WIDTH) / 2, 0, WIDTH / 2, HEIGHT, "#656286");
     c.globalAlpha = 1;
   }
+  if (hit?.type === "smash" && age < SMASH_FX)
+    label(
+      "SMASH!",
+      Math.max(32, Math.min(WIDTH - 32, hit.x * scale)),
+      Math.max(15, hit.y * scale - 12),
+      8,
+      "#ffdf45",
+    );
   if (age < 200)
     for (let i = 0; i < FX.sparks; i++)
       rect(
@@ -264,6 +297,23 @@ export function draw(s, t) {
         2,
         colors[i % 2],
       );
+  if (s.phase === "play" && s.round?.id === "dark") {
+    mask.globalCompositeOperation = "source-over";
+    mask.fillStyle = "#060516";
+    mask.fillRect(0, 0, WIDTH, HEIGHT);
+    mask.globalCompositeOperation = "destination-out";
+    for (const p of [...s.paddles, ...s.balls]) {
+      mask.beginPath();
+      mask.arc(p.x * scale, p.y * scale, LIGHT, 0, 2 * Math.PI);
+      mask.fill();
+    }
+    c.drawImage(mask.canvas, 0, 0);
+  }
+  if (s.phase === "break" && s.round) {
+    rect(60, 106, 360, 56, "#13112b");
+    label(s.round.name, 240, 129, 10, "#ffdb58");
+    label(s.round.description, 240, 149, 6, "white");
+  }
   if (s.phase === "count")
     label(Math.ceil(s.ticks / HZ), 240, 110, 30, "white");
   const elapsed = t - point?.t;

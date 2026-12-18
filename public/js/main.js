@@ -1,3 +1,8 @@
+import { pointer } from "./pointer.js";
+import { records, delta } from "./records.js";
+import { legend } from "./legend.js";
+import { editAvatar, portrait } from "./avatar.js";
+import { account, player } from "./account.js";
 import { NOTICE } from "../shared/config.js";
 import { InputHistory } from "./input-history.js";
 import { W, H, SEND, BUFFER, HZ, RETURN, WIN } from "../shared/config.js";
@@ -8,12 +13,13 @@ import {
   extrapolateBall,
 } from "../shared/physics.js";
 import { draw, effect, setIcons } from "./render.js";
-import { unlock, toggle, play } from "./audio.js";
+import { unlock, toggle, play, musicControl, soundtrack } from "./audio.js";
 const $ = (q) => document.querySelector(q);
 const canvas = $("canvas"),
-  form = $("form"),
+  form = $("#setup"),
   panel = $("article"),
   button = $("#action");
+const updateLegend = legend($("#legend"));
 const socket = io({ autoConnect: false });
 let code =
   new URLSearchParams(location.search).get("room")?.toUpperCase() || "";
@@ -23,13 +29,34 @@ let side,
   input,
   frames = [],
   lastCount = 0;
-$("#nick").value = localStorage.nick || "";
-if (code) $("#go").textContent = "Dołącz ▶";
+
+let botLevel = null;
+const menu = $("#menu"),
+  lobby = $("#lobby"),
+  choice = $("#lobby select");
+choice.innerHTML = $("#special").innerHTML;
+$("#home").onclick = () => location.assign("/");
+function rules(settings) {
+  return [
+    "Do " + settings.limit + " pkt",
+    ...["Bonusy", "Ściana", "Rundy"].map(
+      (name, i) =>
+        name +
+        " " +
+        ([settings.bonuses, settings.wall, settings.rounds][i]
+          ? "wł."
+          : "wył."),
+    ),
+  ].join(" · ");
+}
 toggle($("#sound"));
+musicControl($("#music"));
 $("#sound").onclick = () => toggle($("#sound"), true);
 function message(title, detail = "", action = "", handler = null) {
   panel.hidden = !title;
-  $("h2").textContent = title;
+  lobby.hidden = true;
+  $("#home").hidden = !title;
+  $("article h2").textContent = title;
   $("p").textContent = detail;
   button.hidden = !action;
   button.textContent = action;
@@ -38,7 +65,7 @@ function message(title, detail = "", action = "", handler = null) {
 form.onsubmit = (e) => {
   e.preventDefault();
   unlock();
-  localStorage.nick = $("#nick").value.trim();
+  $("#logout").hidden = true;
   form.hidden = true;
   message("Łączenie…");
   socket.connect();
@@ -46,8 +73,17 @@ form.onsubmit = (e) => {
 socket.on("connect", () =>
   socket.emit("join", {
     code,
-    settings: { bonuses: $("#bonuses").checked, wall: $("#wall").checked },
-    nick: $("#nick").value,
+    lobby: true,
+    special: $("#special").value,
+    botLevel,
+    settings: {
+      rounds: $("#rounds").checked,
+      limit: Number($("#limit").value),
+      bonuses: $("#bonuses").checked,
+      wall: $("#wall").checked,
+    },
+    nick: player.nick,
+    session: player.id ? localStorage.session : null,
     token: sessionStorage["duck:" + code],
     tokens: [0, 1].map((i) => localStorage["duck:" + code + i]),
   }),
@@ -59,29 +95,8 @@ function notice(text, timeout = 0) {
   if (timeout)
     noticeTimer = setTimeout(() => ($("#notice").textContent = ""), timeout);
 }
-if (code) {
-  $("#options").hidden = true;
-  fetch("/rooms/" + encodeURIComponent(code) + "/settings")
-    .then((res) => (res.ok ? res.json() : null))
-    .then((settings) => {
-      if (!settings) return;
-      for (const key of ["bonuses", "wall"]) {
-        const option = $("#" + key);
-        option.checked = settings[key];
-        option.disabled = true;
-      }
-      $("#options").hidden = false;
-    })
-    .catch(() => {}); // The joined event also supplies the authoritative settings.
-}
 socket.on("joined", (data) => {
-  const status = (enabled) => (enabled ? "wł." : "wył.");
-  notice(
-    "Bonusy " +
-      status(data.settings.bonuses) +
-      " · Ściana " +
-      status(data.settings.wall),
-  );
+  notice("");
   setIcons(data.icons);
   side = data.side;
   code = data.code;
@@ -90,9 +105,14 @@ socket.on("joined", (data) => {
   history.replaceState(null, "", "/?room=" + code);
   $("#info").textContent = "POKÓJ " + code;
   $("#hint").textContent =
-    (side ? "Prawa · turkusowa" : "Lewa · żółta") + " · do " + WIN + " pkt";
+    (side ? "Prawa · turkusowa" : "Lewa · żółta") +
+    " · do " +
+    data.settings.limit +
+    " pkt";
 });
 socket.on("disconnect", () => {
+  mouse.update(null);
+  soundtrack("menu");
   frames = [];
   inputs.positions.clear();
   inputs.lastAck = 0;
@@ -117,40 +137,66 @@ socket.on("fx", (e) => {
   play(e.type);
 });
 socket.on("state", (s) => {
+  soundtrack(["waiting", "over"].includes(s.phase) ? "menu" : "match");
   const prev = frames.at(-1)?.s;
   const own = s.paddles[side];
+  updateLegend(own);
+  mouse.update(s.paused && !s.mousePaused ? "paused" : s.phase);
   predicted =
     !prev || s.paused || s.phase === "over" || prev.phase === "over"
       ? { ...own }
       : inputs.correct(predicted, own, s.acks[side], performance.now());
+  if (s.phase === "over" || (s.paused && !s.mousePaused)) {
+    charging = false;
+    input = null;
+  }
   if (s.phase === "break") predicted.dash = 0;
   if (
     prev?.phase !== s.phase ||
     prev?.paused !== s.paused ||
+    !!prev?.result !== !!s.result ||
     prev?.ready.join() !== s.ready.join()
   ) {
     frames = [];
     if (s.phase === "play" && prev?.phase !== "play") notice("");
-    if (s.paused)
+    if (s.mousePaused) message("");
+    else if (s.paused)
       message(
         "Gracz rozłączony",
         "Czekamy na powrót do " + RETURN / 1000 + " s",
       );
-    else if (s.phase === "waiting")
+    else if (s.phase === "waiting") {
       message(
-        "Czekamy na rywala",
-        "Wyślij znajomemu link do pokoju",
-        "Kopiuj link",
-        copy,
+        side ? "Dołączasz do gry" : "Czekamy na rywala",
+        rules(s.settings),
+        side ? "Graj" : "Kopiuj link",
+        side ? () => socket.emit("choose", choice.value) : copy,
       );
-    else if (s.phase === "over")
+      $("p").prepend(portrait(player.avatar));
+      lobby.hidden = false;
+      choice.value = $("#special").value;
+      choice.onchange = () => {
+        if (!side) socket.emit("choose", choice.value);
+      };
+    } else if (s.phase === "over") {
+      const result = s.result;
+      const change = !result
+        ? " · Zapisywanie…"
+        : result.error
+          ? " · Błąd zapisu"
+          : result.change == null
+            ? " · Bez Elo"
+            : " · Elo " + delta(side ? -result.change : result.change);
       message(
-        s.score[side] === WIN ? "Wygrana!" : "Przegrana",
-        s.score.join(" : ") + (s.ready[side] ? " · Czekamy na rywala" : ""),
-        s.ready[side] ? "" : "Rewanż",
+        (s.winner === side ? "Wygrana" : "Przegrana") +
+          (s.forfeit ? " walkowerem" : "!"),
+        s.score.join(" : ") +
+          change +
+          (s.ready[side] ? " · Czekamy na rywala" : ""),
+        s.forfeit || !result || s.ready[side] ? "" : "Rewanż",
         () => socket.emit("again"),
       );
-    else message("");
+    } else message("");
   }
   const count = s.phase === "count" ? Math.ceil(s.ticks / HZ) : 0;
   if (count && count !== lastCount) play("count");
@@ -165,9 +211,28 @@ document.addEventListener("keydown", (e) => {
   }
 });
 let charging = false;
+const mouse = pointer(
+  canvas,
+  socket,
+  () => predicted,
+  (value) => {
+    if (!value) {
+      charging = false;
+      if (predicted) {
+        input = {
+          x: predicted.x,
+          y: predicted.reverse ? H - predicted.y : predicted.y,
+        };
+        sendInput(true);
+      }
+    }
+    input = value;
+  },
+);
 canvas.onmousedown = (e) => {
   e.preventDefault();
-  trackMouse(e);
+  if (mouse.capture()) return;
+  if (mouse.absolute()) trackMouse(e);
   if (e.button === 0) charging = true;
   const seq = sendInput(true);
   if (e.button === 2 && seq && frames.at(-1).s.phase === "play") {
@@ -176,7 +241,7 @@ canvas.onmousedown = (e) => {
   }
 };
 document.onmouseup = (e) => {
-  if (e.button === 0) {
+  if (e.button === 0 && charging) {
     charging = false;
     sendInput(true);
   }
@@ -193,7 +258,8 @@ function trackMouse(e) {
     y: ((e.clientY - r.top) * H) / r.height,
   };
 }
-document.onmousemove = trackMouse;
+document.onmousemove = (e) =>
+  mouse.absolute() ? trackMouse(e) : mouse.move(e);
 function sendInput(reliable = false) {
   const state = frames.at(-1)?.s;
   if (
@@ -252,3 +318,56 @@ function paint(t) {
   requestAnimationFrame(paint);
 }
 requestAnimationFrame(paint);
+fetch("/version")
+  .then((r) => r.json())
+  .then(
+    ({ version, commit }) =>
+      ($("#version").textContent = version + " · " + commit),
+  );
+
+for (const kind of ["history", "ranking"])
+  $("#" + kind).onclick = () => {
+    menu.hidden = true;
+    records(kind);
+  };
+function showMenu() {
+  $("#records").hidden = true;
+  form.hidden = true;
+  $("#editor").hidden = true;
+  menu.hidden = false;
+  $("#who").replaceChildren(portrait(player.avatar), player.nick);
+  $("#profile").hidden = $("#history").hidden = !player.id;
+}
+function setup(bot) {
+  menu.hidden = true;
+  form.hidden = false;
+  $("#levelLabel").hidden = !bot;
+  $("#go").textContent = bot ? "Rozpocznij mecz" : "Utwórz pokój";
+}
+$("#friend").onclick = () => setup(false);
+$("#bot").onclick = () => setup(true);
+form.addEventListener(
+  "submit",
+  () => {
+    botLevel = $("#levelLabel").hidden ? null : $("#level").value;
+  },
+  { capture: true },
+);
+$("#joinCode").onsubmit = (e) => {
+  e.preventDefault();
+  code = e.target.elements[0].value.toUpperCase();
+  menu.hidden = true;
+  $("#levelLabel").hidden = true;
+  form.requestSubmit();
+};
+$("#profile").onclick = () => {
+  menu.hidden = true;
+  editAvatar(showMenu);
+};
+for (const back of document.querySelectorAll(".back")) back.onclick = showMenu;
+account(() => {
+  if (code) {
+    $("#levelLabel").hidden = true;
+    form.requestSubmit();
+  } else showMenu();
+});

@@ -5,7 +5,7 @@ Duck Dong to Pong 1 na 1 online w przeglądarce, nastawiony na umiejętności. G
 ## Plansza
 - Pozioma, jednostki logiczne 800 x 450, skalowana do okna z zachowaniem proporcji.
 - Gracz lewy i prawy. Punkt zdobywa się, gdy piłka minie krawędź za przeciwnikiem.
-- Mecz do 7 punktów.
+- Mecz do 5, 7 (domyślnie) lub 11 punktów. Wygrywa gracz, który osiągnie lub przekroczy limit.
 
 ## Paletka
 - Cienka pionowa linia: grubość 6, długość bazowa 80.
@@ -28,11 +28,11 @@ Duck Dong to Pong 1 na 1 online w przeglądarce, nastawiony na umiejętności. G
 
 ## Smash (etap 2)
 - Ładowanie do 1 s; podczas ładowania paletka porusza się o 40% wolniej i świeci.
-- Odbicie naładowaną paletką mnoży prędkość piłki do 1.8x, zależnie od czasu ładowania.
-- Kolejne smashe tego samego gracza w jednej wymianie dają coraz mniejszy przyrost (każdy o 25% słabszy), a punkt zeruje oba liczniki. Pionowy wskaźnik i poświata pokazują stan ładowania.
+- Odbicie naładowaną paletką mnoży prędkość piłki do 2,2× od progu 0,25 s, zależnie od czasu ładowania.
+- Kolejne smashe tego samego gracza w jednej wymianie dają coraz mniejszy przyrost (każdy o 25% słabszy), a punkt zeruje oba liczniki. Smash wydłuża hitstop o 60 ms, dodaje wstrząs, dźwięk i napis SMASH! Pionowy wskaźnik i poświata pokazują stan ładowania.
 
 ## Dash (etap 2)
-- Krótki zryw paletki (120 ms z prędkością 2,5 × MOVE) w stronę kursora w granicach strefy, odnowienie 2 s, widoczny wskaźnik odnowienia.
+- Krótki zryw paletki (150 ms z prędkością 3 × MOVE) w stronę kursora w granicach strefy, odnowienie 1,5 s, wskaźnik odnowienia, smuga paletki i dźwięk.
 
 ## Podkręcenie (etap 2)
 - Pionowa prędkość paletki w chwili uderzenia nadaje piłce rotację. Tor piłki wygina się, rotacja słabnie o połowę co 0,6 s. Serwer wyznacza prędkość paletki z przesunięcia w jednym kroku. Spin obraca wektor prędkości z początkową szybkością do 2,4 rad/s. Składowa pozioma zawsze zachowuje co najmniej 35% prędkości.
@@ -52,7 +52,7 @@ Duck Dong to Pong 1 na 1 online w przeglądarce, nastawiony na umiejętności. G
 - Pojawiają się w losowych miejscach środkowej części planszy (poza strefami paletek), co 8–15 s, maks. 2 naraz.
 - Zbiera się je, trafiając piłką. Bonus dostaje gracz, który ostatni odbił tę piłkę.
 - Każdy bonus to osobny plik w rejestrze: id, nazwa, ikona pixel art, czas działania, cel (ja/rywal), funkcje apply i remove. Dodanie bonusu = jeden nowy plik.
-- Gospodarz wybiera niezależnie bonusy i ścianę. Domyślnie oba ustawienia są włączone, gość widzi je przed dołączeniem. Rewanż zachowuje wybór i resetuje stan gry.
+- Gospodarz wybiera niezależnie bonusy, ścianę i rundy specjalne. Domyślnie wszystkie trzy ustawienia są włączone, gość widzi je przed dołączeniem. Rewanż zachowuje wybór i resetuje stan gry.
 - Lista bonusów:
   1. Długa paletka: +50% długości, 10 s
   2. Krótka paletka rywala: -35% długości, 10 s
@@ -87,9 +87,9 @@ Duck Dong to Pong 1 na 1 online w przeglądarce, nastawiony na umiejętności. G
 - Dźwięki generowane przez Web Audio (bez plików): odbicie, ściana, punkt, odliczanie. Przycisk wyciszenia.
 
 ## Online
-- Pokój przez link (/?room=KOD), kod 6 znaków. Nick zapamiętany w localStorage.
+- Pokój przez link (/?room=KOD), kod 6 znaków. Zaproszenie przechodzi przez profil lub tryb gościa prosto do poczekalni. Drugi gracz widzi ustawienia i potwierdza start.
 - Gra startuje po odliczaniu 3, 2, 1, gdy jest dwóch graczy. Trzecia osoba widzi „Pokój jest pełny”.
-- Rozłączenie: gra pauzuje, drugi gracz widzi komunikat. Powrót tym samym linkiem w ciągu 30 s przywraca gracza na jego miejsce; potem pokój się zamyka. Po powrocie podczas wymiany lub przerwy po punkcie gra wznawia się po 3 s odliczania z zachowaniem wyniku i pozycji piłki.
+- Rozłączenie: gra pauzuje, drugi gracz widzi komunikat. Powrót tym samym linkiem w ciągu 30 s przywraca gracza na jego miejsce; potem aktywny mecz kończy się walkowerem. Po powrocie podczas wymiany lub przerwy po punkcie gra wznawia się po 3 s odliczania z zachowaniem wyniku i pozycji piłki.
 - Po meczu ekran wyniku i „Rewanż”, nowa gra startuje, gdy obaj klikną.
 
 ## Technika
@@ -107,3 +107,29 @@ Duck Dong to Pong 1 na 1 online w przeglądarce, nastawiony na umiejętności. G
 2. Smash, dash, podkręcenie.
 3. Pasek specjala i Superstrzał, ściana ze szczeliną.
 4. Bonusy i ustawienia pokoju.
+
+## Profile i statystyki
+- Nick ma 3–16 znaków i jest unikalny bez względu na wielkość liter. Serwer wyprowadza skrót PIN-u z czterech cyfr przez scrypt i losową sól. Pięć błędnych prób na nick w ciągu 10 minut blokuje dalsze próby do zwolnienia miejsca w oknie. Sesja używa 32 losowych bajtów. W przeglądarce token trafia do localStorage, w bazie przechowywany jest jego skrót SHA-256. Wylogowanie unieważnia sesję.
+- Profil ma kaczkę (10 wariantów), dodatek (10 lub brak) i emblemat (8 lub brak). Gra składa warstwy sprite’ów w edytorze, poczekalni, przy wyniku, w rankingu i historii.
+- Elo startuje od 1000. Dla gracza A oczekiwany wynik to 1 / (1 + 10^((EloB − EloA)/400)). Zmiana to zaokrąglone 32 × (wynik − oczekiwanie), dla rywala z przeciwnym znakiem. Ranking obejmuje 50 najwyższych pozycji i własną poza listą. Historia obejmuje ostatnich 30 meczów.
+- Ukończone PvP dwóch profili i walkowery aktualizują ranking. Przy walkowerze zachowujemy faktyczne punkty i oznaczenie WO. Gra z botem trafia tylko do historii. Mecze z gościem nie trafiają do bazy. Postgres przechowuje players, sessions i matches. Bez DATABASE_URL dane żyją do restartu.
+
+## Bot i wybór specjala
+Bot analizuje najbliższy dolot do paletki przez maksymalnie 4 s z odbiciami i spinem. Podejmuje decyzje co 300, 180 lub 90 ms. Maksymalny losowy błąd pionowy wynosi odpowiednio 75, 40 i 9 jednostek. Łatwy bot używa tylko ruchu. Średni może ładować smash i wykonać dash. Trudny dodatkowo uzbraja Superstrzał i dobiera miejsce kontaktu pod bonus. Bot używa tych samych ograniczeń ruchu i odnowień co człowiek.
+
+Każdy wybiera swój specjal przed rozpoczęciem meczu. Oprócz Superstrzału dostępne są Potrójny strzał (dwie dodatkowe piłki pod kątem ±20°) i Mur obronny (4 s wielokrotnych odbić na własnej krawędzi). Rewanż zachowuje wybory.
+
+## Rundy specjalne
+Po punkcie szansa wynosi 25%, z wyłączeniem wymiany po rundzie specjalnej oraz piłki meczowej. Przez 2 s widać zapowiedź. Podczas takiej wymiany nie pojawiają się przedmioty ani standardowa ściana. Trwające efekty czasowe zachowują swoje zegary.
+
+- Rozbijana ściana ma 15 pól, jeden losowy otwór i cegły wytrzymujące dwa trafienia.
+- Złota piłka daje 2 punkty.
+- Hipertempo zaczyna się przy 70% MAX.
+- Ciemność odsłania koła o promieniu 48 pikseli obrazu wokół piłek i paletek.
+- Multiball zaczyna się z trzema piłkami. Pierwszy gol kończy rundę.
+- Mini paletki skracają obie paletki o 40% na czas jednej wymiany.
+
+## Mysz, dźwięk i wersja
+Kliknięcie podczas odliczania lub gry przejmuje mysz bez ataku. Pointer Lock najpierw prosi o ruch bez akceleracji, potem próbuje standardowego trybu. Wirtualny kursor startuje na paletce. Każdy ruch jest przeliczany ze skali canvasa na jednostki planszy, mnożony przez czułość i przycinany do strefy. Esc zwalnia mysz i pauzuje tylko mecz z botem. Po zakończeniu meczu blokada znika. Przy braku API działa sterowanie absolutne z ukrytym kursorem.
+
+Czułość 0,5–2,0 (krok 0,1, start 1,0) jest wspólna dla profilu i ustawień na urządzeniu. Legenda pokazuje gotowość specjala i odnowienie dasha. Web Audio generuje oddzielne zapętlone motywy menu i gry. Przeglądarka pamięta przełączniki muzyki i efektów oraz czułość. Stopka pobiera wersję i skrót wdrożenia z GET /version.

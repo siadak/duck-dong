@@ -7,36 +7,129 @@
   <main>
     <header>
       <output id="notice" aria-live="polite"></output>
-      <strong>DUCK<span>DONG</span></strong
-      ><button id="sound">♪ Dźwięk wł.</button>
+      <strong>DUCK<span>DONG</span></strong>
+      <div class="row">
+        <button id="music"></button><button id="sound"></button>
+      </div>
     </header>
     <section>
       <canvas width="480" height="270"></canvas>
-      <form>
+      <div id="capture" hidden></div>
+      <form id="auth" hidden>
         <h1>DUCK<br /><span>DONG</span></h1>
-        <label for="nick">Twój nick</label>
         <input
           id="nick"
-          placeholder="Kaczor"
+          placeholder="Wpisz nick"
+          aria-label="Nick"
           maxlength="16"
-          required
-          pattern=".*\S.*"
-          autocomplete="nickname"
+          autocomplete="username"
         />
+        <input
+          id="pin"
+          placeholder="PIN · 4 cyfry"
+          aria-label="PIN"
+          type="password"
+          maxlength="4"
+          inputmode="numeric"
+          autocomplete="current-password"
+        />
+        <div class="row">
+          <button value="login">Zaloguj</button
+          ><button value="register">Załóż profil</button>
+        </div>
+        <button class="alt" value="guest">Graj jako gość</button
+        ><output id="problem"></output>
+      </form>
+      <form id="editor" hidden>
+        <h2>Profil i awatar</h2>
+        <output></output>
+        <label>Kaczka<select name="duck"></select></label>
+        <label>Dodatek<select name="hat"></select></label>
+        <label>Emblemat<select name="badge"></select></label>
+        <label class="speed"
+          >Czułość myszy
+          <input type="range" class="sensitivity" /><output></output></label
+        ><small></small><button>Zapisz</button
+        ><button type="button" class="back alt">Wróć</button>
+      </form>
+      <div class="screen" id="menu" hidden>
+        <h2 id="who"></h2>
+        <button id="friend">Graj ze znajomym</button>
+        <form id="joinCode" class="row">
+          <input
+            aria-label="Kod pokoju"
+            placeholder="Kod pokoju"
+            required
+            pattern="[A-Za-z0-9]{6}"
+            maxlength="6"
+          /><button class="alt">Dołącz kodem</button>
+        </form>
+        <button id="bot">Graj z botem</button>
+        <div class="row">
+          <button id="ranking" class="alt">Ranking</button
+          ><button id="history" class="alt">Historia</button>
+        </div>
+        <button id="profile" class="alt">Profil i awatar</button>
+      </div>
+      <form id="setup" hidden>
+        <h2>Ustawienia gry</h2>
+        <label id="levelLabel"
+          >Poziom bota<select id="level">
+            <option value="easy">Łatwy</option>
+            <option value="medium">Średni</option>
+            <option value="hard">Trudny</option>
+          </select></label
+        >
         <div id="options">
           <label><input type="checkbox" checked id="bonuses" /> Bonusy</label>
           <label><input type="checkbox" checked id="wall" /> Ściana</label>
+          <label
+            ><input type="checkbox" checked id="rounds" /> Rundy
+            specjalne</label
+          >
         </div>
-        <button id="go">Utwórz pokój ▶</button>
+        <label
+          >Mecz do<select id="limit">
+            <option>5</option>
+            <option selected>7</option>
+            <option>11</option>
+          </select></label
+        >
+        <label
+          >Specjal<select id="special">
+            <option value="super">Superstrzał</option>
+            <option value="triple">Potrójny strzał</option>
+            <option value="defense">Mur obronny</option>
+          </select></label
+        >
+        <label class="speed"
+          >Czułość myszy
+          <input type="range" class="sensitivity" /><output></output></label
+        ><button id="go">Utwórz pokój</button
+        ><button class="back alt" type="button">Wróć</button>
       </form>
+      <div id="records" hidden>
+        <h2></h2>
+        <div></div>
+        <button class="back alt">Wróć</button>
+      </div>
       <article hidden>
         <h2></h2>
         <p></p>
+        <div id="lobby" hidden>
+          <label
+            >Twój specjal<select
+            ></select
+          ></label>
+        </div>
         <button id="action"></button>
+        <button class="alt" id="home">Menu</button>
       </article>
     </section>
+    <aside id="legend"></aside>
     <footer>
       <span id="info">PONG ONLINE · 1 NA 1</span
+      ><button id="logout" hidden>Wyloguj</button><small id="version"></small
       ><span id="hint">Sterowanie myszką</span>
     </footer>
   </main>

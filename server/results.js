@@ -1,0 +1,46 @@
+import { logFailure } from "./connection.js";
+import { ELO_K, ELO_SCALE } from "../public/shared/config.js";
+export function elo(a, b, winner) {
+  const expected = 1 / (1 + 10 ** ((b - a) / ELO_SCALE));
+  return Math.round(ELO_K * ((winner === 0 ? 1 : 0) - expected));
+}
+export function forfeit(state, leaver) {
+  if (["over", "waiting"].includes(state.phase)) return false;
+  state.phase = "over";
+  state.forfeit = true;
+  state.winner = 1 - leaver;
+  return true;
+}
+export async function finish(db, players, s) {
+  if (s.phase !== "over" || s.saving || s.result) return;
+  const [left, right] = players;
+  const winner = s.winner ?? Number(s.score[1] > s.score[0]);
+  s.winner = winner;
+  if (!left.id || (!right.id && !right.bot) || left.id === right.id) {
+    s.result = { change: null };
+    return;
+  }
+  s.saving = true;
+  try {
+    const change = await db.record({
+      mode: right.bot ? "bot" : "pvp",
+      player1_id: left.id,
+      player2_id: right.id ?? null,
+      bot_level: right.bot ?? null,
+      winner,
+      score1: s.score[0],
+      score2: s.score[1],
+      settings: {
+        ...s.settings,
+        forfeit: !!s.forfeit,
+        specials: s.paddles.map((p) => p.special),
+      },
+    });
+    s.result = { change: right.bot ? null : change };
+  } catch (err) {
+    logFailure("Nie udało się zapisać wyniku", err);
+    s.result = { error: true };
+  } finally {
+    s.saving = false;
+  }
+}
