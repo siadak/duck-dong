@@ -100,3 +100,4 @@ export const NICK_MIN = 3,
   PIN_LIMIT = 5,
   PIN_WINDOW = 600000,
   INITIAL_ELO = 1000;
+export const LIMITS = [5, 7, 11];

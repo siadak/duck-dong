@@ -46,18 +46,70 @@
         <small></small><button>Zapisz</button
         ><button type="button" class="back alt">Wróć</button>
       </form>
+      <div class="screen" id="menu" hidden>
+        <h2 id="who"></h2>
+        <button id="friend">Graj ze znajomym</button>
+        <form id="joinCode" class="row">
+          <input
+            aria-label="Kod pokoju"
+            placeholder="Kod pokoju"
+            required
+            pattern="[A-Za-z0-9]{6}"
+            maxlength="6"
+          /><button class="alt">Dołącz kodem</button>
+        </form>
+        <button id="bot">Graj z botem</button>
+        <div class="row">
+          <button id="ranking" class="alt">Ranking</button
+          ><button id="history" class="alt">Historia</button>
+        </div>
+        <button id="profile" class="alt">Profil i awatar</button>
+      </div>
       <form id="setup" hidden>
+        <h2>Ustawienia gry</h2>
+        <label id="levelLabel"
+          >Poziom bota<select id="level">
+            <option value="easy">Łatwy</option>
+            <option value="medium">Średni</option>
+            <option value="hard">Trudny</option>
+          </select></label
+        >
         <div id="options">
           <label><input type="checkbox" checked id="bonuses" /> Bonusy</label>
           <label><input type="checkbox" checked id="wall" /> Ściana</label>
+          <label
+            ><input type="checkbox" checked id="rounds" /> Rundy
+            specjalne</label
+          >
         </div>
-        <button id="profile" type="button">Profil i awatar</button
-        ><button id="go">Utwórz pokój ▶</button>
+        <label
+          >Mecz do<select id="limit">
+            <option>5</option>
+            <option selected>7</option>
+            <option>11</option>
+          </select></label
+        >
+        <label
+          >Specjal<select id="special">
+            <option value="super">Superstrzał</option>
+            <option value="triple">Potrójny strzał</option>
+            <option value="defense">Mur obronny</option>
+          </select></label
+        >
+        <button id="go">Utwórz pokój</button
+        ><button class="back alt" type="button">Wróć</button>
       </form>
       <article hidden>
         <h2></h2>
         <p></p>
+        <div id="lobby" hidden>
+          <label
+            >Twój specjal<select
+            ></select
+          ></label>
+        </div>
         <button id="action"></button>
+        <button class="alt" id="home">Menu</button>
       </article>
     </section>
     <footer>

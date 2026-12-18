@@ -18,6 +18,7 @@ import {
   HZ,
   COUNT,
   BREAK,
+  LIMITS,
   WIN,
 } from "../public/shared/config.js";
 import { simulate, move } from "../public/shared/physics.js";
@@ -42,6 +43,8 @@ export function game(options = {}) {
   }));
   return {
     settings: {
+      rounds: options?.rounds !== false,
+      limit: LIMITS.includes(options?.limit) ? options.limit : WIN,
       wall: options?.wall !== false,
       bonuses: options?.bonuses !== false,
     },
@@ -99,7 +102,7 @@ export function tick(s, inputs, emit) {
   for (const p of s.paddles)
     Object.assign(p, { charge: 0, smashes: 0, dash: 0 });
   bonuses.endRally(s, serve(1 - winner)[0]);
-  s.phase = ++s.score[winner] === WIN ? "over" : "break";
+  s.phase = ++s.score[winner] >= s.settings.limit ? "over" : "break";
   s.ticks = s.phase === "over" ? 0 : (BREAK * HZ) / 1000;
   const loser = s.paddles[1 - winner];
   loser.meter = Math.min(FULL, loser.meter + LOSS_METER);

@@ -108,7 +108,7 @@ test("pokój, odmowa, pauza i powrót", { timeout: 12000 }, async (t) => {
       if (condition(s)) return s;
     }
   }
-  const settings = { wall: false, bonuses: false };
+  const settings = { wall: false, bonuses: false, rounds: false, limit: 5 };
   const a = join({ settings }),
     [{ code }] = await once(a, "joined");
   const response = await fetch(
@@ -200,4 +200,18 @@ test("serwer wykonuje najwyżej pięć zaległych kroków", () => {
   const next = advanceClock(0, 1000, () => steps++);
   assert.equal(steps, 5);
   assert.equal(next, 1000);
+});
+
+test("mecz kończy się przy wybranym limicie", () => {
+  for (const limit of [5, 7, 11]) {
+    const s = game({ limit });
+    s.score[0] = limit - 2;
+    for (let i = 0; i < 2; i++) {
+      s.phase = "play";
+      s.balls[0].x = W + 20;
+      tick(s, s.paddles, () => {});
+      assert.equal(s.phase, i ? "over" : "break");
+    }
+  }
+  assert.equal(game({ limit: 99 }).settings.limit, 7);
 });

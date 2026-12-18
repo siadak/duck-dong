@@ -26,11 +26,31 @@ let side,
   frames = [],
   lastCount = 0;
 
-if (code) $("#go").textContent = "Dołącz ▶";
+let botLevel = null;
+const menu = $("#menu"),
+  lobby = $("#lobby"),
+  choice = $("#lobby select");
+choice.innerHTML = $("#special").innerHTML;
+$("#home").onclick = () => location.assign("/");
+function rules(settings) {
+  return [
+    "Do " + settings.limit + " pkt",
+    ...["Bonusy", "Ściana", "Rundy"].map(
+      (name, i) =>
+        name +
+        " " +
+        ([settings.bonuses, settings.wall, settings.rounds][i]
+          ? "wł."
+          : "wył."),
+    ),
+  ].join(" · ");
+}
 toggle($("#sound"));
 $("#sound").onclick = () => toggle($("#sound"), true);
 function message(title, detail = "", action = "", handler = null) {
   panel.hidden = !title;
+  lobby.hidden = true;
+  $("#home").hidden = !title;
   $("h2").textContent = title;
   $("p").textContent = detail;
   button.hidden = !action;
@@ -48,7 +68,15 @@ form.onsubmit = (e) => {
 socket.on("connect", () =>
   socket.emit("join", {
     code,
-    settings: { bonuses: $("#bonuses").checked, wall: $("#wall").checked },
+    lobby: true,
+    special: $("#special").value,
+    botLevel,
+    settings: {
+      rounds: $("#rounds").checked,
+      limit: Number($("#limit").value),
+      bonuses: $("#bonuses").checked,
+      wall: $("#wall").checked,
+    },
     nick: player.nick,
     session: player.id ? localStorage.session : null,
     token: sessionStorage["duck:" + code],
@@ -62,29 +90,8 @@ function notice(text, timeout = 0) {
   if (timeout)
     noticeTimer = setTimeout(() => ($("#notice").textContent = ""), timeout);
 }
-if (code) {
-  $("#options").hidden = true;
-  fetch("/rooms/" + encodeURIComponent(code) + "/settings")
-    .then((res) => (res.ok ? res.json() : null))
-    .then((settings) => {
-      if (!settings) return;
-      for (const key of ["bonuses", "wall"]) {
-        const option = $("#" + key);
-        option.checked = settings[key];
-        option.disabled = true;
-      }
-      $("#options").hidden = false;
-    })
-    .catch(() => {}); // The joined event also supplies the authoritative settings.
-}
 socket.on("joined", (data) => {
-  const status = (enabled) => (enabled ? "wł." : "wył.");
-  notice(
-    "Bonusy " +
-      status(data.settings.bonuses) +
-      " · Ściana " +
-      status(data.settings.wall),
-  );
+  notice("");
   setIcons(data.icons);
   side = data.side;
   code = data.code;
@@ -93,7 +100,10 @@ socket.on("joined", (data) => {
   history.replaceState(null, "", "/?room=" + code);
   $("#info").textContent = "POKÓJ " + code;
   $("#hint").textContent =
-    (side ? "Prawa · turkusowa" : "Lewa · żółta") + " · do " + WIN + " pkt";
+    (side ? "Prawa · turkusowa" : "Lewa · żółta") +
+    " · do " +
+    data.settings.limit +
+    " pkt";
 });
 socket.on("disconnect", () => {
   frames = [];
@@ -141,15 +151,20 @@ socket.on("state", (s) => {
       );
     else if (s.phase === "waiting") {
       message(
-        "Czekamy na rywala",
-        "Wyślij znajomemu link do pokoju",
-        "Kopiuj link",
-        copy,
+        side ? "Dołączasz do gry" : "Czekamy na rywala",
+        rules(s.settings),
+        side ? "Graj" : "Kopiuj link",
+        side ? () => socket.emit("choose", choice.value) : copy,
       );
       $("p").prepend(portrait(player.avatar));
+      lobby.hidden = false;
+      choice.value = $("#special").value;
+      choice.onchange = () => {
+        if (!side) socket.emit("choose", choice.value);
+      };
     } else if (s.phase === "over")
       message(
-        s.score[side] === WIN ? "Wygrana!" : "Przegrana",
+        s.score[side] >= s.settings.limit ? "Wygrana!" : "Przegrana",
         s.score.join(" : ") + (s.ready[side] ? " · Czekamy na rywala" : ""),
         s.ready[side] ? "" : "Rewanż",
         () => socket.emit("again"),
@@ -263,16 +278,43 @@ fetch("/version")
       ($("#version").textContent = version + " · " + commit),
   );
 
-account(() => {
-  $("#profile").hidden = !player.id;
-  $("#profile").onclick = () => {
-    form.hidden = true;
-    editAvatar(() => (form.hidden = false));
-  };
-  $("#editor .back").onclick = () => {
-    $("#editor").hidden = true;
-    form.hidden = false;
-  };
+function showMenu() {
+  form.hidden = true;
+  $("#editor").hidden = true;
+  menu.hidden = false;
+  $("#who").replaceChildren(portrait(player.avatar), player.nick);
+  $("#profile").hidden = $("#history").hidden = !player.id;
+}
+function setup(bot) {
+  menu.hidden = true;
   form.hidden = false;
-  if (code) form.requestSubmit();
+  $("#levelLabel").hidden = !bot;
+  $("#go").textContent = bot ? "Rozpocznij mecz" : "Utwórz pokój";
+}
+$("#friend").onclick = () => setup(false);
+$("#bot").onclick = () => setup(true);
+form.addEventListener(
+  "submit",
+  () => {
+    botLevel = $("#levelLabel").hidden ? null : $("#level").value;
+  },
+  { capture: true },
+);
+$("#joinCode").onsubmit = (e) => {
+  e.preventDefault();
+  code = e.target.elements[0].value.toUpperCase();
+  menu.hidden = true;
+  $("#levelLabel").hidden = true;
+  form.requestSubmit();
+};
+$("#profile").onclick = () => {
+  menu.hidden = true;
+  editAvatar(showMenu);
+};
+for (const back of document.querySelectorAll(".back")) back.onclick = showMenu;
+account(() => {
+  if (code) {
+    $("#levelLabel").hidden = true;
+    form.requestSubmit();
+  } else showMenu();
 });

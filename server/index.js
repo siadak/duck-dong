@@ -96,6 +96,8 @@ export function createApp(db = memory()) {
         id: user?.id,
         token: randomUUID(),
         input: { ...room.state.paddles[side] },
+        lobby: side === 1 && data.lobby === true,
+        special: data.special,
         ready: false,
       });
       clearTimeout(player.timer);
@@ -109,7 +111,17 @@ export function createApp(db = memory()) {
         settings: room.state.settings,
         icons,
       });
-      if (ps.every((p) => p?.online)) playersConnected(room.state);
+      const start = () => {
+        if (ps.every((p) => p?.online && !p.lobby))
+          playersConnected(room.state);
+      };
+      start();
+      socket.on("choose", (choice) => {
+        if (room.state.phase !== "waiting") return;
+        player.special = choice;
+        player.lobby = false;
+        start();
+      });
       const playing = () =>
         room.state.phase === "play" && ps.every((p) => p?.online);
       let pendingDash;

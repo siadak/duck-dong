@@ -194,3 +194,46 @@ select {
   display: block;
   margin: auto;
 }
+form {
+  position: static;
+  transform: none;
+}
+.screen,
+section > form {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  left: 56%;
+  width: 38%;
+  font-size: 1.55cqw;
+}
+#who {
+  overflow-wrap: anywhere;
+  display: flex;
+  align-items: center;
+  gap: 1cqw;
+}
+#joinCode {
+  width: 100%;
+  margin-top: 1cqw;
+}
+#joinCode button,
+#joinCode input {
+  margin-top: 0.7cqw;
+  min-width: 0;
+}
+#options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1cqw;
+  margin: 1.5cqw 0;
+}
+#options label:last-child {
+  grid-column: span 2;
+}
+#lobby {
+  margin-top: 1.5cqw;
+}
+#setup h2 {
+  margin-bottom: 1.5cqw;
+}
