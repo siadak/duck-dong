@@ -1,0 +1,174 @@
+import { InputHistory } from "./input-history.js";
+import { W, H, SEND, BUFFER, HZ, RETURN, WIN } from "../shared/config.js";
+import { move, extrapolateBall } from "../shared/physics.js";
+import { draw, effect } from "./render.js";
+import { unlock, toggle, play } from "./audio.js";
+const $ = (q) => document.querySelector(q);
+const canvas = $("canvas"),
+  form = $("form"),
+  panel = $("article"),
+  button = $("#action");
+const socket = io({ autoConnect: false });
+let code =
+  new URLSearchParams(location.search).get("room")?.toUpperCase() || "";
+let predicted, lastPaint;
+const inputs = new InputHistory();
+let side,
+  input,
+  frames = [],
+  lastCount = 0;
+$("#nick").value = localStorage.nick || "";
+if (code) $("#go").textContent = "Dołącz ▶";
+toggle($("#sound"));
+$("#sound").onclick = () => toggle($("#sound"), true);
+function message(title, detail = "", action = "", handler = null) {
+  panel.hidden = !title;
+  $("h2").textContent = title;
+  $("p").textContent = detail;
+  button.hidden = !action;
+  button.textContent = action;
+  button.onclick = handler;
+}
+form.onsubmit = (e) => {
+  e.preventDefault();
+  unlock();
+  localStorage.nick = $("#nick").value.trim();
+  form.hidden = true;
+  message("Łączenie…");
+  socket.connect();
+};
+socket.on("connect", () =>
+  socket.emit("join", {
+    code,
+    nick: $("#nick").value,
+    token: sessionStorage["duck:" + code],
+    tokens: [0, 1].map((i) => localStorage["duck:" + code + i]),
+  }),
+);
+socket.on("joined", (data) => {
+  side = data.side;
+  code = data.code;
+  sessionStorage["duck:" + code] = data.token;
+  localStorage["duck:" + code + side] = data.token;
+  history.replaceState(null, "", "/?room=" + code);
+  $("#info").textContent = "POKÓJ " + code;
+  $("#hint").textContent =
+    (side ? "Prawa · turkusowa" : "Lewa · żółta") + " · do " + WIN + " pkt";
+});
+socket.on("disconnect", () => {
+  frames = [];
+  inputs.positions.clear();
+  inputs.lastAck = 0;
+  message("Utracono połączenie", "Próba powrotu…");
+});
+socket.on("connect_error", () => message("Brak połączenia", "Ponawiam próbę…"));
+socket.on("errorRoom", (msg) => {
+  socket.disconnect();
+  message(msg, "", "Wróć", () => location.assign("/"));
+});
+async function copy() {
+  try {
+    await navigator.clipboard.writeText(location.href);
+    button.textContent = "Skopiowano ✓";
+  } catch {
+    window.prompt("Skopiuj link", location.href);
+  }
+}
+socket.on("fx", (e) => {
+  effect(e);
+  play(e.type);
+});
+socket.on("state", (s) => {
+  const prev = frames.at(-1)?.s;
+  const own = s.paddles[side];
+  predicted =
+    !prev || s.paused || s.phase === "over" || prev.phase === "over"
+      ? { ...own }
+      : inputs.correct(predicted, own, s.acks[side], performance.now());
+  if (
+    prev?.phase !== s.phase ||
+    prev?.paused !== s.paused ||
+    prev?.ready.join() !== s.ready.join()
+  ) {
+    frames = [];
+    if (s.paused)
+      message(
+        "Gracz rozłączony",
+        "Czekamy na powrót do " + RETURN / 1000 + " s",
+      );
+    else if (s.phase === "waiting")
+      message(
+        "Czekamy na rywala",
+        "Wyślij znajomemu link do pokoju",
+        "Kopiuj link",
+        copy,
+      );
+    else if (s.phase === "over")
+      message(
+        s.score[side] === WIN ? "Wygrana!" : "Przegrana",
+        s.score.join(" : ") + (s.ready[side] ? " · Czekamy na rywala" : ""),
+        s.ready[side] ? "" : "Rewanż",
+        () => socket.emit("again"),
+      );
+    else message("");
+  }
+  const count = s.phase === "count" ? Math.ceil(s.ticks / HZ) : 0;
+  if (count && count !== lastCount) play("count");
+  lastCount = count;
+  frames.push({ s, t: performance.now() });
+  if (frames.length > 30) frames.shift();
+});
+canvas.oncontextmenu = (e) => e.preventDefault();
+document.onmousemove = (e) => {
+  const r = canvas.getBoundingClientRect();
+  input = {
+    x: ((e.clientX - r.left) * W) / r.width,
+    y: ((e.clientY - r.top) * H) / r.height,
+  };
+};
+setInterval(() => {
+  const state = frames.at(-1)?.s;
+  if (
+    !input ||
+    !socket.connected ||
+    !state ||
+    state.paused ||
+    state.phase === "over"
+  )
+    return;
+  const seq = inputs.record(predicted, performance.now());
+  socket.volatile.emit("input", { ...input, seq });
+}, 1000 / SEND);
+function paint(t) {
+  const dt = Math.max(0, t - (lastPaint ?? t)) / 1000;
+  lastPaint = t;
+  const at = t - BUFFER;
+  while (frames.length > 1 && frames[1].t <= at) frames.shift();
+  const [a, b] = frames;
+  if (a) {
+    const f = b ? Math.max(0, (at - a.t) / (b.t - a.t || 1)) : 0;
+    function mix(p, q) {
+      return q
+        ? { ...p, x: p.x + (q.x - p.x) * f, y: p.y + (q.y - p.y) * f }
+        : p;
+    }
+    const newest = frames.at(-1);
+    const s = newest.s;
+    if (input && !s.paused && s.phase !== "over") move(predicted, input, dt);
+    draw(
+      {
+        ...s,
+        paddles: s.paddles.map((p, i) =>
+          i === side ? predicted : mix(a.s.paddles[i], b?.s.paddles[i]),
+        ),
+        balls:
+          s.phase === "play" && !s.paused
+            ? s.balls.map((ball) => extrapolateBall(ball, t - newest.t))
+            : s.balls,
+      },
+      t,
+    );
+  } else draw(null, t);
+  requestAnimationFrame(paint);
+}
+requestAnimationFrame(paint);
