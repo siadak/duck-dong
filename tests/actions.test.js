@@ -26,10 +26,13 @@ test("smash, spowolnienie, malejąca premia i reset", () => {
     reflect(b, p);
     return b.vx / (100 * GAIN);
   }
-  assert.ok(Math.abs(hit(0.5) - 1.4) < 1e-9);
-  assert.ok(Math.abs(hit(1) - 1.6) < 1e-9);
+  assert.equal(hit(0.24), 1);
+  assert.equal(p.smashes, 0);
+  p.charge = 0;
+  assert.ok(Math.abs(hit(0.5) - 1.6) < 1e-9);
+  assert.ok(Math.abs(hit(1) - 1.9) < 1e-9);
   p.smashes = 0;
-  assert.ok(Math.abs(hit(2) - 1.8) < 1e-9);
+  assert.ok(Math.abs(hit(2) - 2.2) < 1e-9);
   paddleStep(p, { ...p, y: 400, charging: true }, 0.1);
   assert.ok(Math.abs(p.vy - 0.6 * MOVE) < 1e-6);
   s.phase = "play";
@@ -41,8 +44,10 @@ test("dash, ograniczenie strefy i odnowienie", () => {
   const p = game().paddles[0],
     input = { x: 999, y: p.y };
   dash(p, input);
+  assert.equal(p.dash, 0.15);
+  assert.equal(p.cooldown, 1.5);
   paddleStep(p, input, 0.02);
-  assert.equal(p.vx, 2.5 * MOVE);
+  assert.equal(p.vx, 3 * MOVE);
   paddleStep(p, input, 0.1);
   assert.equal(p.x, ZONE - THICK / 2);
   dash(p, { x: 0, y: p.y });
@@ -68,4 +73,11 @@ test("ekstrapolacja zatrzymuje piłkę tylko przy paletce w zasięgu", () => {
     b = { x: 90, y: p.y, vx: -600, vy: 0, stop: 0 };
   assert.equal(extrapolateBall(b, 150, paddles).x, p.x + R + THICK / 2);
   assert.ok(extrapolateBall({ ...b, y: 0 }, 150, paddles).x < p.x);
+});
+test("próg smasha i dodatkowe 60 ms", () => {
+  const p = game().paddles[0],
+    b = { y: p.y, vx: 100, vy: 0 };
+  p.charge = 0.25;
+  assert.ok(reflect(b, p));
+  assert.equal(b.stop, 90);
 });

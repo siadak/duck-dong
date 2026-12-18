@@ -129,7 +129,8 @@ export function createApp(db = memory()) {
         if (pendingDash === undefined || pendingDash > player.ack) return;
         // Never substitute a newer target for a skipped input.
         if (pendingDash === player.ack && playing())
-          dash(room.state.paddles[side], player.input);
+          if (dash(room.state.paddles[side], player.input))
+            io.to(code).emit("fx", { type: "dash" });
         pendingDash = undefined;
       }
       socket.on("input", (v) => {

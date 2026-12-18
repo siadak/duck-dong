@@ -19,6 +19,8 @@ import {
   CHARGE,
   CHARGE_MOVE,
   SMASH_GAIN,
+  MIN_CHARGE,
+  SMASH_STOP,
   DIMINISH,
   DASH_TIME,
   DASH_SPEED,
@@ -60,7 +62,7 @@ export function move(p, input, dt) {
       target(p, { x: p.x + p.dirX * distance, y: p.y + p.dirY * distance }),
     );
     p.dash = Math.max(0, p.dash - dt);
-    if (dt > dash) move(p, input, dt - dash);
+    if (dt - dash > Number.EPSILON * HZ) move(p, input, dt - dash);
     return;
   }
   const speed = MOVE * (input.charging ? CHARGE_MOVE : 1);
@@ -81,6 +83,7 @@ export function dash(p, input) {
     dash: DASH_TIME,
     cooldown: DASH_CD,
   });
+  return true;
 }
 export function advanceCooldown(p, dt) {
   p.cooldown = Math.max(0, p.cooldown - dt);
@@ -121,10 +124,11 @@ export function fly(b, dt, speedFactor = 1) {
 }
 export function reflect(b, p) {
   const dir = p.side ? -1 : 1;
-  const smash = p.charge
-    ? 1 + ((SMASH_GAIN * p.charge) / CHARGE) * DIMINISH ** p.smashes
-    : 1;
-  if (p.charge) {
+  const smash =
+    p.charge + Number.EPSILON >= MIN_CHARGE
+      ? 1 + ((SMASH_GAIN * p.charge) / CHARGE) * DIMINISH ** p.smashes
+      : 1;
+  if (smash > 1) {
     p.smashes++;
     p.charge = 0;
   }
@@ -140,8 +144,10 @@ export function reflect(b, p) {
   b.vx = dir * speed * Math.cos(angle);
   b.vy = speed * Math.sin(angle);
   b.stop =
+    (smash > 1 ? SMASH_STOP : 0) +
     MIN_STOP +
     (MAX_STOP - MIN_STOP) * clamp((speed - START) / (MAX - START), 0, 1);
+  return smash > 1;
 }
 export function wallBounce(b, oldX, wall) {
   if (!wall || wall.warn) return false;
@@ -217,10 +223,10 @@ export function simulate(s, inputs, dt, emit, onHit = () => false, hooks = {}) {
       ) {
         hooks.endFlight?.(s, b);
         const incoming = Math.hypot(b.vx, b.vy);
-        reflect(b, p);
+        const smashed = reflect(b, p);
         b.last = p.side;
         if (p.glue) hooks.consume?.(s, "glue", p, b, inputs[p.side]);
-        emit(onHit(b, p, incoming) ? "super" : "hit", b);
+        emit(onHit(b, p, incoming) ? "super" : smashed ? "smash" : "hit", b);
       } else if (p.shield && (p.side ? b.x >= W - r : b.x <= r)) {
         hooks.endFlight?.(s, b);
         hooks.consume?.(s, "shield", p, b);

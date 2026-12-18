@@ -1,3 +1,4 @@
+import { DASH_NOTES, SMASH_NOTES } from "../shared/config.js";
 import { SUPER_NOTES, BONUS_NOTES } from "../shared/config.js";
 let ctx,
   muted = localStorage.mute === "yes";
@@ -16,6 +17,8 @@ export function toggle(button, change = false) {
 export function play(type) {
   if (!ctx || muted) return;
   const notes = {
+    smash: SMASH_NOTES,
+    dash: DASH_NOTES,
     super: SUPER_NOTES,
     bonus: BONUS_NOTES,
     hit: [420, 660],

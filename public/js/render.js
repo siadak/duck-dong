@@ -1,3 +1,5 @@
+import { SMASH_FX, GHOSTS } from "../shared/config.js";
+const ghosts = [[], []];
 import { avatar } from "./avatar.js";
 import { visible, fogged } from "./visibility.js";
 const registry = new Map();
@@ -114,7 +116,7 @@ export function effect(e) {
     point = { ...e, t: performance.now() };
     trail = [];
   }
-  if (e.type === "hit" || e.type === "super")
+  if (e.type === "smash" || e.type === "hit" || e.type === "super")
     hit = { ...e, t: performance.now() };
 }
 export function draw(s, t) {
@@ -124,7 +126,7 @@ export function draw(s, t) {
   const age = t - hit?.t;
   if (age < 150) {
     const force =
-      (hit.type === "super" ? FX.shake * HUD.superShake : FX.shake) *
+      (hit.type !== "hit" ? FX.shake * HUD.superShake : FX.shake) *
       Math.max(0, (Math.hypot(hit.vx, hit.vy) - START) / (MAX - START)) *
       (1 - age / 150);
     c.translate(
@@ -178,6 +180,16 @@ export function draw(s, t) {
     const len = LENGTH * p.length;
     const px = p.x * scale,
       top = (p.y - len / 2) * scale;
+    const path = ghosts[i];
+    if (p.dash) {
+      path.push({ px, top });
+      if (path.length > GHOSTS) path.shift();
+    } else path.shift();
+    path.forEach((v, j) => {
+      c.globalAlpha = (j + 1) / (GHOSTS * 2);
+      rect(v.px - 2, v.top, 4, len * scale, colors[i]);
+    });
+    c.globalAlpha = 1;
     if (p.armed)
       rect(
         px - HUD.glow / 2,
@@ -257,6 +269,14 @@ export function draw(s, t) {
     rect((s.viewer * WIDTH) / 2, 0, WIDTH / 2, HEIGHT, "#656286");
     c.globalAlpha = 1;
   }
+  if (hit?.type === "smash" && age < SMASH_FX)
+    label(
+      "SMASH!",
+      Math.max(32, Math.min(WIDTH - 32, hit.x * scale)),
+      Math.max(15, hit.y * scale - 12),
+      8,
+      "#ffdf45",
+    );
   if (age < 200)
     for (let i = 0; i < FX.sparks; i++)
       rect(
