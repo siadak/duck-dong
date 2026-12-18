@@ -32,6 +32,8 @@ export function game(options = {}) {
     y: H / 2,
     length: 1,
     power: 1,
+    special: "super",
+    defense: 0,
     meter: 0,
     armed: 0,
     charge: 0,
@@ -74,9 +76,9 @@ export function arm(p) {
     p.meter = 0;
   }
 }
-export function onHit(b, p, incoming) {
+export function onHit(b, p, incoming, s) {
   if (p.armed) {
-    specials.get("super").apply(b, incoming);
+    specials.get(p.special).apply(b, incoming, p, s);
     p.meter = 0;
     p.armed = 0;
     return true;
@@ -92,6 +94,7 @@ export function tick(s, inputs, emit) {
     return;
   }
   bonuses.advanceBonuses(s);
+  for (const p of s.paddles) if (p.defense) p.defense--;
   const winner = simulate(s, inputs, 1 / HZ, emit, onHit, bonuses);
   if (s.wall) {
     if (s.wall.warn) s.wall.warn--;

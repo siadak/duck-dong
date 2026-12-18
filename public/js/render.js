@@ -175,6 +175,7 @@ export function draw(s, t) {
           : (e.expires - s.time) / registry.get(e.id).duration;
       rect(left, HUD.effectsY + HUD.icon + 1, HUD.icon * ratio, 1, colors[i]);
     });
+    if (p.defense) rect(i ? WIDTH - 4 : 0, 0, 4, HEIGHT, "#be91ff");
     if (p.shield)
       rect(i ? WIDTH - HUD.barWidth : 0, 0, HUD.barWidth, HEIGHT, colors[i]);
     const len = LENGTH * p.length;

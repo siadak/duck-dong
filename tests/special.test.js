@@ -63,3 +63,38 @@ test("zapowiedź, odbicie, szczelina, serwis i zniknięcie ściany", () => {
   for (let i = 0; i < 20 * HZ; i++) tick(s, s.paddles, () => {});
   assert.equal(s.wall, null);
 });
+test("potrójny strzał zachowuje kierunek głównej piłki i dodaje ±20°", () => {
+  const s = game(),
+    p = s.paddles[0];
+  p.special = "triple";
+  p.meter = 100;
+  arm(p);
+  s.balls[0].vx = 350;
+  onHit(s.balls[0], p, 350, s);
+  assert.equal(s.balls.length, 3);
+  assert.equal(p.meter, 0);
+  assert.deepEqual(
+    s.balls.map((b) => Math.round((Math.atan2(b.vy, b.vx) * 180) / Math.PI)),
+    [0, -20, 20],
+  );
+});
+test("mur przez cztery sekundy chroni wielokrotnie, nie zużywa tarczy", () => {
+  const s = game(),
+    p = s.paddles[0],
+    b = s.balls[0];
+  s.phase = "play";
+  p.special = "defense";
+  p.meter = 100;
+  p.shield = true;
+  arm(p);
+  onHit(b, p, 350, s);
+  assert.equal(p.defense, HZ * 4);
+  for (let i = 0; i < 2; i++) {
+    Object.assign(b, { x: 6, y: 80, vx: -300 });
+    tick(s, s.paddles, () => {});
+    assert.ok(b.vx > 0 && p.shield);
+  }
+  b.stop = 9000;
+  for (let i = 2; i < HZ * 4; i++) tick(s, s.paddles, () => {});
+  assert.equal(p.defense, 0);
+});

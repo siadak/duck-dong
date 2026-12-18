@@ -120,3 +120,5 @@ export const BOT = {
   },
   BOT_RANGE = 4,
   BOT_DASH_MIN = 130;
+export const TRIPLE_ANGLE = Math.PI / 9,
+  DEFENSE = 4 * HZ;

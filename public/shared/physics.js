@@ -226,10 +226,13 @@ export function simulate(s, inputs, dt, emit, onHit = () => false, hooks = {}) {
         const smashed = reflect(b, p);
         b.last = p.side;
         if (p.glue) hooks.consume?.(s, "glue", p, b, inputs[p.side]);
-        emit(onHit(b, p, incoming) ? "super" : smashed ? "smash" : "hit", b);
-      } else if (p.shield && (p.side ? b.x >= W - r : b.x <= r)) {
+        emit(onHit(b, p, incoming, s) ? "super" : smashed ? "smash" : "hit", b);
+      } else if (
+        (p.shield || p.defense) &&
+        (p.side ? b.x >= W - r : b.x <= r)
+      ) {
         hooks.endFlight?.(s, b);
-        hooks.consume?.(s, "shield", p, b);
+        if (!p.defense) hooks.consume?.(s, "shield", p, b);
         b.vx *= -1;
         b.last = p.side;
         emit("wall", b);
