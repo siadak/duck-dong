@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="pl">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Duck Dong · Pong online</title>
+  <link rel="stylesheet" href="/style.css" />
+  <main>
+    <header>
+      <strong>DUCK<span>DONG</span></strong
+      ><button id="sound">♪ Dźwięk wł.</button>
+    </header>
+    <section>
+      <canvas width="480" height="270"></canvas>
+      <form>
+        <h1>DUCK<br /><span>DONG</span></h1>
+        <label for="nick">Twój nick</label>
+        <input
+          id="nick"
+          placeholder="Kaczor"
+          maxlength="16"
+          required
+          pattern=".*\S.*"
+          autocomplete="nickname"
+        />
+        <button id="go">Utwórz pokój ▶</button>
+      </form>
+      <article hidden>
+        <h2></h2>
+        <p></p>
+        <button id="action"></button>
+      </article>
+    </section>
+    <footer>
+      <span id="info">PONG ONLINE · 1 NA 1</span
+      ><span id="hint">Sterowanie myszką</span>
+    </footer>
+  </main>
+  <script src="/socket.io/socket.io.js"></script>
+  <script type="module" src="/js/main.js"></script>
+</html>

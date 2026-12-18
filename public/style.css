@@ -1,0 +1,122 @@
+@import url("/font/400.css");
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  background: radial-gradient(ellipse, #222046, #090919 75%);
+  color: #fff7d6;
+  font: bold 16px monospace;
+}
+main {
+  width: min(94vw, 144vh, 1200px);
+  container-type: inline-size;
+}
+header,
+footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.6cqw 0;
+  font-size: clamp(10px, 1.55cqw, 18px);
+}
+strong,
+h1,
+h2,
+#info {
+  font-family: "Press Start 2P", monospace;
+  color: #ffdb58;
+}
+strong span,
+h1 span {
+  color: #50ecd7;
+}
+#info {
+  font-size: 1.15cqw;
+}
+footer {
+  color: #b4b1d5;
+}
+section {
+  position: relative;
+  box-shadow:
+    0 0 0 4px #484570,
+    0 10px #060616;
+}
+canvas {
+  display: block;
+  width: 100%;
+  image-rendering: pixelated;
+}
+form,
+article {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  left: 59%;
+  width: 32%;
+  font-size: 1.65cqw;
+}
+h1 {
+  font-size: 7.6cqw;
+  line-height: 1.11;
+  text-shadow:
+    0 0.7cqw #a54568,
+    0.45cqw 1cqw #100d25;
+  margin: 0 0 3cqw;
+}
+button,
+input {
+  font: inherit;
+  border: 0;
+  padding: 1.25cqw;
+  width: 100%;
+  margin-top: 0.8cqw;
+}
+input,
+#sound {
+  background: #12112b;
+  color: white;
+  border: 2px solid #625889;
+}
+button {
+  cursor: pointer;
+  background: #ffdb58;
+  color: #191331;
+  box-shadow: 0 0.48cqw #ce743e;
+  margin-top: 1.6cqw;
+}
+button:hover {
+  filter: brightness(1.13);
+}
+button:disabled {
+  opacity: 0.7;
+}
+#sound {
+  width: auto;
+  margin: 0;
+  box-shadow: none;
+  padding: 0.6cqw 1cqw;
+}
+article {
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  width: 49%;
+  padding: 3cqw;
+  background: #12112bf5;
+  border: 3px solid #646092;
+  overflow-wrap: anywhere;
+}
+h2 {
+  font-size: 2cqw;
+  line-height: 1.6;
+  margin: 0;
+}
+p {
+  color: #bcb9e0;
+  margin-bottom: 0;
+}
