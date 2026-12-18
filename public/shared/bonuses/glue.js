@@ -1,5 +1,6 @@
 export default {
   id: "glue",
+  description: "Piłka przykleja się do paletki do puszczenia LPM lub na 2 s.",
   name: "Klej",
   target: "ja",
   duration: null,

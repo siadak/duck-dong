@@ -10,7 +10,8 @@ import { readFileSync } from "node:fs";
 const { version } = JSON.parse(
   readFileSync(new URL("../package.json", import.meta.url)),
 );
-import { icons } from "../public/shared/bonuses/index.js";
+import { rounds } from "./rounds/index.js";
+import { bonuses, icons } from "../public/shared/bonuses/index.js";
 import { dash } from "../public/shared/physics.js";
 import express from "express";
 import { createServer } from "node:http";
@@ -29,7 +30,11 @@ export function createApp(db = memory()) {
     res.status(503).json({ error: unavailable });
   });
   app.get("/catalog", (_, res) =>
-    res.json({ specials: [...specials.values()] }),
+    res.json({
+      bonuses,
+      rounds: [...rounds.values()],
+      specials: [...specials.values()],
+    }),
   );
   app.get("/version", (req, res) =>
     res.json({

@@ -1,6 +1,7 @@
 import { STANDARD, LONG } from "../config.js";
 export default {
   id: "long",
+  description: "Paletka wydłuża się o 50%.",
   name: "Długa paletka",
   target: "ja",
   duration: STANDARD,

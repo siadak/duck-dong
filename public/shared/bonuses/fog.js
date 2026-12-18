@@ -1,6 +1,7 @@
 import { FOG_TIME } from "../config.js";
 export default {
   id: "fog",
+  description: "Mgła zasłania połowę rywala.",
   name: "Mgła",
   target: "rywal",
   duration: FOG_TIME,

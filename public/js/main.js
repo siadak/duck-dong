@@ -33,7 +33,9 @@ let side,
 let botLevel = null;
 const menu = $("#menu"),
   lobby = $("#lobby");
+import { guide } from "./guide.js";
 const catalog = await fetch("/catalog").then((r) => r.json());
+const help = guide(catalog);
 for (const def of catalog.specials)
   $("#special").add(new Option(def.name, def.id));
 $("#home").onclick = () => location.assign("/");
@@ -142,6 +144,7 @@ socket.on("fx", (e) => {
   play(e.type);
 });
 socket.on("state", (s) => {
+  if (s.phase !== "waiting" && help.open) help.close();
   soundtrack(["waiting", "over"].includes(s.phase) ? "menu" : "match");
   const prev = frames.at(-1)?.s;
   const own = s.paddles[side];

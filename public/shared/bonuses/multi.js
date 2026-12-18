@@ -2,6 +2,7 @@ import { EXTRA_ANGLE } from "../config.js";
 import { rotate } from "../physics.js";
 export default {
   id: "multi",
+  description: "Do gry wchodzą dwie dodatkowe piłki.",
   name: "Multiball",
   target: "ja",
   duration: null,

@@ -1,0 +1,94 @@
+import { HZ } from "../shared/config.js";
+const symbols = [
+  "..##.../.####../#.#..#./######./#....#./#....#./.####..",
+  "...#.../..###../#######/.#####./..###../.##.##./.#...#.",
+  "...#.../..##.../.##..../######./...##../..##.../.#.....",
+  "..###../..###../#######/#######/..###../..###../.......",
+  "..###../.#...#./#..#..#/#..##.#/#.....#/.#...#./..###..",
+  "###.###/###.###/......./#.###.#/#.###.#/......./###.###",
+];
+function pixel(rows) {
+  const el = document.createElement("canvas");
+  el.width = rows[0].length;
+  el.height = rows.length;
+  const ctx = el.getContext("2d");
+  rows.forEach((row, y) =>
+    [...row].forEach((ch, x) => {
+      if (ch === ".") return;
+      ctx.fillStyle = ch === "*" ? "white" : ch === "+" ? "#625889" : "#ffdb58";
+      ctx.fillRect(x, y, 1, 1);
+    }),
+  );
+  return el;
+}
+function duration(b) {
+  if (b.duration === null)
+    return (
+      { flight: "jeden przelot", rally: "do punktu" }[b.scope] ?? "jedno użycie"
+    );
+  return b.duration ? b.duration / HZ + " s" : "natychmiast";
+}
+export function guide(data) {
+  const box = document.querySelector("#guide");
+  let i = 0;
+  function section(title, entries) {
+    const h = document.createElement("h3");
+    h.append(pixel(symbols[i++].split("/")), title);
+    box.append(h);
+    for (const entry of entries) {
+      const row = document.createElement("div"),
+        name = document.createElement("strong");
+      if (entry.sprite) name.append(pixel(entry.sprite));
+      name.append(entry.name ?? entry[0]);
+      if (entry.target && entry.duration !== undefined)
+        name.append(
+          " · " +
+            (entry.target === "ja" ? "Ty" : "Rywal") +
+            " · " +
+            duration(entry),
+        );
+      row.append(name, entry.description ?? entry[1]);
+      box.append(row);
+    }
+  }
+  section("Sterowanie", [
+    ["Mysz", "Kliknij planszę, potem poruszaj paletką w swojej strefie."],
+    ["LPM", "Przytrzymaj, aby ładować smash."],
+    ["PPM", "Kliknij, aby wykonać dash do środka."],
+    ["Spacja", "Przy pełnym pasku uzbrój specjal na 3 s."],
+    ["Esc", "Zwolnij mysz, w meczu z botem włączysz też pauzę."],
+  ]);
+  section("Uderzenia i pasek", [
+    [
+      "Smash",
+      "Ładuj od 0,25 do 1 s, aby wzmocnić odbicie do ×2,2. Kolejne smashe słabną do końca wymiany.",
+    ],
+    [
+      "Dash",
+      "Do 140 jednostek w 120 ms. Traf w trakcie lub do 80 ms później, aby uderzyć ×1,7. Łączy się ze smashem. Odnowienie trwa 1,5 s.",
+    ],
+    [
+      "Pasek",
+      "Środek daje 5%, im bliżej krawędzi, tym więcej, do 15%. Po stracie punktu dostajesz 10%.",
+    ],
+    [
+      "Gwiazdki",
+      "Traf piłką, aby dostać 25% jako ostatni odbijający. Gwiazdy znikają po 12 s.",
+    ],
+  ]);
+  section("Specjale meczu", data.specials);
+  section("Bonusy", data.bonuses);
+  section("Rundy specjalne", data.rounds);
+  section("Ściana z cegieł", [
+    [
+      "Co 3 punkty",
+      "Po sekundzie migania ściana odbija piłkę do końca wymiany. Trafienie wybija cegłę, a na styku dwie. Celuj w otwory.",
+    ],
+  ]);
+  for (const b of document.querySelectorAll(".help"))
+    b.onclick = () => {
+      box.showModal();
+      box.scrollTop = 0;
+    };
+  return box;
+}

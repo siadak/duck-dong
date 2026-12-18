@@ -1,6 +1,7 @@
 import { STANDARD, BIG } from "../config.js";
 export default {
   id: "big",
+  description: "Piłka ma dwa razy większą średnicę.",
   name: "Wielka piłka",
   target: "ja",
   duration: STANDARD,

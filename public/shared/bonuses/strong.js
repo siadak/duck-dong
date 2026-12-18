@@ -1,6 +1,7 @@
 import { STANDARD, STRONG } from "../config.js";
 export default {
   id: "strong",
+  description: "Odbicia są o 30% szybsze.",
   name: "Moc+",
   target: "ja",
   duration: STANDARD,

@@ -64,3 +64,9 @@ test("losowanie, wykluczenia i przekroczenie limitu", () => {
   assert.equal(s.score[0], 6);
   assert.equal(s.phase, "over");
 });
+import { bonuses } from "../public/shared/bonuses/index.js";
+import { specials } from "../public/shared/specials/index.js";
+test("każdy wpis poradnika ma opis", () => {
+  for (const def of [...rounds.values(), ...specials.values(), ...bonuses])
+    assert.ok(def.description?.trim(), def.id);
+});
