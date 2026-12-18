@@ -69,3 +69,15 @@ test(
     assert.ok(after.ticks < s.ticks);
   },
 );
+test("bot widzi odbicie i otwór bez uszkodzenia ściany", () => {
+  const p = game().paddles[1],
+    wall = { bricks: [1, 1, 1] },
+    b = { x: 500, y: 225, vx: -400, vy: 0, stop: 0 };
+  assert.ok(intercept(b, p, wall));
+  assert.equal(wall.bricks[1], 1);
+  b.x = 300;
+  b.vx = 400;
+  assert.ok(!intercept(b, p, wall));
+  wall.bricks[1] = 0;
+  assert.ok(intercept(b, p, wall));
+});

@@ -10,8 +10,7 @@ import {
   LOSS_METER,
   WALL_EVERY,
   WALL_WARN,
-  WALL_LIFE,
-  GAP,
+  BRICKS,
 } from "../public/shared/config.js";
 import {
   INSET,
@@ -116,10 +115,7 @@ export function tick(s, inputs, emit) {
   bonuses.advanceBonuses(s);
   for (const p of s.paddles) if (p.defense) p.defense--;
   const winner = simulate(s, inputs, 1 / HZ, emit, onHit, bonuses);
-  if (s.wall && !s.wall.bricks) {
-    if (s.wall.warn) s.wall.warn--;
-    else if (!--s.wall.life) s.wall = null;
-  }
+  if (s.wall?.warn) s.wall.warn--;
   for (const p of s.paddles) if (p.armed && !--p.armed) p.meter = FULL;
   if (winner === undefined) return;
   for (const p of s.paddles)
@@ -139,11 +135,7 @@ export function tick(s, inputs, emit) {
     s.phase !== "over" &&
     (s.score[0] + s.score[1]) % WALL_EVERY === 0
   ) {
-    s.wall = {
-      y: GAP / 2 + Math.random() * (H - GAP),
-      warn: WALL_WARN,
-      life: WALL_LIFE,
-    };
+    s.wall = { warn: WALL_WARN, bricks: Array(BRICKS).fill(1) };
   }
   emit("point", { side: winner });
 }

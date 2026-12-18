@@ -13,7 +13,6 @@ import {
   SLOW,
   DUCK_ANGLE,
   DUCK_INTERVAL,
-  GAP,
   WALL_WIDTH,
   SUPER_MAX,
   CHARGE,
@@ -166,20 +165,18 @@ export function wallBounce(b, oldX, wall, damage = false) {
     dir = Math.sign(b.vx);
   const face = W / 2 - dir * (r + WALL_WIDTH / 2);
   // A serve starts inside the wall and must be allowed to leave.
-  if (
-    (oldX - face) * dir > 0 ||
-    (b.x - face) * dir < 0 ||
-    Math.abs(b.y - wall.y) + r <= GAP / 2
-  )
-    return false;
-  if (wall.bricks) {
-    const height = H / wall.bricks.length;
-    const index = wall.bricks.findIndex(
-      (hp, i) => hp > 0 && b.y + r > i * height && b.y - r < (i + 1) * height,
-    );
-    if (index < 0) return false;
-    if (damage) wall.bricks[index]--;
+  if ((oldX - face) * dir > 0 || (b.x - face) * dir < 0) return false;
+  const height = H / wall.bricks.length;
+  let hit = false;
+  for (let i = 0; i < wall.bricks.length; i++) {
+    if (!wall.bricks[i] || b.y + r <= i * height || b.y - r >= (i + 1) * height)
+      continue;
+    hit = true;
+    if (damage) wall.bricks[i] = 0;
   }
+  if (!hit) return false;
+  b.fire = false;
+  b.smash = 1;
   b.x = face;
   b.vx *= -1;
   return true;

@@ -16,7 +16,7 @@ export function setIcons(icons) {
   for (const icon of icons) registry.set(icon.id, icon);
 }
 import { FOG_ALPHA } from "../shared/config.js";
-import { BLINK, GAP, WALL_WIDTH, FULL, SUPER_STOP } from "../shared/config.js";
+import { BLINK, FULL, SUPER_STOP } from "../shared/config.js";
 import { DASH_CD, CHARGE } from "../shared/config.js";
 import {
   HUD,
@@ -163,22 +163,20 @@ export function draw(s, t) {
   }
   for (let y = 0; y < HEIGHT; y += 10) rect(WIDTH / 2 - 1, y, 2, 5, "#414365");
   if (
-    s.phase === "play" &&
     s.wall &&
-    !s.wall.bricks &&
+    s.phase === "play" &&
     (!s.wall.warn || Math.floor(t / BLINK) % 2)
   ) {
-    const x = ((W - WALL_WIDTH) * scale) / 2,
-      bottom = (s.wall.y + GAP / 2) * scale;
-    const color = s.wall.warn ? "#fa8c73" : "#bdabff";
-    rect(x, 0, WALL_WIDTH * scale, (s.wall.y - GAP / 2) * scale, color);
-    rect(x, bottom, WALL_WIDTH * scale, HEIGHT - bottom, color);
-  }
-  if (s.wall?.bricks) {
     const h = HEIGHT / s.wall.bricks.length;
     s.wall.bricks.forEach((hp, i) => {
       if (hp)
-        rect(WIDTH / 2 - 3, i * h, 6, h - 1, hp === 1 ? "#a75064" : "#ff9572");
+        rect(
+          WIDTH / 2 - 3,
+          i * h,
+          6,
+          h - 1,
+          s.wall.warn ? "#ffdb58" : "#ff9572",
+        );
     });
   }
   for (const star of s.stars)

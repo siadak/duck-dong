@@ -49,18 +49,23 @@ test("zapowiedź, odbicie, szczelina, serwis i zniknięcie ściany", () => {
   s.phase = "play";
   s.balls[0].stop = 30000;
   for (let i = 0; i < HZ; i++) tick(s, s.paddles, () => {});
-  s.wall.y = H / 2;
-  assert.ok(wallBounce(b, 380, s.wall));
+  assert.ok(s.wall.bricks.every(Boolean));
+  b.y = H / 2;
+  assert.ok(wallBounce(b, 380, s.wall, true));
   assert.equal(b.vx, -300);
-  assert.ok(!wallBounce({ ...b, y: H / 2 }, 420, s.wall));
-  assert.ok(!wallBounce({ ...b, x: 395 }, 400, s.wall));
-  const wall = s.wall;
-  score(s);
-  assert.equal(s.wall, null);
-  s.wall = wall;
-  s.phase = "play";
-  s.balls[0].stop = 30000;
+  assert.ok(!wallBounce({ ...b, x: 400 }, 420, s.wall));
+  assert.ok(
+    wallBounce(
+      { ...b, y: H / s.wall.bricks.length, x: 400 },
+      420,
+      s.wall,
+      true,
+    ),
+  );
+  assert.deepEqual(s.wall.bricks.slice(0, 2), [0, 0]);
   for (let i = 0; i < 20 * HZ; i++) tick(s, s.paddles, () => {});
+  assert.ok(s.wall);
+  score(s);
   assert.equal(s.wall, null);
 });
 test("potrójny strzał zachowuje kierunek głównej piłki i dodaje ±20°", () => {

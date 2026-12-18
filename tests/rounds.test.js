@@ -17,6 +17,7 @@ for (const r of rounds.values())
     for (let i = 0; i < 2 * HZ; i++) step();
     assert.equal(s.phase, "play");
     if (r.id === "bricks") {
+      assert.equal(s.wall.bricks.filter((v) => !v).length, 1);
       const index = s.wall.bricks.findIndex((hp) => hp > 0);
       const hit = () =>
         wallBounce(
@@ -26,8 +27,7 @@ for (const r of rounds.values())
           true,
         );
       assert.ok(hit());
-      assert.equal(s.wall.bricks[index], 1);
-      assert.ok(hit());
+      assert.equal(s.wall.bricks[index], 0);
       assert.ok(!hit());
     }
     if (r.id === "mini") assert.equal(s.paddles[0].length, 0.6);
