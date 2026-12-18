@@ -1,5 +1,5 @@
 import { INPUT_HISTORY_MS } from "../shared/config.js";
-import { reconcile } from "../shared/physics.js";
+import { reconcile, syncPaddle } from "../shared/physics.js";
 
 export class InputHistory {
   seq = 0;
@@ -22,7 +22,7 @@ export class InputHistory {
   correct(predicted, actual, ack, now) {
     this.prune(now, ack);
     // A snapshot can arrive twice for the same input. Apply its error only once.
-    if (ack <= this.lastAck) return predicted;
+    if (ack <= this.lastAck) return syncPaddle(predicted, actual);
     this.lastAck = ack;
     return reconcile(predicted, actual, this.positions.get(ack));
   }

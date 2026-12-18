@@ -82,10 +82,13 @@ export function dash(p, input) {
     cooldown: DASH_CD,
   });
 }
-export function paddleStep(p, input, dt) {
-  const { x, y } = p;
+export function advanceCooldown(p, dt) {
   p.cooldown = Math.max(0, p.cooldown - dt);
   if (p.cooldown < Number.EPSILON * DASH_CD * HZ) p.cooldown = 0;
+}
+export function paddleStep(p, input, dt) {
+  const { x, y } = p;
+  advanceCooldown(p, dt);
   p.charge = input.charging ? Math.min(CHARGE, p.charge + dt) : 0;
   move(p, input, dt);
   p.vx = (p.x - x) / dt;
@@ -230,13 +233,19 @@ export function simulate(s, inputs, dt, emit, onHit = () => false, hooks = {}) {
   }
 }
 
+// Keep the local dash clock even when an older snapshot still shows a dash.
+export function syncPaddle(predicted, actual) {
+  const { x, y, dash, dirX, dirY, cooldown } = predicted;
+  return { ...actual, x, y, dash, dirX, dirY, cooldown };
+}
+
 export function reconcile(predicted, actual, atSend) {
   if (!atSend) return { ...actual };
   const dx = actual.x - atSend.x,
     dy = actual.y - atSend.y;
   if (Math.hypot(dx, dy) > SNAP_DISTANCE) return { ...actual };
   return {
-    ...actual,
+    ...syncPaddle(predicted, actual),
     ...target(actual, {
       x: predicted.x + dx * CORRECTION,
       y: predicted.y + dy * CORRECTION,

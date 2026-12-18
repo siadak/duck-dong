@@ -1,7 +1,12 @@
 import { NOTICE } from "../shared/config.js";
 import { InputHistory } from "./input-history.js";
 import { W, H, SEND, BUFFER, HZ, RETURN, WIN } from "../shared/config.js";
-import { move, extrapolateBall } from "../shared/physics.js";
+import {
+  move,
+  dash,
+  advanceCooldown,
+  extrapolateBall,
+} from "../shared/physics.js";
 import { draw, effect, setIcons } from "./render.js";
 import { unlock, toggle, play } from "./audio.js";
 const $ = (q) => document.querySelector(q);
@@ -118,6 +123,7 @@ socket.on("state", (s) => {
     !prev || s.paused || s.phase === "over" || prev.phase === "over"
       ? { ...own }
       : inputs.correct(predicted, own, s.acks[side], performance.now());
+  if (s.phase === "break") predicted.dash = 0;
   if (
     prev?.phase !== s.phase ||
     prev?.paused !== s.paused ||
@@ -163,8 +169,11 @@ canvas.onmousedown = (e) => {
   e.preventDefault();
   trackMouse(e);
   if (e.button === 0) charging = true;
-  sendInput(true);
-  if (e.button === 2 && socket.connected) socket.emit("dash");
+  const seq = sendInput(true);
+  if (e.button === 2 && seq && frames.at(-1).s.phase === "play") {
+    dash(predicted, input);
+    socket.emit("dash", { seq });
+  }
 };
 document.onmouseup = (e) => {
   if (e.button === 0) {
@@ -201,6 +210,7 @@ function sendInput(reliable = false) {
     seq,
     charging,
   });
+  return seq;
 }
 setInterval(sendInput, 1000 / SEND);
 function paint(t) {
@@ -218,12 +228,11 @@ function paint(t) {
     }
     const newest = frames.at(-1);
     const s = newest.s;
+    if (!s.paused && s.phase === "play") advanceCooldown(predicted, dt);
     if (input && !s.paused && s.phase !== "over")
       move(predicted, { ...input, charging }, dt);
     const paddles = s.paddles.map((p, i) =>
-      i === side
-        ? { ...p, x: predicted.x, y: predicted.y }
-        : mix(a.s.paddles[i], b?.s.paddles[i]),
+      i === side ? predicted : mix(a.s.paddles[i], b?.s.paddles[i]),
     );
     draw(
       {

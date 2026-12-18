@@ -81,6 +81,16 @@ export function createApp() {
         icons,
       });
       if (ps.every((p) => p?.online)) playersConnected(room.state);
+      const playing = () =>
+        room.state.phase === "play" && ps.every((p) => p?.online);
+      let pendingDash;
+      function tryDash() {
+        if (pendingDash === undefined || pendingDash > player.ack) return;
+        // Never substitute a newer target for a skipped input.
+        if (pendingDash === player.ack && playing())
+          dash(room.state.paddles[side], player.input);
+        pendingDash = undefined;
+      }
       socket.on("input", (v) => {
         if (
           !Number.isFinite(v?.x) ||
@@ -91,14 +101,22 @@ export function createApp() {
           return;
         player.input = { x: v.x, y: v.y, charging: v.charging === true };
         player.ack = v.seq;
+        tryDash();
       });
-      const playing = () =>
-        room.state.phase === "play" && ps.every((p) => p?.online);
       socket.on("special", () => {
         if (playing()) arm(room.state.paddles[side]);
       });
-      socket.on("dash", () => {
-        if (playing()) dash(room.state.paddles[side], player.input);
+      socket.on("dash", (action) => {
+        const seq = action?.seq;
+        if (
+          !playing() ||
+          !Number.isSafeInteger(seq) ||
+          seq <= 0 ||
+          seq < player.ack
+        )
+          return;
+        pendingDash = seq;
+        tryDash();
       });
       socket.on("again", () => {
         if (room.state.phase !== "over") return;

@@ -132,14 +132,20 @@ test("pokój, odmowa, pauza i powrót", { timeout: 12000 }, async (t) => {
     "Pokój jest pełny",
   ]);
   await state(a, (s) => s.phase === "play" && s.balls[0].x !== W / 2);
+  a.emit("dash", { seq: 2 });
+  a.emit("input", { x: 40, y: 400, seq: 1 });
+  const waiting = await state(a, (s) => s.acks[0] === 1);
+  assert.equal(waiting.paddles[0].cooldown, 0);
+  a.emit("input", { x: 40, y: 40, seq: 2 });
   b.emit("input", { x: 610, y: 50, seq: 4, charging: true });
-  b.emit("dash");
+  b.emit("dash", { seq: 4 });
   b.emit("input", { x: 650, y: 100, seq: 3 });
-  const confirmed = await state(a, (s) => s.acks[1] === 4);
-  assert.deepEqual(confirmed.acks, [0, 4]);
+  const confirmed = await state(a, (s) => s.acks[1] === 4 && s.acks[0] === 2);
+  assert.deepEqual(confirmed.acks, [2, 4]);
   assert.ok(
     confirmed.paddles[1].charge > 0 && confirmed.paddles[1].cooldown > 0,
   );
+  assert.equal(confirmed.paddles[0].dirY, -1);
   b.disconnect();
   const frozen = await state(a, (s) => s.paused);
   const back = join({ code, token });
