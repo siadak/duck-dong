@@ -1,3 +1,5 @@
+import { BOT } from "../public/shared/config.js";
+import { makeBot, runBot } from "./bot.js";
 import { database } from "./postgres.js";
 import { memory } from "./memory.js";
 import { authRoutes, normalize } from "./auth.js";
@@ -74,7 +76,16 @@ export function createApp(db = memory()) {
         do {
           code = randomBytes(3).toString("hex").toUpperCase();
         } while (rooms.has(code));
-        rooms.set(code, { players: [null, null], state: game(data.settings) });
+        rooms.set(code, {
+          players: [
+            null,
+            typeof data.botLevel === "string" &&
+            Object.hasOwn(BOT, data.botLevel)
+              ? makeBot(data.botLevel)
+              : null,
+          ],
+          state: game(data.settings),
+        });
       }
       const room = rooms.get(code);
       if (!room) return reject("Pokój nie istnieje");
@@ -164,7 +175,7 @@ export function createApp(db = memory()) {
         if (room.state.phase !== "over") return;
         player.ready = true;
         if (ps.every((p) => p.ready)) {
-          ps.forEach((p) => (p.ready = false));
+          ps.forEach((p) => (p.ready = !!p.bot));
           room.state = game(room.state.settings);
           countdown(room.state);
         }
@@ -181,14 +192,15 @@ export function createApp(db = memory()) {
     frame++;
     for (const [code, { players, state }] of rooms) {
       const paused = players.some((p) => p && !p.online);
-      if (!paused)
+      if (!paused) {
+        const emit = (type, b) => io.to(code).emit("fx", { type, ...b });
+        if (players[1]?.bot) runBot(state, players[1], emit);
         tick(
           state,
           players.map((p, i) => p?.input ?? state.paddles[i]),
-          (type, b) => {
-            io.to(code).emit("fx", { type, ...b });
-          },
+          emit,
         );
+      }
       if (frame % (HZ / SEND) === 0)
         io.to(code).volatile.emit("state", {
           ...state,

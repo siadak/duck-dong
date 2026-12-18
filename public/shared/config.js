@@ -107,3 +107,16 @@ export const MIN_CHARGE = 0.25,
   GHOSTS = 6,
   SMASH_NOTES = [110, 165, 330],
   DASH_NOTES = [440, 880];
+export const BOT = {
+    easy: { name: "Łatwy", reaction: 300, error: 75, smash: 0, dash: 0 },
+    medium: {
+      name: "Średni",
+      reaction: 180,
+      error: 40,
+      smash: 0.35,
+      dash: 0.25,
+    },
+    hard: { name: "Trudny", reaction: 90, error: 9, smash: 1, dash: 1 },
+  },
+  BOT_RANGE = 4,
+  BOT_DASH_MIN = 130;

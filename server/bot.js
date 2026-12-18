@@ -1,0 +1,94 @@
+import {
+  BOT,
+  BOT_RANGE,
+  BOT_DASH_MIN,
+  HZ,
+  W,
+  H,
+  INSET,
+  LENGTH,
+  ANGLE,
+  THICK,
+  R,
+  SLOW,
+  MOVE,
+  FULL,
+} from "../public/shared/config.js";
+import { fly, wallBounce, dash } from "../public/shared/physics.js";
+import { arm } from "./game.js";
+export function makeBot(level) {
+  return {
+    bot: level,
+    nick: "Bot · " + BOT[level].name,
+    avatar: { duck: 9, hat: 2 },
+    online: true,
+    ready: true,
+    input: { x: W - INSET, y: H / 2 },
+    wait: BOT[level].reaction,
+  };
+}
+export function intercept(ball, p, wall) {
+  if (ball.vx <= 0 || ball.held != null) return;
+  const b = { ...ball },
+    r = b.radius ?? R,
+    face = p.x - r - THICK / 2;
+  if (b.x > p.x + r) return;
+  for (let i = 0; i < HZ * BOT_RANGE; i++) {
+    if (b.x >= face) return { y: b.y, time: i / HZ + b.stop / 1000 };
+    const old = b.x;
+    fly(b, 1 / HZ, p.slow ? SLOW : 1);
+    if (wallBounce(b, old, wall)) return;
+    if (b.y < r || b.y > H - r) {
+      b.y = 2 * (b.y < r ? r : H - r) - b.y;
+      b.vy *= -1;
+    }
+  }
+}
+export function decide(s, level, random = Math.random) {
+  const p = s.paddles[1],
+    cfg = BOT[level];
+  const hit = s.balls
+    .map((b) => intercept(b, p, s.wall))
+    .filter(Boolean)
+    .sort((a, b) => a.time - b.time)[0];
+  const input = {
+    x: W - INSET,
+    y: H / 2,
+    charging: false,
+    dash: false,
+    special: false,
+  };
+  if (!hit) return input;
+  let y = hit.y + (random() * 2 - 1) * cfg.error;
+  if (level === "hard") {
+    const item = s.items.filter((i) => i.x < p.x).sort((a, b) => b.x - a.x)[0];
+    if (item) {
+      const angle = Math.atan2(item.y - hit.y, p.x - item.x);
+      if (Math.abs(angle) <= ANGLE)
+        y -= ((angle / ANGLE) * LENGTH * p.length) / 2;
+    }
+    input.special = p.meter === FULL;
+  }
+  const distance = Math.abs(y - p.y);
+  input.y = y;
+  input.charging = random() < cfg.smash && distance < MOVE * hit.time;
+  input.dash =
+    random() < cfg.dash &&
+    distance > BOT_DASH_MIN &&
+    distance > MOVE * hit.time;
+  return input;
+}
+export function runBot(s, bot, emit) {
+  if (s.phase !== "play") {
+    bot.wait = BOT[bot.bot].reaction;
+    bot.input = { x: W - INSET, y: H / 2 };
+    return;
+  }
+  bot.wait -= 1000 / HZ;
+  if (bot.wait > 0) return;
+  bot.wait += BOT[bot.bot].reaction;
+  const input = (bot.input = decide(s, bot.bot));
+  const p = s.paddles[1];
+  if (input.special) arm(p);
+  if (input.dash && dash(p, input)) emit("dash", {});
+}
