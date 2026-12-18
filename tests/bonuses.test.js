@@ -174,3 +174,13 @@ test("mgła i zniknięcie piłki tylko na ekranie przeciwnika, po połowie lotu"
     assert.ok(visible(b, 1 - side));
   }
 });
+import { collect as pickup } from "../server/bonuses.js";
+test("komunikat o zamrożeniu wskazuje rywala i zawiera opis", () => {
+  const s = game(),
+    b = { x: 300, y: 200, last: 0 };
+  s.items = [{ ...b, id: "freeze" }];
+  const events = [];
+  pickup(s, b, (type, e) => events.push({ type, ...e }));
+  assert.equal(events[0].side, 1);
+  assert.equal(events[0].description, registry.get("freeze").description);
+});

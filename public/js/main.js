@@ -139,7 +139,10 @@ async function copy() {
   }
 }
 socket.on("fx", (e) => {
-  if (e.type === "bonus") notice(e.name, NOTICE);
+  if (e.type === "bonus") {
+    notice(e.name + " · " + e.description, NOTICE);
+    $("#notice").style.color = e.side ? "#50ecd7" : "#ffdb58";
+  }
   effect(e);
   play(e.type);
 });
@@ -166,7 +169,7 @@ socket.on("state", (s) => {
     prev?.ready.join() !== s.ready.join()
   ) {
     frames = [];
-    if (s.phase === "play" && prev?.phase !== "play") notice("");
+    if (s.phase === "count" && prev?.phase === "waiting") notice("");
     if (s.mousePaused) message("");
     else if (s.paused)
       message(

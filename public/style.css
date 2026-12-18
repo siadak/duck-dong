@@ -316,7 +316,8 @@ tr:first-child {
 }
 #notice {
   left: 43%;
-  max-width: 37%;
+  width: 39%;
+  line-height: 1.2;
   font-size: 1.35cqw;
 }
 #capture {
@@ -389,6 +390,7 @@ canvas.absolute {
   border-bottom: 1px solid #373358;
 }
 #guide strong {
+  font-family: system-ui;
   display: block;
   color: #70edda;
 }

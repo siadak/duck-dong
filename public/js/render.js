@@ -95,17 +95,18 @@ function scene(t) {
   sprite(c, 66, 79 + Math.round(2 * Math.sin(t / 360)), 7);
   rect(56, 191, 135, 2, "#fff0ad");
 }
-function icon(id, x, y) {
+function icon(id, x, y, size = HUD.icon) {
   const def = registry.get(id);
-  rect(x, y, HUD.icon, HUD.icon, "#151330");
+  const unit = size / def.sprite.length;
+  rect(x, y, size, size, "#151330");
   def.sprite.forEach((row, j) =>
     [...row].forEach((ch, i) => {
       if (ch !== ".")
         rect(
-          x + i,
-          y + j,
-          1,
-          1,
+          x + i * unit,
+          y + j * unit,
+          Math.ceil(unit),
+          Math.ceil(unit),
           ch === "*"
             ? "white"
             : ch === "#"
@@ -196,8 +197,10 @@ export function draw(s, t) {
         "#ffdf45",
         2,
       );
-  for (const item of s.items)
-    icon(item.id, item.x * scale - HUD.icon / 2, item.y * scale - HUD.icon / 2);
+  for (const item of s.items) {
+    const size = HUD.itemSize + HUD.pulse * Math.sin(t / HUD.pulseMs);
+    icon(item.id, item.x * scale - size / 2, item.y * scale - size / 2, size);
+  }
   s.paddles.forEach((p, i) => {
     const x = i ? WIDTH * 0.75 : WIDTH * 0.25;
     rect(i ? WIDTH * 0.7 : 0, 0, WIDTH * 0.3, HEIGHT, "#ffffff05");
@@ -214,8 +217,10 @@ export function draw(s, t) {
       colors[i],
     );
     const def = registry.get(p.special);
-    glyph(def.sprite, meterX - 10, HUD.meterY - 2, colors[i]);
-    label(def.name, x, HUD.promptY, HUD.promptSize, colors[i]);
+    if (s.phase !== "waiting") {
+      glyph(def.sprite, meterX - 10, HUD.meterY - 2, colors[i]);
+      label(def.name, x, HUD.promptY, HUD.promptSize, colors[i]);
+    }
     const star = stars[i],
       elapsed = t - star?.t;
     if (elapsed < FX.celebrate) {
@@ -233,13 +238,22 @@ export function draw(s, t) {
       label("SPACE", x + 56, HUD.meterY, HUD.promptSize, "white");
     const active = s.effects.filter((e) => e.side === i);
     active.forEach((e, j) => {
-      const left = x + (j - active.length / 2) * (HUD.icon + HUD.iconGap);
-      icon(e.id, left, HUD.effectsY);
+      const row = Math.floor(j / HUD.perRow),
+        count = Math.min(HUD.perRow, active.length - row * HUD.perRow);
+      const left =
+        x +
+        ((j % HUD.perRow) - (count - 1) / 2) * (HUD.icon + HUD.iconGap) -
+        HUD.icon / 2;
+      const top = HUD.effectsY + row * (HUD.icon + HUD.iconGap + 3);
+      const frame = registry.get(e.id).target === "ja" ? "#4ae792" : "#ff435f";
+      rect(left - 1, top - 1, HUD.icon + 2, HUD.icon + 2, frame);
+      icon(e.id, left, top);
       const ratio =
         e.expires === null
           ? 1
           : (e.expires - s.time) / registry.get(e.id).duration;
-      rect(left, HUD.effectsY + HUD.icon + 1, HUD.icon * ratio, 1, colors[i]);
+      rect(left, top + HUD.icon + 2, HUD.icon, 2, "#494464");
+      rect(left, top + HUD.icon + 2, HUD.icon * ratio, 2, frame);
     });
     if (p.defense) rect(i ? WIDTH - 4 : 0, 0, 4, HEIGHT, "#be91ff");
     if (p.shield)
@@ -355,6 +369,14 @@ export function draw(s, t) {
       });
       c.globalAlpha = 1;
     }
+    if (s.round?.id === "gold")
+      rect(
+        (b.x - r) * scale - 2,
+        (b.y - r) * scale - 2,
+        2 * r * scale + 4,
+        2 * r * scale + 4,
+        "#ffd42a",
+      );
     if (b.fire) rect(b.x * scale - 7, b.y * scale - 5, 14, 10, "#ff762d88");
     if (b.duck != null)
       sprite(

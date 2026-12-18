@@ -72,6 +72,7 @@ export function grant(s, b, id) {
   def.apply({ s, b, p, e });
   Object.assign(p, target(p, p));
   if (def.duration !== 0) s.effects.push(e);
+  return side;
 }
 export const starDelay = () =>
   STAR_MIN + Math.floor(Math.random() * (STAR_MAX - STAR_MIN + 1));
@@ -128,8 +129,9 @@ export function collect(s, b, emit) {
     if (Math.hypot(b.x - item.x, b.y - item.y) > ITEM_RADIUS + (b.radius ?? R))
       continue;
     s.items.splice(s.items.indexOf(item), 1);
-    grant(s, b, item.id);
-    emit("bonus", { name: registry.get(item.id).name, side: b.last });
+    const side = grant(s, b, item.id);
+    const { name, description } = registry.get(item.id);
+    emit("bonus", { name, description, side });
   }
 }
 export function consume(s, id, p, b, input) {
