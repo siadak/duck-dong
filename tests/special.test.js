@@ -1,0 +1,65 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { game, tick, arm, onHit } from "../server/game.js";
+import { wallBounce } from "../public/shared/physics.js";
+import { HZ, MAX, W, H } from "../public/shared/config.js";
+function score(s) {
+  s.phase = "play";
+  s.balls[0].stop = 0;
+  s.balls[0].x = W + 20;
+  tick(s, s.paddles, () => {});
+}
+test("pasek, Superstrzał i zwrot po trzech sekundach", () => {
+  const s = game(),
+    p = s.paddles[1],
+    b = { vx: 300, vy: 0 };
+  score(s);
+  assert.equal(p.meter, 15);
+  onHit(b, p, 300);
+  assert.equal(p.meter, 23);
+  arm(p);
+  assert.equal(p.armed, 0);
+  for (let i = 0; i < 10; i++) onHit(b, p, 300);
+  arm(p);
+  assert.equal(p.armed, 3 * HZ);
+  assert.ok(onHit(b, p, 300));
+  assert.equal(b.vx, 0.9 * MAX);
+  assert.equal(p.meter, 0);
+  assert.equal(b.stop, 220);
+  assert.ok(b.spin);
+  p.meter = 100;
+  arm(p);
+  onHit(b, p, MAX);
+  assert.equal(b.vx, 1.25 * MAX);
+  s.phase = "play";
+  s.balls[0].stop = 4000;
+  p.meter = 100;
+  arm(p);
+  for (let i = 0; i < 3 * HZ; i++) tick(s, s.paddles, () => {});
+  assert.equal(p.meter, 100);
+  assert.equal(p.armed, 0);
+});
+test("zapowiedź, odbicie, szczelina, serwis i zniknięcie ściany", () => {
+  const s = game();
+  s.score = [1, 1];
+  score(s);
+  const b = { x: W / 2, y: 50, vx: 300 };
+  assert.equal(s.wall.warn, HZ);
+  assert.equal(wallBounce(b, 380, s.wall), false);
+  s.phase = "play";
+  s.balls[0].stop = 30000;
+  for (let i = 0; i < HZ; i++) tick(s, s.paddles, () => {});
+  s.wall.y = H / 2;
+  assert.ok(wallBounce(b, 380, s.wall));
+  assert.equal(b.vx, -300);
+  assert.ok(!wallBounce({ ...b, y: H / 2 }, 420, s.wall));
+  assert.ok(!wallBounce({ ...b, x: 395 }, 400, s.wall));
+  const wall = s.wall;
+  score(s);
+  assert.equal(s.wall, null);
+  s.wall = wall;
+  s.phase = "play";
+  s.balls[0].stop = 30000;
+  for (let i = 0; i < 20 * HZ; i++) tick(s, s.paddles, () => {});
+  assert.equal(s.wall, null);
+});

@@ -120,3 +120,33 @@ p {
   color: #bcb9e0;
   margin-bottom: 0;
 }
+canvas {
+  user-select: none;
+}
+
+#options {
+  margin-top: 1.2cqw;
+  display: flex;
+  justify-content: space-between;
+  color: #50ecd7;
+}
+#options[hidden] {
+  display: none;
+}
+#options input {
+  width: 1.6cqw;
+  height: 1.6cqw;
+  accent-color: #50ecd7;
+  vertical-align: middle;
+  margin: 0;
+}
+header {
+  position: relative;
+}
+#notice {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #ffdb58;
+  text-align: center;
+}

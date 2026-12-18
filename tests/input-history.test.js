@@ -1,8 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { InputHistory } from "../public/js/input-history.js";
-import { move } from "../public/shared/physics.js";
-import { MOVE, SEND } from "../public/shared/config.js";
+import {
+  move,
+  dash,
+  advanceCooldown,
+  paddleStep,
+  reconcile,
+} from "../public/shared/physics.js";
+import { MOVE, SEND, DASH_SPEED, DASH_TIME } from "../public/shared/config.js";
 import { game } from "../server/game.js";
 
 test("80 ms RTT: ruch z pełną prędkością bez cofania i zbieżność po zatrzymaniu", () => {
@@ -56,4 +62,75 @@ test("korekta używa kopii pozycji, usuwa starsze wpisy i obsługuje brak histor
   const late = h.record(p, 150);
   assert.deepEqual(h.correct(p, actual, late, 2200), actual);
   assert.equal(h.positions.size, 0);
+});
+
+test("80 ms RTT: dash w ruchu rusza natychmiast i nie jest odtwarzany drugi raz", () => {
+  const history = new InputHistory(),
+    outbound = new Map(),
+    inbound = new Map();
+  const server = { ...game().paddles[0], y: 50 };
+  let client = { ...server },
+    peak = client.y,
+    endY;
+  // Target closer than a full dash, far from both boundaries. A replay overshoots it.
+  const input = { x: server.x, y: 300 };
+  const click = 40,
+    delay = 40,
+    dt = 0.001;
+  let nextSend = 0;
+  for (let t = 0; t <= 600; t++) {
+    const before = client.y;
+    if (t > 0) {
+      advanceCooldown(client, dt);
+      move(client, input, dt);
+    }
+    if (t > delay) paddleStep(server, input, dt);
+    if (t === click || t === Math.round((nextSend * 1000) / SEND)) {
+      if (t !== click) nextSend++;
+      const seq = history.record(client, t);
+      if (t === click) dash(client, input);
+      outbound.set(t + delay, { seq, action: t === click });
+    }
+    if (outbound.has(t)) {
+      const { seq, action } = outbound.get(t);
+      if (action) dash(server, input);
+      inbound.set(t + delay, { seq, p: { ...server } });
+    }
+    if (inbound.has(t)) {
+      const { seq, p } = inbound.get(t);
+      client = history.correct(client, p, seq, t);
+    }
+    if (t === click + 1) {
+      assert.ok(Math.abs(client.y - before - MOVE * DASH_SPEED * dt) < 1e-8);
+      assert.equal(server.dash, 0);
+    }
+    assert.ok(Math.abs(client.y - before) <= MOVE * DASH_SPEED * dt + 1e-7);
+    if (t <= click + DASH_TIME * 1000) assert.ok(client.y >= before);
+    peak = Math.max(peak, client.y);
+    if (t === click + delay + DASH_TIME * 1000) endY = server.y;
+  }
+  assert.ok(Math.abs(peak - endY) <= 10);
+  assert.equal(client.dash, 0);
+  assert.ok(Math.abs(client.y - server.y) <= 1);
+  assert.ok(client.cooldown < server.cooldown);
+});
+
+test("łagodna korekta zachowuje lokalny dash, pełna przyjmuje stan serwera", () => {
+  const p = game().paddles[0],
+    server = {
+      ...p,
+      frozen: true,
+      reverse: true,
+      length: 1.5,
+      power: 1.3,
+      dirX: -1,
+      dirY: 0,
+    };
+  dash(p, { x: p.x, y: 400 });
+  const corrected = reconcile(p, server, p);
+  for (const key of ["dash", "dirX", "dirY", "cooldown"])
+    assert.equal(corrected[key], p[key]);
+  for (const key of ["frozen", "reverse", "length", "power"])
+    assert.equal(corrected[key], server[key]);
+  assert.deepEqual(reconcile(p, server, { ...p, y: p.y + 101 }), server);
 });

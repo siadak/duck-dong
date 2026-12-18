@@ -1,10 +1,12 @@
+import { icons } from "../public/shared/bonuses/index.js";
+import { dash } from "../public/shared/physics.js";
 import express from "express";
 import { createServer } from "node:http";
 import { randomBytes, randomUUID } from "node:crypto";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { Server } from "socket.io";
 import { HZ, SEND, RETURN, MAX_STEPS } from "../public/shared/config.js";
-import { game, tick, countdown, playersConnected } from "./game.js";
+import { arm, game, tick, countdown, playersConnected } from "./game.js";
 
 export function createApp() {
   const app = express();
@@ -22,6 +24,11 @@ export function createApp() {
   const http = createServer(app),
     io = new Server(http, { maxHttpBufferSize: 4096 });
   const rooms = new Map();
+  app.get("/rooms/:code/settings", (req, res) => {
+    const room = rooms.get(req.params.code);
+    if (!room) return res.sendStatus(404);
+    res.json(room.state.settings);
+  });
   function closeRoom(code) {
     const room = rooms.get(code);
     if (!room) return;
@@ -43,7 +50,7 @@ export function createApp() {
         do {
           code = randomBytes(3).toString("hex").toUpperCase();
         } while (rooms.has(code));
-        rooms.set(code, { players: [null, null], state: game() });
+        rooms.set(code, { players: [null, null], state: game(data.settings) });
       }
       const room = rooms.get(code);
       if (!room) return reject("Pokój nie istnieje");
@@ -66,8 +73,24 @@ export function createApp() {
       player.online = true;
       player.ack = 0;
       socket.join(code);
-      socket.emit("joined", { side, code, token: player.token });
+      socket.emit("joined", {
+        side,
+        code,
+        token: player.token,
+        settings: room.state.settings,
+        icons,
+      });
       if (ps.every((p) => p?.online)) playersConnected(room.state);
+      const playing = () =>
+        room.state.phase === "play" && ps.every((p) => p?.online);
+      let pendingDash;
+      function tryDash() {
+        if (pendingDash === undefined || pendingDash > player.ack) return;
+        // Never substitute a newer target for a skipped input.
+        if (pendingDash === player.ack && playing())
+          dash(room.state.paddles[side], player.input);
+        pendingDash = undefined;
+      }
       socket.on("input", (v) => {
         if (
           !Number.isFinite(v?.x) ||
@@ -76,15 +99,31 @@ export function createApp() {
           v.seq <= player.ack
         )
           return;
-        player.input = { x: v.x, y: v.y };
+        player.input = { x: v.x, y: v.y, charging: v.charging === true };
         player.ack = v.seq;
+        tryDash();
+      });
+      socket.on("special", () => {
+        if (playing()) arm(room.state.paddles[side]);
+      });
+      socket.on("dash", (action) => {
+        const seq = action?.seq;
+        if (
+          !playing() ||
+          !Number.isSafeInteger(seq) ||
+          seq <= 0 ||
+          seq < player.ack
+        )
+          return;
+        pendingDash = seq;
+        tryDash();
       });
       socket.on("again", () => {
         if (room.state.phase !== "over") return;
         player.ready = true;
         if (ps.every((p) => p.ready)) {
           ps.forEach((p) => (p.ready = false));
-          room.state = game();
+          room.state = game(room.state.settings);
           countdown(room.state);
         }
       });

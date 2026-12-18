@@ -6,6 +6,7 @@
   <link rel="stylesheet" href="/style.css" />
   <main>
     <header>
+      <output id="notice" aria-live="polite"></output>
       <strong>DUCK<span>DONG</span></strong
       ><button id="sound">♪ Dźwięk wł.</button>
     </header>
@@ -22,6 +23,10 @@
           pattern=".*\S.*"
           autocomplete="nickname"
         />
+        <div id="options">
+          <label><input type="checkbox" checked id="bonuses" /> Bonusy</label>
+          <label><input type="checkbox" checked id="wall" /> Ściana</label>
+        </div>
         <button id="go">Utwórz pokój ▶</button>
       </form>
       <article hidden>

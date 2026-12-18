@@ -9,6 +9,24 @@ import {
   LENGTH,
   R,
   MOVE,
+  HZ,
+  SLOW,
+  DUCK_ANGLE,
+  DUCK_INTERVAL,
+  GAP,
+  WALL_WIDTH,
+  SUPER_MAX,
+  CHARGE,
+  CHARGE_MOVE,
+  SMASH_GAIN,
+  DIMINISH,
+  DASH_TIME,
+  DASH_SPEED,
+  DASH_CD,
+  SPIN,
+  HALF_LIFE,
+  MIN_X,
+  PUSH,
   START,
   MAX,
   GAIN,
@@ -27,54 +45,198 @@ export function target(p, { x, y }) {
   };
 }
 export function move(p, input, dt) {
-  const t = target(p, input),
+  if (p.frozen) {
+    p.dash = 0;
+    return;
+  }
+  const t = target(p, p.reverse ? { ...input, y: H - input.y } : input),
     dx = t.x - p.x,
     dy = t.y - p.y;
-  const f = Math.min(1, (MOVE * dt) / (Math.hypot(dx, dy) || 1));
+  const dash = Math.min(dt, p.dash || 0);
+  if (dash) {
+    const distance = MOVE * DASH_SPEED * dash;
+    Object.assign(
+      p,
+      target(p, { x: p.x + p.dirX * distance, y: p.y + p.dirY * distance }),
+    );
+    p.dash = Math.max(0, p.dash - dt);
+    if (dt > dash) move(p, input, dt - dash);
+    return;
+  }
+  const speed = MOVE * (input.charging ? CHARGE_MOVE : 1);
+  const f = Math.min(1, (speed * dt) / (Math.hypot(dx, dy) || 1));
   p.x += dx * f;
   p.y += dy * f;
 }
+export function dash(p, input) {
+  if (p.frozen || p.cooldown > 0) return;
+  const t = target(p, p.reverse ? { ...input, y: H - input.y } : input),
+    x = t.x - p.x,
+    y = t.y - p.y,
+    d = Math.hypot(x, y);
+  if (!d) return;
+  Object.assign(p, {
+    dirX: x / d,
+    dirY: y / d,
+    dash: DASH_TIME,
+    cooldown: DASH_CD,
+  });
+}
+export function advanceCooldown(p, dt) {
+  p.cooldown = Math.max(0, p.cooldown - dt);
+  if (p.cooldown < Number.EPSILON * DASH_CD * HZ) p.cooldown = 0;
+}
+export function paddleStep(p, input, dt) {
+  const { x, y } = p;
+  advanceCooldown(p, dt);
+  p.charge = input.charging ? Math.min(CHARGE, p.charge + dt) : 0;
+  move(p, input, dt);
+  p.vx = (p.x - x) / dt;
+  p.vy = (p.y - y) / dt;
+}
+export function rotate(b, angle) {
+  const speed = Math.hypot(b.vx, b.vy),
+    dir = Math.sign(b.vx) || 1;
+  const limit = Math.acos(MIN_X);
+  const a = clamp(Math.atan2(b.vy, Math.abs(b.vx)) + angle, -limit, limit);
+  b.vx = dir * speed * Math.cos(a);
+  b.vy = speed * Math.sin(a);
+}
+export function fly(b, dt, speedFactor = 1) {
+  if (b.duck != null) {
+    b.duck -= dt;
+    if (b.duck <= 0) {
+      const speed = Math.hypot(b.vx, b.vy);
+      b.vx = Math.sign(b.vx) * speed * Math.cos(DUCK_ANGLE);
+      b.vy = -(Math.sign(b.vy) || 1) * speed * Math.sin(DUCK_ANGLE);
+      b.duck += DUCK_INTERVAL;
+    }
+  }
+  if (b.spin) {
+    rotate(b, b.spin * dt);
+    b.spin *= Math.pow(0.5, dt / HALF_LIFE);
+  }
+  b.x += b.vx * dt * speedFactor;
+  b.y += b.vy * dt * speedFactor;
+}
 export function reflect(b, p) {
-  const speed = Math.min(MAX, Math.hypot(b.vx, b.vy) * GAIN * p.power);
-  const angle = ANGLE * clamp((b.y - p.y) / ((LENGTH * p.length) / 2), -1, 1);
   const dir = p.side ? -1 : 1;
-  b.x = p.x + dir * (THICK / 2 + R);
+  const smash = p.charge
+    ? 1 + ((SMASH_GAIN * p.charge) / CHARGE) * DIMINISH ** p.smashes
+    : 1;
+  if (p.charge) {
+    p.smashes++;
+    p.charge = 0;
+  }
+  const push = 1 + PUSH * clamp((dir * (p.vx || 0)) / MOVE, 0, 1);
+  b.spin = SPIN * clamp((p.vy || 0) / MOVE, -1, 1);
+  const speed = Math.min(
+    MAX,
+    Math.hypot(b.vx, b.vy) * GAIN * p.power * smash * push,
+  );
+  const angle = ANGLE * clamp((b.y - p.y) / ((LENGTH * p.length) / 2), -1, 1);
+
+  b.x = p.x + dir * (THICK / 2 + (b.radius ?? R));
   b.vx = dir * speed * Math.cos(angle);
   b.vy = speed * Math.sin(angle);
   b.stop =
     MIN_STOP +
     (MAX_STOP - MIN_STOP) * clamp((speed - START) / (MAX - START), 0, 1);
 }
+export function wallBounce(b, oldX, wall) {
+  if (!wall || wall.warn) return false;
+  const r = b.radius ?? R,
+    dir = Math.sign(b.vx);
+  const face = W / 2 - dir * (r + WALL_WIDTH / 2);
+  // A serve starts inside the wall and must be allowed to leave.
+  if (
+    (oldX - face) * dir > 0 ||
+    (b.x - face) * dir < 0 ||
+    Math.abs(b.y - wall.y) + r <= GAP / 2
+  )
+    return false;
+  b.x = face;
+  b.vx *= -1;
+  return true;
+}
 // Limit relative travel per substep, including a paddle moving toward the ball.
-export function simulate(s, inputs, dt, emit) {
-  const fastest = Math.max(MAX, ...s.balls.map((b) => Math.hypot(b.vx, b.vy)));
-  const n = Math.ceil(((fastest + MOVE) * dt) / STEP),
+export function simulate(s, inputs, dt, emit, onHit = () => false, hooks = {}) {
+  const fastest = Math.max(
+    SUPER_MAX,
+    ...s.balls.map((b) => Math.hypot(b.vx, b.vy)),
+  );
+  const n = Math.ceil(((fastest + MOVE * DASH_SPEED) * dt) / STEP),
     h = dt / n;
+  const starts = s.paddles.map(({ x, y }) => ({ x, y }));
+  s.paddles.forEach((p, j) => paddleStep(p, inputs[j], dt));
   for (let i = 0; i < n; i++) {
-    s.paddles.forEach((p, j) => move(p, inputs[j], h));
+    s.paddles.forEach((p, j) => {
+      p.x = starts[j].x + p.vx * h * (i + 1);
+      p.y = clamp(
+        starts[j].y + p.vy * h * (i + 1),
+        (LENGTH * p.length) / 2,
+        H - (LENGTH * p.length) / 2,
+      );
+    });
     for (const b of s.balls) {
+      const r = b.radius ?? R;
+      if (b.held != null) {
+        const owner = s.paddles[b.held],
+          pressed = inputs[b.held].charging;
+        b.x = owner.x + (owner.side ? -1 : 1) * (THICK / 2 + r);
+        b.y = owner.y;
+        b.hold -= h;
+        if (b.hold <= 0 || (b.pressed && !pressed)) {
+          delete b.held;
+          delete b.hold;
+          delete b.pressed;
+          b.stop = 0;
+        } else b.pressed = pressed;
+        continue;
+      }
       if (b.stop > 0) {
         b.stop = Math.max(0, b.stop - h * 1000);
         continue;
       }
-      b.x += b.vx * h;
-      b.y += b.vy * h;
-      if (b.y < R || b.y > H - R) {
-        b.y = clamp(b.y, R, H - R);
+      const oldX = b.x;
+      fly(b, h, s.paddles[Number(b.vx > 0)].slow ? SLOW : 1);
+      if (wallBounce(b, oldX, s.wall)) {
+        hooks.endFlight?.(s, b);
+        emit("wall", b);
+      }
+      if (b.y < r || b.y > H - r) {
+        b.y = clamp(b.y, r, H - r);
         b.vy *= -1;
         emit("wall", b);
       }
+      if (s.items?.length) hooks.collect?.(s, b, emit);
       const p = s.paddles[Number(b.vx > 0)];
       if (
-        Math.abs(b.x - p.x) <= THICK / 2 + R &&
-        Math.abs(b.y - p.y) <= (LENGTH * p.length) / 2 + R
+        Math.abs(b.x - p.x) <= THICK / 2 + r &&
+        Math.abs(b.y - p.y) <= (LENGTH * p.length) / 2 + r
       ) {
+        hooks.endFlight?.(s, b);
+        const incoming = Math.hypot(b.vx, b.vy);
         reflect(b, p);
-        emit("hit", b);
+        b.last = p.side;
+        if (p.glue) hooks.consume?.(s, "glue", p, b, inputs[p.side]);
+        emit(onHit(b, p, incoming) ? "super" : "hit", b);
+      } else if (p.shield && (p.side ? b.x >= W - r : b.x <= r)) {
+        hooks.endFlight?.(s, b);
+        hooks.consume?.(s, "shield", p, b);
+        b.vx *= -1;
+        b.last = p.side;
+        emit("wall", b);
       }
-      if (b.x < -R || b.x > W + R) return Number(b.x < 0);
+      if (b.x < -r || b.x > W + r) return Number(b.x < 0);
     }
   }
+}
+
+// Keep the local dash clock even when an older snapshot still shows a dash.
+export function syncPaddle(predicted, actual) {
+  const { x, y, dash, dirX, dirY, cooldown } = predicted;
+  return { ...actual, x, y, dash, dirX, dirY, cooldown };
 }
 
 export function reconcile(predicted, actual, atSend) {
@@ -83,7 +245,7 @@ export function reconcile(predicted, actual, atSend) {
     dy = actual.y - atSend.y;
   if (Math.hypot(dx, dy) > SNAP_DISTANCE) return { ...actual };
   return {
-    ...actual,
+    ...syncPaddle(predicted, actual),
     ...target(actual, {
       x: predicted.x + dx * CORRECTION,
       y: predicted.y + dy * CORRECTION,
@@ -91,22 +253,37 @@ export function reconcile(predicted, actual, atSend) {
   };
 }
 
-// Only walls are predictable without the server's paddle collision decisions.
-export function extrapolateBall(ball, elapsedMs) {
+// Stop at the visible paddle until the server confirms the bounce.
+export function extrapolateBall(ball, elapsedMs, paddles = [], wall) {
+  if (ball.held != null) return { ...ball };
+  const r = ball.radius ?? R;
   const elapsed = clamp(elapsedMs, 0, EXTRAPOLATION_MS);
   const dt = Math.max(0, elapsed - ball.stop) / 1000;
-  let y = ball.y + ball.vy * dt,
-    vy = ball.vy;
-  if (y < R || y > H - R) {
-    const wall = y < R ? R : H - R;
-    y = 2 * wall - y;
-    vy = -vy;
+  const b = { ...ball, stop: Math.max(0, ball.stop - elapsed) };
+  const n =
+    !paddles.length && !b.spin
+      ? 1
+      : Math.ceil((Math.hypot(b.vx, b.vy) * dt) / STEP);
+  for (let i = 0; i < n; i++) {
+    const before = b.x;
+    fly(b, dt / n, paddles[Number(b.vx > 0)]?.slow ? SLOW : 1);
+    wallBounce(b, before, wall);
+    if (b.y < r || b.y > H - r) {
+      b.y = 2 * (b.y < r ? r : H - r) - b.y;
+      b.vy *= -1;
+    }
+    const p = paddles[Number(b.vx > 0)];
+    if (!p) continue;
+    const dir = Math.sign(b.vx),
+      face = p.x - dir * (THICK / 2 + (b.radius ?? R));
+    if (
+      (before - face) * dir <= 0 &&
+      (b.x - face) * dir >= 0 &&
+      Math.abs(b.y - p.y) <= (LENGTH * p.length) / 2 + r
+    ) {
+      b.x = face;
+      break;
+    }
   }
-  return {
-    ...ball,
-    x: ball.x + ball.vx * dt,
-    y,
-    vy,
-    stop: Math.max(0, ball.stop - elapsed),
-  };
+  return b;
 }

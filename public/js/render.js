@@ -1,4 +1,14 @@
+import { visible, fogged } from "./visibility.js";
+const registry = new Map();
+export function setIcons(icons) {
+  registry.clear();
+  for (const icon of icons) registry.set(icon.id, icon);
+}
+import { FOG_ALPHA } from "../shared/config.js";
+import { BLINK, GAP, WALL_WIDTH, FULL, SUPER_STOP } from "../shared/config.js";
+import { DASH_CD, CHARGE } from "../shared/config.js";
 import {
+  HUD,
   W,
   H,
   WIDTH,
@@ -73,6 +83,28 @@ function scene(t) {
   sprite(c, 66, 79 + Math.round(2 * Math.sin(t / 360)), 7);
   rect(56, 191, 135, 2, "#fff0ad");
 }
+function icon(id, x, y) {
+  const def = registry.get(id);
+  rect(x, y, HUD.icon, HUD.icon, "#151330");
+  def.sprite.forEach((row, j) =>
+    [...row].forEach((ch, i) => {
+      if (ch !== ".")
+        rect(
+          x + i,
+          y + j,
+          1,
+          1,
+          ch === "*"
+            ? "white"
+            : ch === "#"
+              ? def.target === "ja"
+                ? colors[1]
+                : "#ff708b"
+              : "#413663",
+        );
+    }),
+  );
+}
 let trail = [],
   hit,
   point;
@@ -81,7 +113,8 @@ export function effect(e) {
     point = { ...e, t: performance.now() };
     trail = [];
   }
-  if (e.type === "hit") hit = { ...e, t: performance.now() };
+  if (e.type === "hit" || e.type === "super")
+    hit = { ...e, t: performance.now() };
 }
 export function draw(s, t) {
   if (!s) return scene(t);
@@ -90,7 +123,7 @@ export function draw(s, t) {
   const age = t - hit?.t;
   if (age < 150) {
     const force =
-      FX.shake *
+      (hit.type === "super" ? FX.shake * HUD.superShake : FX.shake) *
       Math.max(0, (Math.hypot(hit.vx, hit.vy) - START) / (MAX - START)) *
       (1 - age / 150);
     c.translate(
@@ -99,21 +132,96 @@ export function draw(s, t) {
     );
   }
   for (let y = 0; y < HEIGHT; y += 10) rect(WIDTH / 2 - 1, y, 2, 5, "#414365");
+  if (
+    s.phase === "play" &&
+    s.wall &&
+    (!s.wall.warn || Math.floor(t / BLINK) % 2)
+  ) {
+    const x = ((W - WALL_WIDTH) * scale) / 2,
+      bottom = (s.wall.y + GAP / 2) * scale;
+    const color = s.wall.warn ? "#fa8c73" : "#bdabff";
+    rect(x, 0, WALL_WIDTH * scale, (s.wall.y - GAP / 2) * scale, color);
+    rect(x, bottom, WALL_WIDTH * scale, HEIGHT - bottom, color);
+  }
+  for (const item of s.items)
+    icon(item.id, item.x * scale - HUD.icon / 2, item.y * scale - HUD.icon / 2);
   s.paddles.forEach((p, i) => {
     const x = i ? WIDTH * 0.75 : WIDTH * 0.25;
     rect(i ? WIDTH * 0.7 : 0, 0, WIDTH * 0.3, HEIGHT, "#ffffff05");
     label(s.names[i] || "…", x, 16, 8, colors[i]);
     label(s.score[i], x, 42, 18, colors[i]);
+    const meterX = x - HUD.meterWidth / 2;
+    rect(meterX, HUD.meterY, HUD.meterWidth, HUD.meterHeight, "#444567");
+    rect(
+      meterX,
+      HUD.meterY,
+      (HUD.meterWidth * p.meter) / FULL,
+      HUD.meterHeight,
+      colors[i],
+    );
+    if (p.meter === FULL)
+      label("SPACE", x, HUD.promptY, HUD.promptSize, "white");
+    const active = s.effects.filter((e) => e.side === i);
+    active.forEach((e, j) => {
+      const left = x + (j - active.length / 2) * (HUD.icon + HUD.iconGap);
+      icon(e.id, left, HUD.effectsY);
+      const ratio =
+        e.expires === null
+          ? 1
+          : (e.expires - s.time) / registry.get(e.id).duration;
+      rect(left, HUD.effectsY + HUD.icon + 1, HUD.icon * ratio, 1, colors[i]);
+    });
+    if (p.shield)
+      rect(i ? WIDTH - HUD.barWidth : 0, 0, HUD.barWidth, HEIGHT, colors[i]);
     const len = LENGTH * p.length;
+    const px = p.x * scale,
+      top = (p.y - len / 2) * scale;
+    if (p.armed)
+      rect(
+        px - HUD.glow / 2,
+        top - HUD.armedPadding,
+        HUD.glow,
+        len * scale + 2 * HUD.armedPadding,
+        Math.floor(t / BLINK) % 2 ? "#ff52be" : "white",
+      );
+    if (p.charge) {
+      c.shadowColor = colors[i];
+      c.shadowBlur = HUD.glow;
+      rect(px - HUD.glow / 2, top, HUD.glow, len * scale, colors[i] + "55");
+      c.shadowBlur = 0;
+      rect(
+        px + (i ? -HUD.chargeOffset - HUD.barWidth : HUD.chargeOffset),
+        top,
+        2,
+        (len * scale * p.charge) / CHARGE,
+        "white",
+      );
+    }
+    if (p.cooldown) {
+      rect(
+        px + (i ? -HUD.dashOffset - HUD.barWidth : HUD.dashOffset),
+        top,
+        2,
+        len * scale,
+        "#424567",
+      );
+      rect(
+        px + (i ? -HUD.dashOffset - HUD.barWidth : HUD.dashOffset),
+        top,
+        2,
+        len * scale * (1 - p.cooldown / DASH_CD),
+        colors[i],
+      );
+    }
     rect(
       (p.x - THICK / 2) * scale,
       (p.y - len / 2) * scale,
       THICK * scale,
       len * scale,
-      colors[i],
+      p.frozen ? "#aae5ff" : colors[i],
     );
   });
-  if (s.phase === "play") {
+  if (s.phase === "play" && visible(s.balls[0], s.viewer)) {
     trail.push({ ...s.balls[0] });
     if (trail.length > FX.trail) trail.shift();
     trail.forEach(({ x, y }, i) => {
@@ -122,14 +230,31 @@ export function draw(s, t) {
     });
     c.globalAlpha = 1;
   } else trail = [];
-  for (const b of s.balls)
-    rect(
-      (b.x - R) * scale,
-      (b.y - R) * scale,
-      2 * R * scale,
-      2 * R * scale,
-      "white",
-    );
+  for (const b of s.balls) {
+    if (!visible(b, s.viewer)) continue;
+    const r = b.radius ?? R;
+    if (b.duck != null)
+      sprite(
+        c,
+        Math.round(b.x * scale) - HUD.duckSize / 2,
+        Math.round(b.y * scale) - HUD.duckSize / 2,
+        1,
+        Number(b.vx < 0),
+      );
+    else
+      rect(
+        (b.x - r) * scale,
+        (b.y - r) * scale,
+        2 * r * scale,
+        2 * r * scale,
+        "white",
+      );
+  }
+  if (fogged(s.paddles, s.viewer)) {
+    c.globalAlpha = FOG_ALPHA;
+    rect((s.viewer * WIDTH) / 2, 0, WIDTH / 2, HEIGHT, "#656286");
+    c.globalAlpha = 1;
+  }
   if (age < 200)
     for (let i = 0; i < FX.sparks; i++)
       rect(
@@ -150,6 +275,8 @@ export function draw(s, t) {
       3,
       point.side,
     );
+  if (hit?.type === "super" && age < SUPER_STOP)
+    rect(0, 0, WIDTH, HEIGHT, "#ff77e955");
   if (elapsed < FX.flash) rect(0, 0, WIDTH, HEIGHT, "#ffffff42");
   c.restore();
 }

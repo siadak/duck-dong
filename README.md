@@ -1,5 +1,18 @@
 # Duck Dong
-Pong dla dwóch osób przy komputerach z myszką. [Projekt gry](docs/GAME_DESIGN.md) opisuje wszystkie etapy. Obecna wersja obejmuje etap 1.
+Pong dla dwóch osób przy komputerach z myszką. [Projekt gry](docs/GAME_DESIGN.md) opisuje wszystkie etapy. Obecna wersja obejmuje etapy 1–4.
+
+## Sterowanie i ustawienia
+
+| Sterowanie | Działanie |
+| --- | --- |
+| Mysz | Przesuwaj paletkę w swojej strefie. Ruch pionowy podkręca piłkę, ruch do przodu wzmacnia odbicie. |
+| Przytrzymany lewy przycisk | Ładuj smash do 1 s i trzymaj do odbicia. Paletka porusza się o 40% wolniej. Przy kleju puść przycisk, żeby wystrzelić piłkę. |
+| Prawy przycisk | Dash w stronę kursora. Wskaźnik przy paletce pokazuje odnowienie przez 2 s. |
+| Spacja | Przy pełnym pasku pod wynikiem uzbrój Superstrzał. Traf w ciągu 3 s albo odzyskaj pasek. |
+
+Tworząc pokój, możesz wyłączyć **Bonusy** lub **Ścianę**. Obie opcje są domyślnie włączone. Zaproszona osoba widzi wybór przed dołączeniem. Rewanż zachowuje te ustawienia.
+
+Trafiaj piłką w ikony na środku planszy. Bonus przypada ostatniemu odbijającemu, a przy wyniku gracza widać aktywne efekty. Przy kilku piłkach pierwsza za krawędzią rozstrzyga punkt. Po każdych trzech punktach ściana miga przez sekundę. Potem celuj w szczelinę.
 
 ## Lokalnie
 Zainstaluj Node.js 20 lub nowszy i wykonaj w katalogu projektu

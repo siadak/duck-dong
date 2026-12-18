@@ -1,7 +1,13 @@
+import { NOTICE } from "../shared/config.js";
 import { InputHistory } from "./input-history.js";
 import { W, H, SEND, BUFFER, HZ, RETURN, WIN } from "../shared/config.js";
-import { move, extrapolateBall } from "../shared/physics.js";
-import { draw, effect } from "./render.js";
+import {
+  move,
+  dash,
+  advanceCooldown,
+  extrapolateBall,
+} from "../shared/physics.js";
+import { draw, effect, setIcons } from "./render.js";
 import { unlock, toggle, play } from "./audio.js";
 const $ = (q) => document.querySelector(q);
 const canvas = $("canvas"),
@@ -40,12 +46,43 @@ form.onsubmit = (e) => {
 socket.on("connect", () =>
   socket.emit("join", {
     code,
+    settings: { bonuses: $("#bonuses").checked, wall: $("#wall").checked },
     nick: $("#nick").value,
     token: sessionStorage["duck:" + code],
     tokens: [0, 1].map((i) => localStorage["duck:" + code + i]),
   }),
 );
+let noticeTimer;
+function notice(text, timeout = 0) {
+  clearTimeout(noticeTimer);
+  $("#notice").textContent = text;
+  if (timeout)
+    noticeTimer = setTimeout(() => ($("#notice").textContent = ""), timeout);
+}
+if (code) {
+  $("#options").hidden = true;
+  fetch("/rooms/" + encodeURIComponent(code) + "/settings")
+    .then((res) => (res.ok ? res.json() : null))
+    .then((settings) => {
+      if (!settings) return;
+      for (const key of ["bonuses", "wall"]) {
+        const option = $("#" + key);
+        option.checked = settings[key];
+        option.disabled = true;
+      }
+      $("#options").hidden = false;
+    })
+    .catch(() => {}); // The joined event also supplies the authoritative settings.
+}
 socket.on("joined", (data) => {
+  const status = (enabled) => (enabled ? "wł." : "wył.");
+  notice(
+    "Bonusy " +
+      status(data.settings.bonuses) +
+      " · Ściana " +
+      status(data.settings.wall),
+  );
+  setIcons(data.icons);
   side = data.side;
   code = data.code;
   sessionStorage["duck:" + code] = data.token;
@@ -75,6 +112,7 @@ async function copy() {
   }
 }
 socket.on("fx", (e) => {
+  if (e.type === "bonus") notice(e.name, NOTICE);
   effect(e);
   play(e.type);
 });
@@ -85,12 +123,14 @@ socket.on("state", (s) => {
     !prev || s.paused || s.phase === "over" || prev.phase === "over"
       ? { ...own }
       : inputs.correct(predicted, own, s.acks[side], performance.now());
+  if (s.phase === "break") predicted.dash = 0;
   if (
     prev?.phase !== s.phase ||
     prev?.paused !== s.paused ||
     prev?.ready.join() !== s.ready.join()
   ) {
     frames = [];
+    if (s.phase === "play" && prev?.phase !== "play") notice("");
     if (s.paused)
       message(
         "Gracz rozłączony",
@@ -118,15 +158,43 @@ socket.on("state", (s) => {
   frames.push({ s, t: performance.now() });
   if (frames.length > 30) frames.shift();
 });
+document.addEventListener("keydown", (e) => {
+  if (e.code === "Space" && frames.at(-1)?.s.phase === "play") {
+    e.preventDefault();
+    if (!e.repeat && socket.connected) socket.emit("special");
+  }
+});
+let charging = false;
+canvas.onmousedown = (e) => {
+  e.preventDefault();
+  trackMouse(e);
+  if (e.button === 0) charging = true;
+  const seq = sendInput(true);
+  if (e.button === 2 && seq && frames.at(-1).s.phase === "play") {
+    dash(predicted, input);
+    socket.emit("dash", { seq });
+  }
+};
+document.onmouseup = (e) => {
+  if (e.button === 0) {
+    charging = false;
+    sendInput(true);
+  }
+};
+window.onblur = () => {
+  charging = false;
+};
+canvas.ondragstart = () => false;
 canvas.oncontextmenu = (e) => e.preventDefault();
-document.onmousemove = (e) => {
+function trackMouse(e) {
   const r = canvas.getBoundingClientRect();
   input = {
     x: ((e.clientX - r.left) * W) / r.width,
     y: ((e.clientY - r.top) * H) / r.height,
   };
-};
-setInterval(() => {
+}
+document.onmousemove = trackMouse;
+function sendInput(reliable = false) {
   const state = frames.at(-1)?.s;
   if (
     !input ||
@@ -137,8 +205,14 @@ setInterval(() => {
   )
     return;
   const seq = inputs.record(predicted, performance.now());
-  socket.volatile.emit("input", { ...input, seq });
-}, 1000 / SEND);
+  (reliable ? socket : socket.volatile).emit("input", {
+    ...input,
+    seq,
+    charging,
+  });
+  return seq;
+}
+setInterval(sendInput, 1000 / SEND);
 function paint(t) {
   const dt = Math.max(0, t - (lastPaint ?? t)) / 1000;
   lastPaint = t;
@@ -154,16 +228,22 @@ function paint(t) {
     }
     const newest = frames.at(-1);
     const s = newest.s;
-    if (input && !s.paused && s.phase !== "over") move(predicted, input, dt);
+    if (!s.paused && s.phase === "play") advanceCooldown(predicted, dt);
+    if (input && !s.paused && s.phase !== "over")
+      move(predicted, { ...input, charging }, dt);
+    const paddles = s.paddles.map((p, i) =>
+      i === side ? predicted : mix(a.s.paddles[i], b?.s.paddles[i]),
+    );
     draw(
       {
         ...s,
-        paddles: s.paddles.map((p, i) =>
-          i === side ? predicted : mix(a.s.paddles[i], b?.s.paddles[i]),
-        ),
+        viewer: side,
+        paddles,
         balls:
           s.phase === "play" && !s.paused
-            ? s.balls.map((ball) => extrapolateBall(ball, t - newest.t))
+            ? s.balls.map((ball) =>
+                extrapolateBall(ball, t - newest.t, paddles, s.wall),
+              )
             : s.balls,
       },
       t,
