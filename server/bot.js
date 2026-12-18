@@ -1,7 +1,7 @@
 import {
   BOT,
   BOT_RANGE,
-  BOT_DASH_MIN,
+  BOT_DASH_RANGE,
   HZ,
   W,
   H,
@@ -28,16 +28,19 @@ export function makeBot(level) {
   };
 }
 export function intercept(ball, p, wall) {
-  if (ball.vx <= 0 || ball.held != null) return;
+  if ((ball.vx <= 0 && (!wall || ball.x < W / 2)) || ball.held != null) return;
   const b = { ...ball },
     r = b.radius ?? R,
     face = p.x - r - THICK / 2;
   if (b.x > p.x + r) return;
   for (let i = 0; i < HZ * BOT_RANGE; i++) {
-    if (b.x >= face) return { y: b.y, time: i / HZ + b.stop / 1000 };
+    if (b.vx > 0 && b.x >= face)
+      return { y: b.y, time: i / HZ + b.stop / 1000 };
     const old = b.x;
     fly(b, 1 / HZ, p.slow ? SLOW : 1);
-    if (wallBounce(b, old, wall)) return;
+    if (i >= (wall?.warn ?? 0))
+      wallBounce(b, old, wall && { bricks: wall.bricks });
+    if (b.vx < 0 && b.x < W / 2) return;
     if (b.y < r || b.y > H - r) {
       b.y = 2 * (b.y < r ? r : H - r) - b.y;
       b.vy *= -1;
@@ -74,8 +77,8 @@ export function decide(s, level, random = Math.random) {
   input.charging = random() < cfg.smash && distance < MOVE * hit.time;
   input.dash =
     random() < cfg.dash &&
-    distance > BOT_DASH_MIN &&
-    distance > MOVE * hit.time;
+    hit.time <= BOT_DASH_RANGE &&
+    distance < (MOVE * hit.time) / 2;
   return input;
 }
 export function runBot(s, bot, emit) {

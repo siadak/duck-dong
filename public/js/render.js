@@ -1,4 +1,11 @@
-import { LIGHT } from "../shared/config.js";
+import { kmh } from "../shared/physics.js";
+import {
+  SLOW,
+  SPEED_COLORS,
+  STAR_BLINK,
+  STAR_METER,
+  LIGHT,
+} from "../shared/config.js";
 import { SMASH_FX, GHOSTS } from "../shared/config.js";
 const ghosts = [[], []];
 import { avatar } from "./avatar.js";
@@ -9,7 +16,7 @@ export function setIcons(icons) {
   for (const icon of icons) registry.set(icon.id, icon);
 }
 import { FOG_ALPHA } from "../shared/config.js";
-import { BLINK, GAP, WALL_WIDTH, FULL, SUPER_STOP } from "../shared/config.js";
+import { BLINK, FULL, SUPER_STOP } from "../shared/config.js";
 import { DASH_CD, CHARGE } from "../shared/config.js";
 import {
   HUD,
@@ -35,11 +42,11 @@ function rect(x, y, w, h, color) {
   c.fillStyle = color;
   c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
 }
-function label(text, x, y, size, color) {
+function label(text, x, y, size, color, max = 185) {
   c.fillStyle = color;
   c.textAlign = "center";
   c.font = "bold " + size + 'px "Press Start 2P",monospace';
-  c.fillText(text, x, y, 185);
+  c.fillText(text, x, y, max);
 }
 function scene(t) {
   const g = c.createLinearGradient(0, 0, 0, 200);
@@ -88,17 +95,18 @@ function scene(t) {
   sprite(c, 66, 79 + Math.round(2 * Math.sin(t / 360)), 7);
   rect(56, 191, 135, 2, "#fff0ad");
 }
-function icon(id, x, y) {
+function icon(id, x, y, size = HUD.icon) {
   const def = registry.get(id);
-  rect(x, y, HUD.icon, HUD.icon, "#151330");
+  const unit = size / def.sprite.length;
+  rect(x, y, size, size, "#151330");
   def.sprite.forEach((row, j) =>
     [...row].forEach((ch, i) => {
       if (ch !== ".")
         rect(
-          x + i,
-          y + j,
-          1,
-          1,
+          x + i * unit,
+          y + j * unit,
+          Math.ceil(unit),
+          Math.ceil(unit),
           ch === "*"
             ? "white"
             : ch === "#"
@@ -110,15 +118,30 @@ function icon(id, x, y) {
     }),
   );
 }
-let trail = [],
-  hit,
-  point;
+const charged = [],
+  stars = [];
+function glyph(rows, x, y, color, size = 1) {
+  rows.forEach((row, j) =>
+    [...row].forEach((ch, i) => {
+      if (ch === "#") rect(x + i * size, y + j * size, size, size, color);
+    }),
+  );
+}
+const trails = new Map();
+let hit, point;
 export function effect(e) {
+  if (e.type === "charged") charged[e.side] = performance.now();
+  if (e.type === "star") stars[e.side] = { ...e, t: performance.now() };
   if (e.type === "point") {
     point = { ...e, t: performance.now() };
-    trail = [];
+    trails.clear();
   }
-  if (e.type === "smash" || e.type === "hit" || e.type === "super")
+  if (
+    e.type === "dashHit" ||
+    e.type === "smash" ||
+    e.type === "hit" ||
+    e.type === "super"
+  )
     hit = { ...e, t: performance.now() };
 }
 export function draw(s, t) {
@@ -129,7 +152,10 @@ export function draw(s, t) {
   if (age < 150) {
     const force =
       (hit.type !== "hit" ? FX.shake * HUD.superShake : FX.shake) *
-      Math.max(0, (Math.hypot(hit.vx, hit.vy) - START) / (MAX - START)) *
+      Math.max(
+        hit.fire ? 1 : 0,
+        (Math.hypot(hit.vx, hit.vy) - START) / (MAX - START),
+      ) *
       (1 - age / 150);
     c.translate(
       Math.round(force * Math.sin(age)),
@@ -138,26 +164,43 @@ export function draw(s, t) {
   }
   for (let y = 0; y < HEIGHT; y += 10) rect(WIDTH / 2 - 1, y, 2, 5, "#414365");
   if (
-    s.phase === "play" &&
     s.wall &&
-    !s.wall.bricks &&
+    s.phase === "play" &&
     (!s.wall.warn || Math.floor(t / BLINK) % 2)
   ) {
-    const x = ((W - WALL_WIDTH) * scale) / 2,
-      bottom = (s.wall.y + GAP / 2) * scale;
-    const color = s.wall.warn ? "#fa8c73" : "#bdabff";
-    rect(x, 0, WALL_WIDTH * scale, (s.wall.y - GAP / 2) * scale, color);
-    rect(x, bottom, WALL_WIDTH * scale, HEIGHT - bottom, color);
-  }
-  if (s.wall?.bricks) {
     const h = HEIGHT / s.wall.bricks.length;
     s.wall.bricks.forEach((hp, i) => {
       if (hp)
-        rect(WIDTH / 2 - 3, i * h, 6, h - 1, hp === 1 ? "#a75064" : "#ff9572");
+        rect(
+          WIDTH / 2 - 3,
+          i * h,
+          6,
+          h - 1,
+          s.wall.warn ? "#ffdb58" : "#ff9572",
+        );
     });
   }
-  for (const item of s.items)
-    icon(item.id, item.x * scale - HUD.icon / 2, item.y * scale - HUD.icon / 2);
+  for (const star of s.stars)
+    if (star.expires - s.time > STAR_BLINK || Math.floor(t / BLINK) % 2)
+      glyph(
+        [
+          "...#...",
+          "..###..",
+          "#######",
+          ".#####.",
+          "..###..",
+          ".##.##.",
+          ".#...#.",
+        ],
+        star.x * scale - 7,
+        star.y * scale - 7,
+        "#ffdf45",
+        2,
+      );
+  for (const item of s.items) {
+    const size = HUD.itemSize + HUD.pulse * Math.sin(t / HUD.pulseMs);
+    icon(item.id, item.x * scale - size / 2, item.y * scale - size / 2, size);
+  }
   s.paddles.forEach((p, i) => {
     const x = i ? WIDTH * 0.75 : WIDTH * 0.25;
     rect(i ? WIDTH * 0.7 : 0, 0, WIDTH * 0.3, HEIGHT, "#ffffff05");
@@ -173,17 +216,44 @@ export function draw(s, t) {
       HUD.meterHeight,
       colors[i],
     );
+    const def = registry.get(p.special);
+    if (s.phase !== "waiting") {
+      glyph(def.sprite, meterX - 10, HUD.meterY - 2, colors[i]);
+      label(def.name, x, HUD.promptY, HUD.promptSize, colors[i]);
+    }
+    const star = stars[i],
+      elapsed = t - star?.t;
+    if (elapsed < FX.celebrate) {
+      label("+" + STAR_METER + "%", x + 40, 40, 8, "white");
+      for (let k = 0; k < FX.sparks; k++)
+        rect(
+          star.x * scale + elapsed * 0.06 * Math.cos(k * 7),
+          star.y * scale + elapsed * 0.06 * Math.sin(k * 7),
+          2,
+          2,
+          "#ffdb58",
+        );
+    }
     if (p.meter === FULL)
-      label("SPACE", x, HUD.promptY, HUD.promptSize, "white");
+      label("SPACE", x + 56, HUD.meterY, HUD.promptSize, "white");
     const active = s.effects.filter((e) => e.side === i);
     active.forEach((e, j) => {
-      const left = x + (j - active.length / 2) * (HUD.icon + HUD.iconGap);
-      icon(e.id, left, HUD.effectsY);
+      const row = Math.floor(j / HUD.perRow),
+        count = Math.min(HUD.perRow, active.length - row * HUD.perRow);
+      const left =
+        x +
+        ((j % HUD.perRow) - (count - 1) / 2) * (HUD.icon + HUD.iconGap) -
+        HUD.icon / 2;
+      const top = HUD.effectsY + row * (HUD.icon + HUD.iconGap + 3);
+      const frame = registry.get(e.id).target === "ja" ? "#4ae792" : "#ff435f";
+      rect(left - 1, top - 1, HUD.icon + 2, HUD.icon + 2, frame);
+      icon(e.id, left, top);
       const ratio =
         e.expires === null
           ? 1
           : (e.expires - s.time) / registry.get(e.id).duration;
-      rect(left, HUD.effectsY + HUD.icon + 1, HUD.icon * ratio, 1, colors[i]);
+      rect(left, top + HUD.icon + 2, HUD.icon, 2, "#494464");
+      rect(left, top + HUD.icon + 2, HUD.icon * ratio, 2, frame);
     });
     if (p.defense) rect(i ? WIDTH - 4 : 0, 0, 4, HEIGHT, "#be91ff");
     if (p.shield)
@@ -209,11 +279,22 @@ export function draw(s, t) {
         len * scale + 2 * HUD.armedPadding,
         Math.floor(t / BLINK) % 2 ? "#ff52be" : "white",
       );
+    if (t - charged[i] < FX.flash)
+      rect(px - 6, top - 3, 12, len * scale + 6, "#ffffffaa");
     if (p.charge) {
       c.shadowColor = colors[i];
-      c.shadowBlur = HUD.glow;
+      c.shadowBlur = (HUD.glow * p.charge) / CHARGE;
+      c.globalAlpha = p.charge / CHARGE;
       rect(px - HUD.glow / 2, top, HUD.glow, len * scale, colors[i] + "55");
+      c.globalAlpha = 1;
       c.shadowBlur = 0;
+      rect(
+        px + (i ? -HUD.chargeOffset - HUD.barWidth : HUD.chargeOffset),
+        top,
+        2,
+        len * scale,
+        "#424567",
+      );
       rect(
         px + (i ? -HUD.chargeOffset - HUD.barWidth : HUD.chargeOffset),
         top,
@@ -243,21 +324,60 @@ export function draw(s, t) {
       (p.y - len / 2) * scale,
       THICK * scale,
       len * scale,
-      p.frozen ? "#aae5ff" : colors[i],
+      p.frozen
+        ? "#aae5ff"
+        : t - charged[i] < FX.flash || p.charge === CHARGE
+          ? "white"
+          : colors[i],
     );
   });
-  if (s.phase === "play" && visible(s.balls[0], s.viewer)) {
-    trail.push({ ...s.balls[0] });
-    if (trail.length > FX.trail) trail.shift();
-    trail.forEach(({ x, y }, i) => {
-      c.globalAlpha = (i / FX.trail) * 0.5;
-      rect(x * scale - 2, y * scale - 2, 4, 4, "#a7dafa");
-    });
-    c.globalAlpha = 1;
-  } else trail = [];
+  let fastest = 0;
   for (const b of s.balls) {
-    if (!visible(b, s.viewer)) continue;
-    const r = b.radius ?? R;
+    const speed =
+      Math.hypot(b.vx, b.vy) * (s.paddles[Number(b.vx > 0)].slow ? SLOW : 1);
+    fastest = Math.max(fastest, speed);
+    if (!visible(b, s.viewer)) {
+      trails.delete(b.id);
+      continue;
+    }
+    const r = b.radius ?? R,
+      ratio = Math.min(1, Math.max(0, (speed - START) / (MAX - START)));
+    const color =
+      b.smash > 1
+        ? "#ff374f"
+        : SPEED_COLORS[
+            Math.min(
+              SPEED_COLORS.length - 1,
+              Math.floor(ratio * SPEED_COLORS.length),
+            )
+          ];
+    if (s.phase === "play") {
+      const path = trails.get(b.id) ?? [];
+      path.push({ x: b.x, y: b.y });
+      const limit = Math.round(FX.trail * (0.4 + ratio + (b.fire ? 0.8 : 0)));
+      if (path.length > limit) path.splice(0, path.length - limit);
+      trails.set(b.id, path);
+      path.forEach(({ x, y }, i) => {
+        c.globalAlpha = (0.7 * i) / path.length;
+        rect(
+          x * scale - 2,
+          y * scale - 2,
+          4,
+          4,
+          b.fire ? (i < path.length / 2 ? "#ff4521" : "#ffb833") : color,
+        );
+      });
+      c.globalAlpha = 1;
+    }
+    if (s.round?.id === "gold")
+      rect(
+        (b.x - r) * scale - 2,
+        (b.y - r) * scale - 2,
+        2 * r * scale + 4,
+        2 * r * scale + 4,
+        "#ffd42a",
+      );
+    if (b.fire) rect(b.x * scale - 7, b.y * scale - 5, 14, 10, "#ff762d88");
     if (b.duck != null)
       sprite(
         c,
@@ -272,7 +392,7 @@ export function draw(s, t) {
         (b.y - r) * scale,
         2 * r * scale,
         2 * r * scale,
-        s.round?.id === "gold" ? "#ffd42a" : "white",
+        color,
       );
   }
   if (fogged(s.paddles, s.viewer)) {
@@ -280,10 +400,18 @@ export function draw(s, t) {
     rect((s.viewer * WIDTH) / 2, 0, WIDTH / 2, HEIGHT, "#656286");
     c.globalAlpha = 1;
   }
-  if (hit?.type === "smash" && age < SMASH_FX)
+  if (hit?.fire && age < SMASH_FX)
     label(
-      "SMASH!",
-      Math.max(32, Math.min(WIDTH - 32, hit.x * scale)),
+      "DASH!",
+      Math.max(24, Math.min(WIDTH - 24, hit.x * scale)),
+      Math.min(HEIGHT - 5, hit.y * scale + 17),
+      8,
+      "#ff8550",
+    );
+  if (hit?.smash > 1 && age < SMASH_FX)
+    label(
+      "SMASH! x" + hit.smash.toFixed(1),
+      Math.max(48, Math.min(WIDTH - 48, hit.x * scale)),
       Math.max(15, hit.y * scale - 12),
       8,
       "#ffdf45",
@@ -309,13 +437,30 @@ export function draw(s, t) {
     }
     c.drawImage(mask.canvas, 0, 0);
   }
+  if (s.phase === "play") {
+    const pop = age < SMASH_FX && hit.type !== "hit";
+    rect(192, 250, 96, 20, "#12132ed9");
+    label(
+      kmh(fastest) + " km/h",
+      240,
+      265,
+      pop ? 11 : 8,
+      pop ? "#ffdb58" : "white",
+    );
+  }
   if (s.phase === "break" && s.round) {
     rect(60, 106, 360, 56, "#13112b");
     label(s.round.name, 240, 129, 10, "#ffdb58");
     label(s.round.description, 240, 149, 6, "white");
   }
-  if (s.phase === "count")
-    label(Math.ceil(s.ticks / HZ), 240, 110, 30, "white");
+  if (s.phase === "count") {
+    const def = registry.get(s.paddles[0].special);
+    rect(40, 79, 400, 114, "#25234b");
+    glyph(def.sprite, 230, 88, "#ffdb58", 3);
+    label("W tym meczu: " + def.name, 240, 129, 12, "#ffdb58", 390);
+    label(def.description, 240, 146, 8, "white", 384);
+    label(Math.ceil(s.ticks / HZ), 240, 182, 26, "white");
+  }
   const elapsed = t - point?.t;
   if (elapsed < FX.celebrate)
     sprite(

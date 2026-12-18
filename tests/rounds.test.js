@@ -17,6 +17,7 @@ for (const r of rounds.values())
     for (let i = 0; i < 2 * HZ; i++) step();
     assert.equal(s.phase, "play");
     if (r.id === "bricks") {
+      assert.equal(s.wall.bricks.filter((v) => !v).length, 1);
       const index = s.wall.bricks.findIndex((hp) => hp > 0);
       const hit = () =>
         wallBounce(
@@ -26,8 +27,7 @@ for (const r of rounds.values())
           true,
         );
       assert.ok(hit());
-      assert.equal(s.wall.bricks[index], 1);
-      assert.ok(hit());
+      assert.equal(s.wall.bricks[index], 0);
       assert.ok(!hit());
     }
     if (r.id === "mini") assert.equal(s.paddles[0].length, 0.6);
@@ -63,4 +63,10 @@ test("losowanie, wykluczenia i przekroczenie limitu", () => {
   tick(s, s.paddles, () => {});
   assert.equal(s.score[0], 6);
   assert.equal(s.phase, "over");
+});
+import { bonuses } from "../public/shared/bonuses/index.js";
+import { specials } from "../public/shared/specials/index.js";
+test("każdy wpis poradnika ma opis", () => {
+  for (const def of [...rounds.values(), ...specials.values(), ...bonuses])
+    assert.ok(def.description?.trim(), def.id);
 });

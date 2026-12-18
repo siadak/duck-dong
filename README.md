@@ -16,7 +16,9 @@ Bez `DATABASE_URL` serwer ostrzega o użyciu pamięci. Restart usuwa wtedy takż
 ## Profil i mecz
 - Załóż profil z nickiem długości 3–16 znaków i czterocyfrowym PIN-em albo wybierz **Graj jako gość**. Nie używaj PIN-u do banku. Nie ma odzyskiwania PIN-u przez e-mail. Pięć nieudanych prób logowania blokuje następne na dany nick w oknie 10 minut.
 - Na innym urządzeniu użyj tego samego nicku i PIN-u. Na współdzielonym komputerze wyloguj się z menu po grze. W profilu możesz zmienić kaczkę, dodatek i emblemat.
-- **Graj ze znajomym** otwiera ustawienia. Wybierz limit 5, 7 lub 11 punktów, bonusy, ścianę, rundy specjalne i specjal. Utwórz pokój i skopiuj link lub podaj sześcioznakowy kod. Rywal dołącza przez link albo **Dołącz kodem**, wybiera swój specjal i klika **Graj**.
+- **Jak grać?** w menu i poczekalni pokazuje sterowanie i opisy z rejestrów. Pasek zyskuje 5–15% za odbicie, 10% po stracie punktu i 25% za gwiazdkę, także bez bonusów.
+- Co 3 punkty rozbijaj cegły i celuj w otwory. Ściana znika po punkcie. Na dole widać szybkość najszybszej piłki w km/h. Smash i dash łączą się do 163 km/h.
+- **Graj ze znajomym** otwiera ustawienia. Wybierz limit 5, 7 lub 11 punktów, bonusy, ścianę, rundy specjalne i wspólny specjal meczu (domyślnie losowy). Utwórz pokój i skopiuj link lub podaj sześcioznakowy kod. Rywal dołącza przez link albo **Dołącz kodem**, sprawdza ustawienia i klika **Graj**.
 - Do testu lokalnego użyj dwóch kart jako goście lub dwóch oddzielnych profili przeglądarki, np. okna zwykłego i prywatnego. Adres localhost działa na jednym komputerze. Do gry na odległość użyj adresu HTTPS usługi.
 - **Graj z botem** pozwala wybrać łatwy, średni lub trudny poziom i te same reguły. Rewanż zachowuje ustawienia.
 - Po rozłączeniu wróć przez ten sam link w tym samym profilu przeglądarki przed upływem 30 s. Później tracisz mecz walkowerem. Mecze dwóch zalogowanych graczy zmieniają Elo. Bot trafia tylko do historii. Mecze z gościem są poza statystykami.
@@ -28,7 +30,7 @@ Kliknij planszę, aby przejąć mysz. Pierwsze kliknięcie nie wywołuje ataku. 
 | --- | --- |
 | Mysz | Steruj paletką we własnej strefie. Ruch pionowy podkręca piłkę, ruch do przodu wzmacnia odbicie. |
 | Lewy przycisk | Przytrzymaj przez 0,25–1 s do odbicia, by wykonać smash do 2,2×. Przy kleju puść przycisk, żeby wystrzelić piłkę. |
-| Prawy przycisk | Dash przez 150 ms, odnowienie 1,5 s. |
+| Prawy przycisk | Dash do środka o maks. 140 jednostek w 120 ms. Trafienie podczas zrywu lub do 80 ms później daje ×1,7. Odnowienie 1,5 s. |
 | Spacja | Przy pełnym pasku uzbrój Superstrzał, Potrójny strzał lub Mur obronny. Traf w ciągu 3 s albo odzyskaj pasek. |
 | Esc | Zwolnij mysz. Bot zaczeka, mecz PvP trwa dalej. Kliknij ponownie, żeby wrócić. |
 

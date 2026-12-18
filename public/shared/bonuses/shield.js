@@ -1,5 +1,6 @@
 export default {
   id: "shield",
+  description: "Tarcza za paletką ratuje jedno odbicie.",
   name: "Tarcza",
   target: "ja",
   duration: null,

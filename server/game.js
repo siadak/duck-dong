@@ -5,11 +5,12 @@ import {
   FULL,
   ARM,
   HIT_METER,
+  EDGE_METER,
+  LENGTH,
   LOSS_METER,
   WALL_EVERY,
   WALL_WARN,
-  WALL_LIFE,
-  GAP,
+  BRICKS,
 } from "../public/shared/config.js";
 import {
   INSET,
@@ -45,7 +46,10 @@ export function game(options = {}) {
     vy: 0,
   }));
   return {
+    starSpawn: bonuses.starDelay(),
+    stars: [],
     settings: {
+      special: specials.has(options?.special) ? options.special : "random",
       rounds: options?.rounds !== false,
       limit: LIMITS.includes(options?.limit) ? options.limit : WIN,
       wall: options?.wall !== false,
@@ -69,6 +73,13 @@ export function playersConnected(s) {
   if (["waiting", "play", "break"].includes(s.phase)) countdown(s);
 }
 export function countdown(s) {
+  if (s.phase === "waiting") {
+    const id =
+      s.settings.special === "random"
+        ? [...specials.keys()][Math.floor(Math.random() * specials.size)]
+        : s.settings.special;
+    for (const p of s.paddles) p.special = id;
+  }
   s.phase = "count";
   s.ticks = (COUNT * HZ) / 1000;
 }
@@ -85,7 +96,13 @@ export function onHit(b, p, incoming, s) {
     p.armed = 0;
     return true;
   }
-  p.meter = Math.min(FULL, p.meter + HIT_METER);
+  p.meter = Math.min(
+    FULL,
+    p.meter +
+      HIT_METER +
+      (EDGE_METER - HIT_METER) *
+        Math.min(1, (2 * Math.abs((b.y ?? p.y) - p.y)) / (LENGTH * p.length)),
+  );
   return false;
 }
 export function tick(s, inputs, emit) {
@@ -98,14 +115,11 @@ export function tick(s, inputs, emit) {
   bonuses.advanceBonuses(s);
   for (const p of s.paddles) if (p.defense) p.defense--;
   const winner = simulate(s, inputs, 1 / HZ, emit, onHit, bonuses);
-  if (s.wall && !s.wall.bricks) {
-    if (s.wall.warn) s.wall.warn--;
-    else if (!--s.wall.life) s.wall = null;
-  }
+  if (s.wall?.warn) s.wall.warn--;
   for (const p of s.paddles) if (p.armed && !--p.armed) p.meter = FULL;
   if (winner === undefined) return;
   for (const p of s.paddles)
-    Object.assign(p, { charge: 0, smashes: 0, dash: 0 });
+    Object.assign(p, { charge: 0, smashes: 0, dashHit: 0, dash: 0 });
   const previous = s.round;
   s.score[winner] += finishRound(s);
   bonuses.endRally(s, serve(1 - winner)[0]);
@@ -121,11 +135,7 @@ export function tick(s, inputs, emit) {
     s.phase !== "over" &&
     (s.score[0] + s.score[1]) % WALL_EVERY === 0
   ) {
-    s.wall = {
-      y: GAP / 2 + Math.random() * (H - GAP),
-      warn: WALL_WARN,
-      life: WALL_LIFE,
-    };
+    s.wall = { warn: WALL_WARN, bricks: Array(BRICKS).fill(1) };
   }
   emit("point", { side: winner });
 }

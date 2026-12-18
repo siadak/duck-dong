@@ -1,6 +1,7 @@
 import { REVERSE_TIME } from "../config.js";
 export default {
   id: "reverse",
+  description: "Rywal steruje odwrotnie w pionie.",
   name: "Odwrócone sterowanie",
   target: "rywal",
   duration: REVERSE_TIME,

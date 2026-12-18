@@ -32,12 +32,18 @@ let side,
 
 let botLevel = null;
 const menu = $("#menu"),
-  lobby = $("#lobby"),
-  choice = $("#lobby select");
-choice.innerHTML = $("#special").innerHTML;
+  lobby = $("#lobby");
+import { guide } from "./guide.js";
+const catalog = await fetch("/catalog").then((r) => r.json());
+const help = guide(catalog);
+for (const def of catalog.specials)
+  $("#special").add(new Option(def.name, def.id));
 $("#home").onclick = () => location.assign("/");
 function rules(settings) {
   return [
+    "Specjal · " +
+      (catalog.specials.find((d) => d.id === settings.special)?.name ??
+        "Losowy"),
     "Do " + settings.limit + " pkt",
     ...["Bonusy", "Ściana", "Rundy"].map(
       (name, i) =>
@@ -74,9 +80,10 @@ socket.on("connect", () =>
   socket.emit("join", {
     code,
     lobby: true,
-    special: $("#special").value,
+
     botLevel,
     settings: {
+      special: $("#special").value,
       rounds: $("#rounds").checked,
       limit: Number($("#limit").value),
       bonuses: $("#bonuses").checked,
@@ -97,7 +104,7 @@ function notice(text, timeout = 0) {
 }
 socket.on("joined", (data) => {
   notice("");
-  setIcons(data.icons);
+  setIcons([...data.icons, ...catalog.specials]);
   side = data.side;
   code = data.code;
   sessionStorage["duck:" + code] = data.token;
@@ -132,11 +139,15 @@ async function copy() {
   }
 }
 socket.on("fx", (e) => {
-  if (e.type === "bonus") notice(e.name, NOTICE);
+  if (e.type === "bonus") {
+    notice(e.name + " · " + e.description, NOTICE);
+    $("#notice").style.color = e.side ? "#50ecd7" : "#ffdb58";
+  }
   effect(e);
   play(e.type);
 });
 socket.on("state", (s) => {
+  if (s.phase !== "waiting" && help.open) help.close();
   soundtrack(["waiting", "over"].includes(s.phase) ? "menu" : "match");
   const prev = frames.at(-1)?.s;
   const own = s.paddles[side];
@@ -158,7 +169,7 @@ socket.on("state", (s) => {
     prev?.ready.join() !== s.ready.join()
   ) {
     frames = [];
-    if (s.phase === "play" && prev?.phase !== "play") notice("");
+    if (s.phase === "count" && prev?.phase === "waiting") notice("");
     if (s.mousePaused) message("");
     else if (s.paused)
       message(
@@ -170,14 +181,10 @@ socket.on("state", (s) => {
         side ? "Dołączasz do gry" : "Czekamy na rywala",
         rules(s.settings),
         side ? "Graj" : "Kopiuj link",
-        side ? () => socket.emit("choose", choice.value) : copy,
+        side ? () => socket.emit("ready") : copy,
       );
       $("p").prepend(portrait(player.avatar));
       lobby.hidden = false;
-      choice.value = $("#special").value;
-      choice.onchange = () => {
-        if (!side) socket.emit("choose", choice.value);
-      };
     } else if (s.phase === "over") {
       const result = s.result;
       const change = !result

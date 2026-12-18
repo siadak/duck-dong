@@ -316,7 +316,8 @@ tr:first-child {
 }
 #notice {
   left: 43%;
-  max-width: 37%;
+  width: 39%;
+  line-height: 1.2;
   font-size: 1.35cqw;
 }
 #capture {
@@ -350,4 +351,52 @@ canvas.absolute {
 }
 #legend {
   font-size: 1.35cqw;
+}
+#guide {
+  width: min(90vw, 760px);
+  max-height: 85vh;
+  background: #151330;
+  border: 3px solid #625889;
+  color: #f5efff;
+  padding: 24px;
+  font: 17px/1.5 system-ui;
+}
+#guide::backdrop {
+  background: #060616dd;
+}
+#guide form {
+  position: sticky;
+  top: 0;
+  width: 125px;
+  margin-left: auto;
+  left: auto;
+  float: right;
+  font-size: 12px;
+}
+#guide h2,
+#guide h3 {
+  font: 14px/1.6 "Press Start 2P";
+  color: #ffdb58;
+  clear: both;
+}
+#guide h2 {
+  clear: none;
+}
+#guide h3 {
+  margin: 28px 0 8px;
+}
+#guide div {
+  padding: 9px 0;
+  border-bottom: 1px solid #373358;
+}
+#guide strong {
+  font-family: system-ui;
+  display: block;
+  color: #70edda;
+}
+#guide canvas {
+  width: 24px;
+  display: inline-block;
+  vertical-align: middle;
+  margin-right: 12px;
 }

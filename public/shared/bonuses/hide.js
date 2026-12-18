@@ -1,5 +1,6 @@
 export default {
   id: "hide",
+  description: "Rywal traci piłkę z oczu w połowie lotu.",
   name: "Niewidzialna piłka",
   target: "rywal",
   duration: null,

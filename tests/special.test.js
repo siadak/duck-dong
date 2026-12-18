@@ -14,12 +14,12 @@ test("pasek, Superstrzał i zwrot po trzech sekundach", () => {
     p = s.paddles[1],
     b = { vx: 300, vy: 0 };
   score(s);
-  assert.equal(p.meter, 15);
+  assert.equal(p.meter, 10);
   onHit(b, p, 300);
-  assert.equal(p.meter, 23);
+  assert.equal(p.meter, 15);
   arm(p);
   assert.equal(p.armed, 0);
-  for (let i = 0; i < 10; i++) onHit(b, p, 300);
+  for (let i = 0; i < 17; i++) onHit(b, p, 300);
   arm(p);
   assert.equal(p.armed, 3 * HZ);
   assert.ok(onHit(b, p, 300));
@@ -49,18 +49,23 @@ test("zapowiedź, odbicie, szczelina, serwis i zniknięcie ściany", () => {
   s.phase = "play";
   s.balls[0].stop = 30000;
   for (let i = 0; i < HZ; i++) tick(s, s.paddles, () => {});
-  s.wall.y = H / 2;
-  assert.ok(wallBounce(b, 380, s.wall));
+  assert.ok(s.wall.bricks.every(Boolean));
+  b.y = H / 2;
+  assert.ok(wallBounce(b, 380, s.wall, true));
   assert.equal(b.vx, -300);
-  assert.ok(!wallBounce({ ...b, y: H / 2 }, 420, s.wall));
-  assert.ok(!wallBounce({ ...b, x: 395 }, 400, s.wall));
-  const wall = s.wall;
-  score(s);
-  assert.equal(s.wall, null);
-  s.wall = wall;
-  s.phase = "play";
-  s.balls[0].stop = 30000;
+  assert.ok(!wallBounce({ ...b, x: 400 }, 420, s.wall));
+  assert.ok(
+    wallBounce(
+      { ...b, y: H / s.wall.bricks.length, x: 400 },
+      420,
+      s.wall,
+      true,
+    ),
+  );
+  assert.deepEqual(s.wall.bricks.slice(0, 2), [0, 0]);
   for (let i = 0; i < 20 * HZ; i++) tick(s, s.paddles, () => {});
+  assert.ok(s.wall);
+  score(s);
   assert.equal(s.wall, null);
 });
 test("potrójny strzał zachowuje kierunek głównej piłki i dodaje ±20°", () => {
@@ -97,4 +102,38 @@ test("mur przez cztery sekundy chroni wielokrotnie, nie zużywa tarczy", () => {
   b.stop = 9000;
   for (let i = 2; i < HZ * 4; i++) tick(s, s.paddles, () => {});
   assert.equal(p.defense, 0);
+});
+import { countdown } from "../server/game.js";
+import { specials } from "../public/shared/specials/index.js";
+import { advanceBonuses, collect } from "../server/bonuses.js";
+test("wspólny specjal losowy i wskazany, bez zmiany po powrocie", () => {
+  for (const special of ["random", ...specials.keys()]) {
+    const s = game({ special });
+    countdown(s);
+    const id = s.paddles[0].special;
+    assert.ok(specials.has(id));
+    if (special !== "random") assert.equal(id, special);
+    s.phase = "play";
+    countdown(s);
+    assert.deepEqual(
+      s.paddles.map((p) => p.special),
+      [id, id],
+    );
+  }
+});
+test("krawędź, środek i gwiazdy bez bonusów", () => {
+  const s = game({ bonuses: false }),
+    p = s.paddles[1];
+  for (const offset of [0, 20, 40]) onHit({ y: p.y + offset }, p, 300, s);
+  assert.equal(p.meter, 30);
+  while (!s.stars.length) advanceBonuses(s);
+  assert.ok(s.time >= 6 * HZ && s.time <= 10 * HZ);
+  collect(s, { ...s.stars[0], last: 1 }, () => {});
+  assert.equal(p.meter, 55);
+  assert.equal(s.stars.length, 0);
+  while (!s.stars.length) advanceBonuses(s);
+  const star = s.stars[0];
+  for (let i = 0; i < 12 * HZ; i++) advanceBonuses(s);
+  assert.ok(!s.stars.includes(star));
+  assert.ok(s.stars.length <= 2);
 });

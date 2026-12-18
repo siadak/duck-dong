@@ -1,6 +1,11 @@
 import { bonuses, registry } from "../public/shared/bonuses/index.js";
 import {
   W,
+  STAR_MIN,
+  STAR_MAX,
+  STAR_LIFE,
+  STAR_METER,
+  FULL,
   H,
   R,
   ZONE,
@@ -25,6 +30,8 @@ function clear(s, condition) {
   for (const e of [...s.effects]) if (condition(e)) removeEffect(s, e);
 }
 export function endFlight(s, b) {
+  b.fire = false;
+  b.smash = 1;
   clear(s, (e) => e.ball === b.id && registry.get(e.id).scope === "flight");
 }
 export function endRally(s, nextBall) {
@@ -65,9 +72,35 @@ export function grant(s, b, id) {
   def.apply({ s, b, p, e });
   Object.assign(p, target(p, p));
   if (def.duration !== 0) s.effects.push(e);
+  return side;
+}
+export const starDelay = () =>
+  STAR_MIN + Math.floor(Math.random() * (STAR_MAX - STAR_MIN + 1));
+function position() {
+  const left = ZONE + ITEM_RADIUS;
+  const x =
+    left + Math.random() * (W / 2 - left - WALL_WIDTH / 2 - ITEM_RADIUS);
+  return {
+    x: Math.random() < 0.5 ? x : W - x,
+    y: ITEM_RADIUS + Math.random() * (H - 2 * ITEM_RADIUS),
+  };
+}
+function free(s, item) {
+  return ![...s.items, ...s.stars].some(
+    (i) => Math.hypot(i.x - item.x, i.y - item.y) < 2 * ITEM_RADIUS,
+  );
 }
 export function advanceBonuses(s) {
   s.time++;
+  s.stars = s.stars.filter((i) => i.expires > s.time);
+  if (s.time >= s.starSpawn) {
+    s.starSpawn = s.time + starDelay();
+    if (s.stars.length < MAX_ITEMS) {
+      let star = position();
+      if (!free(s, star)) star = position();
+      if (free(s, star)) s.stars.push({ ...star, expires: s.time + STAR_LIFE });
+    }
+  }
   clear(s, (e) => e.expires !== null && e.expires <= s.time);
   if (s.round) {
     s.spawn++;
@@ -76,29 +109,29 @@ export function advanceBonuses(s) {
   if (!s.settings.bonuses || s.time < s.spawn) return;
   s.spawn = s.time + delay();
   if (s.items.length >= MAX_ITEMS) return;
-  const left = ZONE + ITEM_RADIUS;
-  const x =
-    left + Math.random() * (W / 2 - left - WALL_WIDTH / 2 - ITEM_RADIUS);
   const item = {
+    ...position(),
     id: bonuses[Math.floor(Math.random() * bonuses.length)].id,
-    x: Math.random() < 0.5 ? x : W - x,
-    y: ITEM_RADIUS + Math.random() * (H - 2 * ITEM_RADIUS),
   };
-  if (
-    !s.items.some(
-      (i) => Math.hypot(i.x - item.x, i.y - item.y) < 2 * ITEM_RADIUS,
-    )
-  )
-    s.items.push(item);
+  if (free(s, item)) s.items.push(item);
 }
 export function collect(s, b, emit) {
   if (b.last == null) return;
+  for (const star of [...s.stars]) {
+    if (Math.hypot(b.x - star.x, b.y - star.y) > ITEM_RADIUS + (b.radius ?? R))
+      continue;
+    s.stars.splice(s.stars.indexOf(star), 1);
+    const p = s.paddles[b.last];
+    p.meter = Math.min(FULL, p.meter + STAR_METER);
+    emit("star", { ...star, side: b.last });
+  }
   for (const item of [...s.items]) {
     if (Math.hypot(b.x - item.x, b.y - item.y) > ITEM_RADIUS + (b.radius ?? R))
       continue;
     s.items.splice(s.items.indexOf(item), 1);
-    grant(s, b, item.id);
-    emit("bonus", { name: registry.get(item.id).name, side: b.last });
+    const side = grant(s, b, item.id);
+    const { name, description } = registry.get(item.id);
+    emit("bonus", { name, description, side });
   }
 }
 export function consume(s, id, p, b, input) {

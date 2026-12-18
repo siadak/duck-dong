@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { game, tick } from "../server/game.js";
 import {
+  kmh,
   paddleStep,
   reflect,
   dash,
@@ -17,6 +18,11 @@ import {
   R,
   W,
 } from "../public/shared/config.js";
+test("prędkość w km/h", () => {
+  assert.equal(kmh(340), 40);
+  assert.equal(kmh(1100), 130);
+  assert.equal(kmh(1375), 163);
+});
 test("smash, spowolnienie, malejąca premia i reset", () => {
   const s = game(),
     p = s.paddles[0];
@@ -44,17 +50,36 @@ test("dash, ograniczenie strefy i odnowienie", () => {
   const p = game().paddles[0],
     input = { x: 999, y: p.y };
   dash(p, input);
-  assert.equal(p.dash, 0.15);
+  assert.equal(p.dash, 0.12);
   assert.equal(p.cooldown, 1.5);
-  paddleStep(p, input, 0.02);
-  assert.equal(p.vx, 3 * MOVE);
-  paddleStep(p, input, 0.1);
-  assert.equal(p.x, ZONE - THICK / 2);
-  dash(p, { x: 0, y: p.y });
-  assert.ok(p.dirX > 0);
-  paddleStep(p, input, 2);
-  dash(p, { x: 0, y: p.y });
-  assert.ok(p.dirX < 0);
+  paddleStep(p, { x: 40, y: 350 }, 0.12);
+  assert.equal(p.x, 180);
+  assert.ok(p.y > 225);
+  assert.ok(!dash(p, input));
+  paddleStep(p, { x: 40, y: p.y }, 0.2);
+  assert.equal(p.x, 40);
+  const q = game().paddles[1];
+  q.x = W - 200;
+  dash(q, q);
+  paddleStep(q, q, 0.12);
+  assert.equal(q.x, W - ZONE + THICK / 2);
+});
+test("okno dasha i suma ze smashem", () => {
+  function hit(dt, charge = 0) {
+    const p = game().paddles[0];
+    dash(p, p);
+    const target = { ...p };
+    for (let i = 0; i < Math.round(dt * 1000); i++)
+      paddleStep(p, target, 0.001);
+    p.charge = charge;
+    const b = { vx: -400, vy: 0, y: p.y };
+    reflect(b, p);
+    return b;
+  }
+  assert.equal(hit(0.1).vx, 400 * GAIN * 1.7);
+  assert.equal(hit(0.199).stop, 140);
+  assert.equal(hit(0.201).vx, 400 * GAIN);
+  assert.equal(hit(0.15, 1).vx, 1375);
 });
 test("ruch paletki dodaje siłę i spin, zachowuje poziomą prędkość", () => {
   const p = game().paddles[0],
@@ -79,5 +104,6 @@ test("próg smasha i dodatkowe 60 ms", () => {
     b = { y: p.y, vx: 100, vy: 0 };
   p.charge = 0.25;
   assert.ok(reflect(b, p));
+  assert.equal(b.smash, 1.3);
   assert.equal(b.stop, 90);
 });

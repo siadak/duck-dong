@@ -108,7 +108,13 @@ test("pokój, odmowa, pauza i powrót", { timeout: 12000 }, async (t) => {
       if (condition(s)) return s;
     }
   }
-  const settings = { wall: false, bonuses: false, rounds: false, limit: 5 };
+  const settings = {
+    special: "random",
+    wall: false,
+    bonuses: false,
+    rounds: false,
+    limit: 5,
+  };
   const a = join({ settings }),
     [{ code }] = await once(a, "joined");
   const response = await fetch(
@@ -147,7 +153,7 @@ test("pokój, odmowa, pauza i powrót", { timeout: 12000 }, async (t) => {
   assert.ok(
     confirmed.paddles[1].charge > 0 && confirmed.paddles[1].cooldown > 0,
   );
-  assert.equal(confirmed.paddles[0].dirY, -1);
+  assert.equal(confirmed.paddles[0].dirX, 1);
   b.disconnect();
   const frozen = await state(a, (s) => s.paused);
   const back = join({ code, token });

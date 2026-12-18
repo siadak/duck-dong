@@ -3,7 +3,7 @@ import { EXTRA_ANGLE } from "../../public/shared/config.js";
 export default {
   id: "multi",
   name: "Multiball",
-  description: "Trzy piłki. Pierwszy gol kończy rundę.",
+  description: "Z trzech piłek liczy się pierwszy gol.",
   start(s) {
     for (const a of [-EXTRA_ANGLE, EXTRA_ANGLE]) {
       const b = { ...s.balls[0], id: ++s.nextId };

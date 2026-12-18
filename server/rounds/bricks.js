@@ -1,10 +1,10 @@
-import { BRICKS, BRICK_HP } from "../../public/shared/config.js";
+import { BRICKS } from "../../public/shared/config.js";
 export default {
   id: "bricks",
   name: "Rozbijana ściana",
-  description: "Dwa trafienia rozbijają cegłę.",
+  description: "Ściana ma jeden otwór, a trafienie wybija kolejne cegły.",
   start(s) {
-    const bricks = Array(BRICKS).fill(BRICK_HP);
+    const bricks = Array(BRICKS).fill(1);
     bricks[Math.floor(Math.random() * BRICKS)] = 0;
     s.wall = { bricks };
   },

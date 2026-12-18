@@ -69,7 +69,8 @@
           <button id="ranking" class="alt">Ranking</button
           ><button id="history" class="alt">Historia</button>
         </div>
-        <button id="profile" class="alt">Profil i awatar</button>
+        <button class="help alt">Jak grać?</button
+        ><button id="profile" class="alt">Profil i awatar</button>
       </div>
       <form id="setup" hidden>
         <h2>Ustawienia gry</h2>
@@ -96,10 +97,8 @@
           </select></label
         >
         <label
-          >Specjal<select id="special">
-            <option value="super">Superstrzał</option>
-            <option value="triple">Potrójny strzał</option>
-            <option value="defense">Mur obronny</option>
+          >Specjal meczu<select id="special">
+            <option value="random">Losowy</option>
           </select></label
         >
         <label class="speed"
@@ -116,12 +115,7 @@
       <article hidden>
         <h2></h2>
         <p></p>
-        <div id="lobby" hidden>
-          <label
-            >Twój specjal<select
-            ></select
-          ></label>
-        </div>
+        <div id="lobby" hidden><button class="help alt">Jak grać?</button></div>
         <button id="action"></button>
         <button class="alt" id="home">Menu</button>
       </article>
@@ -133,6 +127,10 @@
       ><span id="hint">Sterowanie myszką</span>
     </footer>
   </main>
+  <dialog id="guide" aria-label="Jak grać?">
+    <form method="dialog"><button>Zamknij</button></form>
+    <h2>Jak grać?</h2>
+  </dialog>
   <script src="/socket.io/socket.io.js"></script>
   <script type="module" src="/js/main.js"></script>
 </html>

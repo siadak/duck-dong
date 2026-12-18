@@ -1,3 +1,4 @@
+import { CHARGED_NOTES, DASH_HIT_NOTES, STAR_NOTES } from "../shared/config.js";
 import { DASH_NOTES, SMASH_NOTES } from "../shared/config.js";
 import { SUPER_NOTES, BONUS_NOTES } from "../shared/config.js";
 let ctx,
@@ -18,9 +19,12 @@ export function toggle(button, change = false) {
 export function play(type) {
   if (!ctx || muted) return;
   const notes = {
+    charged: CHARGED_NOTES,
     smash: SMASH_NOTES,
+    dashHit: DASH_HIT_NOTES,
     dash: DASH_NOTES,
     super: SUPER_NOTES,
+    star: STAR_NOTES,
     bonus: BONUS_NOTES,
     hit: [420, 660],
     wall: [240],

@@ -1,6 +1,7 @@
 import { SLOW_TIME } from "../config.js";
 export default {
   id: "slow",
+  description: "Nadlatujące piłki zwalniają o 30%.",
   name: "Spowolnienie",
   target: "ja",
   duration: SLOW_TIME,

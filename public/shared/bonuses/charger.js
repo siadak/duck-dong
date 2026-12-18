@@ -1,6 +1,7 @@
 import { FULL, CHARGER } from "../config.js";
 export default {
   id: "charger",
+  description: "Pasek specjala zyskuje 50%.",
   name: "Ładowarka",
   target: "ja",
   duration: 0,

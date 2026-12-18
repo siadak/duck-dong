@@ -13,7 +13,6 @@ import {
   SLOW,
   DUCK_ANGLE,
   DUCK_INTERVAL,
-  GAP,
   WALL_WIDTH,
   SUPER_MAX,
   CHARGE,
@@ -23,6 +22,9 @@ import {
   SMASH_STOP,
   DIMINISH,
   DASH_TIME,
+  DASH_GAIN,
+  DASH_WINDOW,
+  DASH_STOP,
   DASH_SPEED,
   DASH_CD,
   SPIN,
@@ -31,12 +33,14 @@ import {
   PUSH,
   START,
   MAX,
+  KMH_MAX,
   GAIN,
   ANGLE,
   MIN_STOP,
   MAX_STOP,
   STEP,
 } from "./config.js";
+export const kmh = (speed) => Math.round((speed * KMH_MAX) / MAX);
 const clamp = (v, a, b) => Math.max(a, Math.min(v, b));
 export function target(p, { x, y }) {
   const half = (LENGTH * p.length) / 2,
@@ -48,21 +52,24 @@ export function target(p, { x, y }) {
 }
 export function move(p, input, dt) {
   if (p.frozen) {
+    p.dashHit = 0;
     p.dash = 0;
     return;
   }
   const t = target(p, p.reverse ? { ...input, y: H - input.y } : input),
     dx = t.x - p.x,
     dy = t.y - p.y;
-  const dash = Math.min(dt, p.dash || 0);
-  if (dash) {
-    const distance = MOVE * DASH_SPEED * dash;
+  const burst = Math.min(dt, p.dash || 0);
+  if (burst) {
     Object.assign(
       p,
-      target(p, { x: p.x + p.dirX * distance, y: p.y + p.dirY * distance }),
+      target(p, {
+        x: p.x + p.dirX * DASH_SPEED * burst,
+        y: p.y + clamp(dy, -MOVE * burst, MOVE * burst),
+      }),
     );
     p.dash = Math.max(0, p.dash - dt);
-    if (dt - dash > Number.EPSILON * HZ) move(p, input, dt - dash);
+    if (dt > burst) move(p, input, dt - burst);
     return;
   }
   const speed = MOVE * (input.charging ? CHARGE_MOVE : 1);
@@ -72,14 +79,10 @@ export function move(p, input, dt) {
 }
 export function dash(p, input) {
   if (p.frozen || p.cooldown > 0) return;
-  const t = target(p, p.reverse ? { ...input, y: H - input.y } : input),
-    x = t.x - p.x,
-    y = t.y - p.y,
-    d = Math.hypot(x, y);
-  if (!d) return;
   Object.assign(p, {
-    dirX: x / d,
-    dirY: y / d,
+    dirX: p.side ? -1 : 1,
+    dirY: 0,
+    dashHit: DASH_TIME + DASH_WINDOW,
     dash: DASH_TIME,
     cooldown: DASH_CD,
   });
@@ -92,6 +95,7 @@ export function advanceCooldown(p, dt) {
 export function paddleStep(p, input, dt) {
   const { x, y } = p;
   advanceCooldown(p, dt);
+  p.dashHit = Math.max(0, (p.dashHit || 0) - dt);
   p.charge = input.charging ? Math.min(CHARGE, p.charge + dt) : 0;
   move(p, input, dt);
   p.vx = (p.x - x) / dt;
@@ -128,14 +132,19 @@ export function reflect(b, p) {
     p.charge + Number.EPSILON >= MIN_CHARGE
       ? 1 + ((SMASH_GAIN * p.charge) / CHARGE) * DIMINISH ** p.smashes
       : 1;
+  b.smash = smash;
   if (smash > 1) {
     p.smashes++;
     p.charge = 0;
   }
-  const push = 1 + PUSH * clamp((dir * (p.vx || 0)) / MOVE, 0, 1);
+  const burst = p.dashHit > 0;
+  b.fire = burst;
+  const push = burst
+    ? DASH_GAIN
+    : 1 + PUSH * clamp((dir * (p.vx || 0)) / MOVE, 0, 1);
   b.spin = SPIN * clamp((p.vy || 0) / MOVE, -1, 1);
   const speed = Math.min(
-    MAX,
+    burst ? SUPER_MAX : MAX,
     Math.hypot(b.vx, b.vy) * GAIN * p.power * smash * push,
   );
   const angle = ANGLE * clamp((b.y - p.y) / ((LENGTH * p.length) / 2), -1, 1);
@@ -147,6 +156,7 @@ export function reflect(b, p) {
     (smash > 1 ? SMASH_STOP : 0) +
     MIN_STOP +
     (MAX_STOP - MIN_STOP) * clamp((speed - START) / (MAX - START), 0, 1);
+  if (burst) b.stop = DASH_STOP;
   return smash > 1;
 }
 export function wallBounce(b, oldX, wall, damage = false) {
@@ -155,20 +165,18 @@ export function wallBounce(b, oldX, wall, damage = false) {
     dir = Math.sign(b.vx);
   const face = W / 2 - dir * (r + WALL_WIDTH / 2);
   // A serve starts inside the wall and must be allowed to leave.
-  if (
-    (oldX - face) * dir > 0 ||
-    (b.x - face) * dir < 0 ||
-    Math.abs(b.y - wall.y) + r <= GAP / 2
-  )
-    return false;
-  if (wall.bricks) {
-    const height = H / wall.bricks.length;
-    const index = wall.bricks.findIndex(
-      (hp, i) => hp > 0 && b.y + r > i * height && b.y - r < (i + 1) * height,
-    );
-    if (index < 0) return false;
-    if (damage) wall.bricks[index]--;
+  if ((oldX - face) * dir > 0 || (b.x - face) * dir < 0) return false;
+  const height = H / wall.bricks.length;
+  let hit = false;
+  for (let i = 0; i < wall.bricks.length; i++) {
+    if (!wall.bricks[i] || b.y + r <= i * height || b.y - r >= (i + 1) * height)
+      continue;
+    hit = true;
+    if (damage) wall.bricks[i] = 0;
   }
+  if (!hit) return false;
+  b.fire = false;
+  b.smash = 1;
   b.x = face;
   b.vx *= -1;
   return true;
@@ -179,10 +187,14 @@ export function simulate(s, inputs, dt, emit, onHit = () => false, hooks = {}) {
     SUPER_MAX,
     ...s.balls.map((b) => Math.hypot(b.vx, b.vy)),
   );
-  const n = Math.ceil(((fastest + MOVE * DASH_SPEED) * dt) / STEP),
+  const n = Math.ceil(((fastest + Math.hypot(MOVE, DASH_SPEED)) * dt) / STEP),
     h = dt / n;
   const starts = s.paddles.map(({ x, y }) => ({ x, y }));
-  s.paddles.forEach((p, j) => paddleStep(p, inputs[j], dt));
+  s.paddles.forEach((p, j) => {
+    const prev = p.charge;
+    paddleStep(p, inputs[j], dt);
+    if (prev < CHARGE && p.charge === CHARGE) emit("charged", { side: j });
+  });
   for (let i = 0; i < n; i++) {
     s.paddles.forEach((p, j) => {
       p.x = starts[j].x + p.vx * h * (i + 1);
@@ -223,7 +235,7 @@ export function simulate(s, inputs, dt, emit, onHit = () => false, hooks = {}) {
         b.vy *= -1;
         emit("wall", b);
       }
-      if (s.items?.length) hooks.collect?.(s, b, emit);
+      if (s.items?.length || s.stars?.length) hooks.collect?.(s, b, emit);
       const p = s.paddles[Number(b.vx > 0)];
       if (
         Math.abs(b.x - p.x) <= THICK / 2 + r &&
@@ -234,7 +246,11 @@ export function simulate(s, inputs, dt, emit, onHit = () => false, hooks = {}) {
         const smashed = reflect(b, p);
         b.last = p.side;
         if (p.glue) hooks.consume?.(s, "glue", p, b, inputs[p.side]);
-        emit(onHit(b, p, incoming, s) ? "super" : smashed ? "smash" : "hit", b);
+        const special = onHit(b, p, incoming, s);
+        emit(
+          special ? "super" : b.fire ? "dashHit" : smashed ? "smash" : "hit",
+          b,
+        );
       } else if (
         (p.shield || p.defense) &&
         (p.side ? b.x >= W - r : b.x <= r)
