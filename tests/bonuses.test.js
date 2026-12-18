@@ -11,7 +11,7 @@ import { bonuses, registry } from "../public/shared/bonuses/index.js";
 import { move, fly } from "../public/shared/physics.js";
 import { W, H, HZ, ZONE, ITEM_RADIUS } from "../public/shared/config.js";
 function rally(settings) {
-  const s = game(settings);
+  const s = game({ rounds: false, ...settings });
   s.phase = "play";
   const [b] = s.balls;
   Object.assign(b, { last: 0, vx: 300 });

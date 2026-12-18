@@ -1,3 +1,4 @@
+import { chooseRound, finishRound } from "./rounds/index.js";
 import * as bonuses from "./bonuses.js";
 import { specials } from "../public/shared/specials/index.js";
 import {
@@ -55,6 +56,7 @@ export function game(options = {}) {
     time: 0,
     nextId: 0,
     spawn: bonuses.delay(),
+    round: null,
     wall: null,
     paddles,
     balls: serve(Math.random() < 0.5),
@@ -96,7 +98,7 @@ export function tick(s, inputs, emit) {
   bonuses.advanceBonuses(s);
   for (const p of s.paddles) if (p.defense) p.defense--;
   const winner = simulate(s, inputs, 1 / HZ, emit, onHit, bonuses);
-  if (s.wall) {
+  if (s.wall && !s.wall.bricks) {
     if (s.wall.warn) s.wall.warn--;
     else if (!--s.wall.life) s.wall = null;
   }
@@ -104,13 +106,17 @@ export function tick(s, inputs, emit) {
   if (winner === undefined) return;
   for (const p of s.paddles)
     Object.assign(p, { charge: 0, smashes: 0, dash: 0 });
+  const previous = s.round;
+  s.score[winner] += finishRound(s);
   bonuses.endRally(s, serve(1 - winner)[0]);
-  s.phase = ++s.score[winner] >= s.settings.limit ? "over" : "break";
+  s.phase = s.score[winner] >= s.settings.limit ? "over" : "break";
   s.ticks = s.phase === "over" ? 0 : (BREAK * HZ) / 1000;
   const loser = s.paddles[1 - winner];
   loser.meter = Math.min(FULL, loser.meter + LOSS_METER);
   s.wall = null;
+  chooseRound(s, previous);
   if (
+    !s.round &&
     s.settings.wall &&
     s.phase !== "over" &&
     (s.score[0] + s.score[1]) % WALL_EVERY === 0

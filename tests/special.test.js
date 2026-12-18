@@ -10,7 +10,7 @@ function score(s) {
   tick(s, s.paddles, () => {});
 }
 test("pasek, Superstrzał i zwrot po trzech sekundach", () => {
-  const s = game(),
+  const s = game({ rounds: false }),
     p = s.paddles[1],
     b = { vx: 300, vy: 0 };
   score(s);
@@ -40,7 +40,7 @@ test("pasek, Superstrzał i zwrot po trzech sekundach", () => {
   assert.equal(p.armed, 0);
 });
 test("zapowiedź, odbicie, szczelina, serwis i zniknięcie ściany", () => {
-  const s = game();
+  const s = game({ rounds: false });
   s.score = [1, 1];
   score(s);
   const b = { x: W / 2, y: 50, vx: 300 };
@@ -64,7 +64,7 @@ test("zapowiedź, odbicie, szczelina, serwis i zniknięcie ściany", () => {
   assert.equal(s.wall, null);
 });
 test("potrójny strzał zachowuje kierunek głównej piłki i dodaje ±20°", () => {
-  const s = game(),
+  const s = game({ rounds: false }),
     p = s.paddles[0];
   p.special = "triple";
   p.meter = 100;
@@ -79,7 +79,7 @@ test("potrójny strzał zachowuje kierunek głównej piłki i dodaje ±20°", ()
   );
 });
 test("mur przez cztery sekundy chroni wielokrotnie, nie zużywa tarczy", () => {
-  const s = game(),
+  const s = game({ rounds: false }),
     p = s.paddles[0],
     b = s.balls[0];
   s.phase = "play";

@@ -30,7 +30,7 @@ test("kąt, przyrost i limit prędkości oraz hitstop", () => {
   const {
     balls: [b],
     paddles: [p],
-  } = game();
+  } = game({ rounds: false });
   reflect(b, p);
   assert.equal(b.vx, START * 1.06);
   assert.equal(b.vy, 0);
@@ -42,7 +42,7 @@ test("kąt, przyrost i limit prędkości oraz hitstop", () => {
   assert.equal(b.stop, MAX_STOP);
 });
 test("obie strefy i prędkość paletki", () => {
-  for (const p of game().paddles) {
+  for (const p of game({ rounds: false }).paddles) {
     const { x, y } = p;
     move(p, { x: 999, y: 999 }, 1 / HZ);
     assert.ok(Math.hypot(p.x - x, p.y - y) <= MOVE / HZ + 1e-9);
@@ -55,7 +55,7 @@ test("obie strefy i prędkość paletki", () => {
   }
 });
 test("szybka piłka i ruchoma paletka, zatrzymanie po kontakcie", () => {
-  const s = game(),
+  const s = game({ rounds: false }),
     b = s.balls[0];
   b.x = 95;
   b.vx = -5000;
@@ -67,7 +67,7 @@ test("szybka piłka i ruchoma paletka, zatrzymanie po kontakcie", () => {
   assert.equal(b.x, x);
 });
 test("serwis po sekundzie do przegrywającego i koniec meczu", () => {
-  const s = game();
+  const s = game({ rounds: false });
   s.phase = "play";
   const step = () => tick(s, s.paddles, () => {});
   for (let n = 1; n <= WIN; n++) {
@@ -177,14 +177,14 @@ test("ekstrapolacja odbija piłkę od obu ścian i uwzględnia hitstop oraz limi
   assert.deepEqual(extrapolateBall(ball, 500), extrapolateBall(ball, 150));
 });
 test("predykcja koryguje 20% błędu i resetuje po przekroczeniu 100 jednostek", () => {
-  const p = game().paddles[0];
+  const p = game({ rounds: false }).paddles[0];
   const actual = { ...p, x: p.x + 100 };
   assert.equal(reconcile(p, actual, p).x, p.x + 20);
   actual.y++;
   assert.deepEqual(reconcile(p, actual, p), actual);
 });
 test("powrót w przerwie zachowuje wynik i serwis przez trzy sekundy", () => {
-  const s = game();
+  const s = game({ rounds: false });
   s.phase = "break";
   s.score[1] = 2;
   const balls = structuredClone(s.balls);
@@ -204,7 +204,7 @@ test("serwer wykonuje najwyżej pięć zaległych kroków", () => {
 
 test("mecz kończy się przy wybranym limicie", () => {
   for (const limit of [5, 7, 11]) {
-    const s = game({ limit });
+    const s = game({ limit, rounds: false });
     s.score[0] = limit - 2;
     for (let i = 0; i < 2; i++) {
       s.phase = "play";

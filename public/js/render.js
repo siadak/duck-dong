@@ -1,3 +1,4 @@
+import { LIGHT } from "../shared/config.js";
 import { SMASH_FX, GHOSTS } from "../shared/config.js";
 const ghosts = [[], []];
 import { avatar } from "./avatar.js";
@@ -25,6 +26,7 @@ import {
   FX,
 } from "../shared/config.js";
 import { sprite } from "./sprites.js";
+const mask = new OffscreenCanvas(WIDTH, HEIGHT).getContext("2d");
 const c = document.querySelector("canvas").getContext("2d");
 c.imageSmoothingEnabled = false;
 const scale = WIDTH / W,
@@ -138,6 +140,7 @@ export function draw(s, t) {
   if (
     s.phase === "play" &&
     s.wall &&
+    !s.wall.bricks &&
     (!s.wall.warn || Math.floor(t / BLINK) % 2)
   ) {
     const x = ((W - WALL_WIDTH) * scale) / 2,
@@ -145,6 +148,13 @@ export function draw(s, t) {
     const color = s.wall.warn ? "#fa8c73" : "#bdabff";
     rect(x, 0, WALL_WIDTH * scale, (s.wall.y - GAP / 2) * scale, color);
     rect(x, bottom, WALL_WIDTH * scale, HEIGHT - bottom, color);
+  }
+  if (s.wall?.bricks) {
+    const h = HEIGHT / s.wall.bricks.length;
+    s.wall.bricks.forEach((hp, i) => {
+      if (hp)
+        rect(WIDTH / 2 - 3, i * h, 6, h - 1, hp === 1 ? "#a75064" : "#ff9572");
+    });
   }
   for (const item of s.items)
     icon(item.id, item.x * scale - HUD.icon / 2, item.y * scale - HUD.icon / 2);
@@ -262,7 +272,7 @@ export function draw(s, t) {
         (b.y - r) * scale,
         2 * r * scale,
         2 * r * scale,
-        "white",
+        s.round?.id === "gold" ? "#ffd42a" : "white",
       );
   }
   if (fogged(s.paddles, s.viewer)) {
@@ -287,6 +297,23 @@ export function draw(s, t) {
         2,
         colors[i % 2],
       );
+  if (s.phase === "play" && s.round?.id === "dark") {
+    mask.globalCompositeOperation = "source-over";
+    mask.fillStyle = "#060516";
+    mask.fillRect(0, 0, WIDTH, HEIGHT);
+    mask.globalCompositeOperation = "destination-out";
+    for (const p of [...s.paddles, ...s.balls]) {
+      mask.beginPath();
+      mask.arc(p.x * scale, p.y * scale, LIGHT, 0, 2 * Math.PI);
+      mask.fill();
+    }
+    c.drawImage(mask.canvas, 0, 0);
+  }
+  if (s.phase === "break" && s.round) {
+    rect(60, 106, 360, 56, "#13112b");
+    label(s.round.name, 240, 129, 10, "#ffdb58");
+    label(s.round.description, 240, 149, 6, "white");
+  }
   if (s.phase === "count")
     label(Math.ceil(s.ticks / HZ), 240, 110, 30, "white");
   const elapsed = t - point?.t;

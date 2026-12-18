@@ -149,7 +149,7 @@ export function reflect(b, p) {
     (MAX_STOP - MIN_STOP) * clamp((speed - START) / (MAX - START), 0, 1);
   return smash > 1;
 }
-export function wallBounce(b, oldX, wall) {
+export function wallBounce(b, oldX, wall, damage = false) {
   if (!wall || wall.warn) return false;
   const r = b.radius ?? R,
     dir = Math.sign(b.vx);
@@ -161,6 +161,14 @@ export function wallBounce(b, oldX, wall) {
     Math.abs(b.y - wall.y) + r <= GAP / 2
   )
     return false;
+  if (wall.bricks) {
+    const height = H / wall.bricks.length;
+    const index = wall.bricks.findIndex(
+      (hp, i) => hp > 0 && b.y + r > i * height && b.y - r < (i + 1) * height,
+    );
+    if (index < 0) return false;
+    if (damage) wall.bricks[index]--;
+  }
   b.x = face;
   b.vx *= -1;
   return true;
@@ -206,7 +214,7 @@ export function simulate(s, inputs, dt, emit, onHit = () => false, hooks = {}) {
       }
       const oldX = b.x;
       fly(b, h, s.paddles[Number(b.vx > 0)].slow ? SLOW : 1);
-      if (wallBounce(b, oldX, s.wall)) {
+      if (wallBounce(b, oldX, s.wall, true)) {
         hooks.endFlight?.(s, b);
         emit("wall", b);
       }
