@@ -1,3 +1,4 @@
+import { SUPER_NOTES, BONUS_NOTES } from "../shared/config.js";
 let ctx,
   muted = localStorage.mute === "yes";
 export function unlock() {
@@ -15,7 +16,8 @@ export function toggle(button, change = false) {
 export function play(type) {
   if (!ctx || muted) return;
   const notes = {
-    super: [165, 330, 660, 1320, 880],
+    super: SUPER_NOTES,
+    bonus: BONUS_NOTES,
     hit: [420, 660],
     wall: [240],
     point: [523, 659, 784, 1047],

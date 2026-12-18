@@ -5,7 +5,7 @@ import { wallBounce } from "../public/shared/physics.js";
 import { HZ, MAX, W, H } from "../public/shared/config.js";
 function score(s) {
   s.phase = "play";
-  s.balls[0].stop=0;
+  s.balls[0].stop = 0;
   s.balls[0].x = W + 20;
   tick(s, s.paddles, () => {});
 }

@@ -1,3 +1,4 @@
+import { icons } from "../public/shared/bonuses/index.js";
 import { dash } from "../public/shared/physics.js";
 import express from "express";
 import { createServer } from "node:http";
@@ -23,6 +24,11 @@ export function createApp() {
   const http = createServer(app),
     io = new Server(http, { maxHttpBufferSize: 4096 });
   const rooms = new Map();
+  app.get("/rooms/:code/settings", (req, res) => {
+    const room = rooms.get(req.params.code);
+    if (!room) return res.sendStatus(404);
+    res.json(room.state.settings);
+  });
   function closeRoom(code) {
     const room = rooms.get(code);
     if (!room) return;
@@ -44,7 +50,7 @@ export function createApp() {
         do {
           code = randomBytes(3).toString("hex").toUpperCase();
         } while (rooms.has(code));
-        rooms.set(code, { players: [null, null], state: game() });
+        rooms.set(code, { players: [null, null], state: game(data.settings) });
       }
       const room = rooms.get(code);
       if (!room) return reject("Pokój nie istnieje");
@@ -67,7 +73,13 @@ export function createApp() {
       player.online = true;
       player.ack = 0;
       socket.join(code);
-      socket.emit("joined", { side, code, token: player.token });
+      socket.emit("joined", {
+        side,
+        code,
+        token: player.token,
+        settings: room.state.settings,
+        icons,
+      });
       if (ps.every((p) => p?.online)) playersConnected(room.state);
       socket.on("input", (v) => {
         if (
@@ -93,7 +105,7 @@ export function createApp() {
         player.ready = true;
         if (ps.every((p) => p.ready)) {
           ps.forEach((p) => (p.ready = false));
-          room.state = game();
+          room.state = game(room.state.settings);
           countdown(room.state);
         }
       });
