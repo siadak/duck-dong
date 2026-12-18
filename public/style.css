@@ -174,3 +174,23 @@ header {
   display: block;
   margin-top: 1cqw;
 }
+select {
+  display: block;
+  width: 100%;
+  margin: 0.45cqw 0 1.1cqw;
+  background: #171534;
+  border: 2px solid #625889;
+  color: white;
+  padding: 0.7cqw;
+  font: inherit;
+}
+.portrait {
+  width: 5cqw;
+  display: inline-block;
+  vertical-align: middle;
+}
+#editor output canvas {
+  width: 12cqw;
+  display: block;
+  margin: auto;
+}

@@ -23,6 +23,12 @@ for (const mode of ["memory", "postgres"])
       assert.equal(await db.register("Gracz", key, "hash"), undefined);
       assert.equal((await db.find(key)).id, p.id);
       await db.session(key, p);
+      await db.avatar(p, { duck: 9, hat: 10, badge: 8 });
+      assert.deepEqual((await db.resolve(key)).avatar, {
+        duck: 9,
+        hat: 10,
+        badge: 8,
+      });
       assert.equal((await db.resolve(key)).id, p.id);
       await db.logout(key);
       assert.equal(await db.resolve(key), undefined);

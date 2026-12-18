@@ -1,3 +1,4 @@
+import { avatar } from "./avatar.js";
 import { visible, fogged } from "./visibility.js";
 const registry = new Map();
 export function setIcons(icons) {
@@ -148,6 +149,7 @@ export function draw(s, t) {
   s.paddles.forEach((p, i) => {
     const x = i ? WIDTH * 0.75 : WIDTH * 0.25;
     rect(i ? WIDTH * 0.7 : 0, 0, WIDTH * 0.3, HEIGHT, "#ffffff05");
+    if (s.avatars[i]) avatar(c, s.avatars[i], x - 62, 24);
     label(s.names[i] || "…", x, 16, 8, colors[i]);
     label(s.score[i], x, 42, 18, colors[i]);
     const meterX = x - HUD.meterWidth / 2;

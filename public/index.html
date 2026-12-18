@@ -37,12 +37,22 @@
         <button class="alt" value="guest">Graj jako gość</button
         ><output id="problem"></output>
       </form>
+      <form id="editor" hidden>
+        <h2>Profil i awatar</h2>
+        <output></output>
+        <label>Kaczka<select name="duck"></select></label>
+        <label>Dodatek<select name="hat"></select></label>
+        <label>Emblemat<select name="badge"></select></label>
+        <small></small><button>Zapisz</button
+        ><button type="button" class="back alt">Wróć</button>
+      </form>
       <form id="setup" hidden>
         <div id="options">
           <label><input type="checkbox" checked id="bonuses" /> Bonusy</label>
           <label><input type="checkbox" checked id="wall" /> Ściana</label>
         </div>
-        <button id="go">Utwórz pokój ▶</button>
+        <button id="profile" type="button">Profil i awatar</button
+        ><button id="go">Utwórz pokój ▶</button>
       </form>
       <article hidden>
         <h2></h2>

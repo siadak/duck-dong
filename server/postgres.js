@@ -34,6 +34,7 @@ export async function postgres(pool) {
  `);
   const one = async (sql, ...values) => (await pool.query(sql, values)).rows[0];
   return {
+    avatar: (p, a) => one("update players set avatar=$2 where id=$1", p.id, a),
     register: (nick, key, hash) =>
       one(
         "insert into players(nick,nick_lower,pin_hash) values($1,$2,$3) on conflict do nothing returning *",

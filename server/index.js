@@ -92,6 +92,7 @@ export function createApp(db = memory()) {
       joined = true;
       const player = (ps[side] ??= {
         nick,
+        avatar: user?.avatar || {},
         id: user?.id,
         token: randomUUID(),
         input: { ...room.state.paddles[side] },
@@ -179,6 +180,7 @@ export function createApp(db = memory()) {
         io.to(code).volatile.emit("state", {
           ...state,
           paused,
+          avatars: players.map((p) => p?.avatar),
           names: players.map((p) => p?.nick),
           acks: players.map((p) => p?.ack ?? 0),
           ready: players.map((p) => p?.ready),

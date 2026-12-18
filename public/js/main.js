@@ -1,3 +1,4 @@
+import { editAvatar, portrait } from "./avatar.js";
 import { account, player } from "./account.js";
 import { NOTICE } from "../shared/config.js";
 import { InputHistory } from "./input-history.js";
@@ -138,14 +139,15 @@ socket.on("state", (s) => {
         "Gracz rozłączony",
         "Czekamy na powrót do " + RETURN / 1000 + " s",
       );
-    else if (s.phase === "waiting")
+    else if (s.phase === "waiting") {
       message(
         "Czekamy na rywala",
         "Wyślij znajomemu link do pokoju",
         "Kopiuj link",
         copy,
       );
-    else if (s.phase === "over")
+      $("p").prepend(portrait(player.avatar));
+    } else if (s.phase === "over")
       message(
         s.score[side] === WIN ? "Wygrana!" : "Przegrana",
         s.score.join(" : ") + (s.ready[side] ? " · Czekamy na rywala" : ""),
@@ -262,6 +264,15 @@ fetch("/version")
   );
 
 account(() => {
+  $("#profile").hidden = !player.id;
+  $("#profile").onclick = () => {
+    form.hidden = true;
+    editAvatar(() => (form.hidden = false));
+  };
+  $("#editor .back").onclick = () => {
+    $("#editor").hidden = true;
+    form.hidden = false;
+  };
   form.hidden = false;
   if (code) form.requestSubmit();
 });

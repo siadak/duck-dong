@@ -1,3 +1,6 @@
+import { ducks } from "../public/shared/avatar/ducks.js";
+import { hats } from "../public/shared/avatar/hats.js";
+import { badges } from "../public/shared/avatar/badges.js";
 import { randomBytes, scrypt, timingSafeEqual, createHash } from "node:crypto";
 import { promisify } from "node:util";
 import {
@@ -32,6 +35,21 @@ export function authRoutes(app, db) {
     req.player = p;
     next();
   }
+  app.post("/avatar", authenticated, async (req, res) => {
+    const a = {};
+    for (const [key, list] of Object.entries({
+      duck: ducks,
+      hat: hats,
+      badge: badges,
+    })) {
+      const id = req.body?.[key];
+      if (!Number.isInteger(id) || !list[id])
+        return res.status(400).json({ error: "Niepoprawny awatar" });
+      a[key] = id;
+    }
+    await db.avatar(req.player, a);
+    res.json(a);
+  });
   app.get("/me", authenticated, (req, res) => res.json(profile(req.player)));
   app.post("/logout", async (req, res) => {
     await db.logout(digest(bearer(req)));
