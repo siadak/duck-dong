@@ -82,14 +82,15 @@ Duck Dong to Pong 1 na 1 online w przeglądarce, nastawiony na umiejętności. G
 ## Online
 - Pokój przez link (/?room=KOD), kod 6 znaków. Nick zapamiętany w localStorage.
 - Gra startuje po odliczaniu 3, 2, 1, gdy jest dwóch graczy. Trzecia osoba widzi „Pokój jest pełny”.
-- Rozłączenie: gra pauzuje, drugi gracz widzi komunikat. Powrót tym samym linkiem w ciągu 30 s przywraca gracza na jego miejsce; potem pokój się zamyka.
+- Rozłączenie: gra pauzuje, drugi gracz widzi komunikat. Powrót tym samym linkiem w ciągu 30 s przywraca gracza na jego miejsce; potem pokój się zamyka. Po powrocie podczas wymiany lub przerwy po punkcie gra wznawia się po 3 s odliczania z zachowaniem wyniku i pozycji piłki.
 - Po meczu ekran wyniku i „Rewanż”, nowa gra startuje, gdy obaj klikną.
 
 ## Technika
 - Node.js 20+, Express, Socket.IO. Jeden serwer serwuje też frontend.
 - Frontend: czysty HTML, CSS, JavaScript (moduły ES), canvas, bez frameworków i bundlera.
 - Serwer jest jedynym źródłem prawdy: symulacja 60 razy na sekundę, wysyłka stanu 30 razy na sekundę.
-- Klient wysyła docelową pozycję paletki (ok. 30 razy na sekundę) i akcje (przyciski). Własną paletkę rysuje od razu lokalnie, piłki i rywala interpoluje między stanami z serwera (bufor ok. 100 ms).
+- Klient wysyła docelową pozycję paletki (ok. 30 razy na sekundę) i akcje (przyciski). Co klatkę przewiduje ruch własnej paletki z takim samym limitem prędkości jak serwer. Po odebraniu stanu koryguje 20% różnicy, a powyżej 40 jednostek od razu przyjmuje pozycję serwera.
+- Tylko paletka rywala korzysta z bufora interpolacji 100 ms. Klient ekstrapoluje piłki z najnowszego stanu przez maksymalnie 150 ms od odbioru, uwzględniając hitstop i odbicia od górnej i dolnej ściany. Potem zatrzymuje je do kolejnej aktualizacji.
 - Kolizje piłki z paletką liczone tak, żeby szybka piłka ani szybka paletka nie przelatywały przez siebie (podkroki symulacji albo test odcinka ruchu).
 - Stałe gry (prędkości, rozmiary, czasy) w jednym pliku konfiguracyjnym.
 - Hosting: Render.com, darmowy plan.

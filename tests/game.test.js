@@ -2,9 +2,15 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import { io } from "socket.io-client";
-import { createApp } from "../server/index.js";
-import { game, tick } from "../server/game.js";
-import { move, reflect, simulate } from "../public/shared/physics.js";
+import { createApp, advanceClock } from "../server/index.js";
+import { game, tick, playersConnected } from "../server/game.js";
+import {
+  move,
+  reflect,
+  simulate,
+  reconcile,
+  extrapolateBall,
+} from "../public/shared/physics.js";
 import {
   MAX,
   START,
@@ -79,7 +85,7 @@ test("serwis po sekundzie do przegrywającego i koniec meczu", () => {
   }
   assert.equal(s.phase, "over");
 });
-test("pokój, odmowa, pauza i powrót", { timeout: 5000 }, async (t) => {
+test("pokój, odmowa, pauza i powrót", { timeout: 12000 }, async (t) => {
   const app = createApp();
   app.http.listen(0, "127.0.0.1");
   await once(app.http, "listening");
@@ -114,9 +120,58 @@ test("pokój, odmowa, pauza i powrót", { timeout: 5000 }, async (t) => {
   assert.deepEqual(await once(join({ code }), "errorRoom"), [
     "Pokój jest pełny",
   ]);
+  await state(a, (s) => s.phase === "play" && s.balls[0].x !== W / 2);
   b.disconnect();
-  await state(a, (s) => s.paused);
+  const frozen = await state(a, (s) => s.paused);
   const back = join({ code, token });
   assert.equal((await once(back, "joined"))[0].side, 1);
-  await state(a, (s) => !s.paused);
+  const resumed = await state(a, (s) => !s.paused);
+  assert.equal(resumed.phase, "count");
+  assert.equal(Math.ceil(resumed.ticks / HZ), 3);
+  assert.deepEqual(resumed.balls, frozen.balls);
+  assert.deepEqual(resumed.score, frozen.score);
+  await state(
+    a,
+    (s) => s.phase === "play" && s.balls[0].x !== frozen.balls[0].x,
+  );
+});
+
+test("ekstrapolacja odbija piłkę od obu ścian i uwzględnia hitstop oraz limit 150 ms", () => {
+  const ball = Object.freeze({ x: 100, y: 10, vx: 200, vy: -100, stop: 40 });
+  assert.deepEqual(extrapolateBall(ball, 20), { ...ball, stop: 20 });
+  assert.deepEqual(extrapolateBall(ball, 140), {
+    ...ball,
+    x: 120,
+    y: 10,
+    vy: 100,
+    stop: 0,
+  });
+  assert.equal(extrapolateBall({ ...ball, y: H - 10, vy: 100 }, 140).y, H - 10);
+  assert.equal(extrapolateBall(ball, 150).x, 122);
+  assert.deepEqual(extrapolateBall(ball, 500), extrapolateBall(ball, 150));
+});
+test("predykcja koryguje 20% błędu i resetuje po przekroczeniu 40 jednostek", () => {
+  const p = game().paddles[0];
+  const actual = { ...p, x: p.x + 40 };
+  assert.equal(reconcile(p, actual).x, p.x + 8);
+  actual.y++;
+  assert.deepEqual(reconcile(p, actual), actual);
+});
+test("powrót w przerwie zachowuje wynik i serwis przez trzy sekundy", () => {
+  const s = game();
+  s.phase = "break";
+  s.score[1] = 2;
+  const balls = structuredClone(s.balls);
+  playersConnected(s);
+  assert.equal(s.ticks, 3 * HZ);
+  for (let i = 0; i < 3 * HZ; i++) tick(s, s.paddles, () => {});
+  assert.equal(s.phase, "play");
+  assert.deepEqual(s.balls, balls);
+  assert.deepEqual(s.score, [0, 2]);
+});
+test("serwer wykonuje najwyżej pięć zaległych kroków", () => {
+  let steps = 0;
+  const next = advanceClock(0, 1000, () => steps++);
+  assert.equal(steps, 5);
+  assert.equal(next, 1000);
 });

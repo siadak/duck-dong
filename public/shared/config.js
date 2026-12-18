@@ -23,3 +23,7 @@ export const HZ = 60,
 export const WIDTH = 480,
   HEIGHT = 270,
   FX = { trail: 10, sparks: 14, shake: 5, flash: 160, celebrate: 900 };
+export const EXTRAPOLATION_MS = 150,
+  SNAP_DISTANCE = 40,
+  CORRECTION = 0.2,
+  MAX_STEPS = 5;

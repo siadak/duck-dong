@@ -3,8 +3,8 @@ import { createServer } from "node:http";
 import { randomBytes, randomUUID } from "node:crypto";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { Server } from "socket.io";
-import { HZ, SEND, RETURN } from "../public/shared/config.js";
-import { game, tick, countdown } from "./game.js";
+import { HZ, SEND, RETURN, MAX_STEPS } from "../public/shared/config.js";
+import { game, tick, countdown, playersConnected } from "./game.js";
 
 export function createApp() {
   const app = express();
@@ -66,8 +66,7 @@ export function createApp() {
       player.online = true;
       socket.join(code);
       socket.emit("joined", { side, code, token: player.token });
-      if (ps.every(Boolean) && room.state.phase === "waiting")
-        countdown(room.state);
+      if (ps.every((p) => p?.online)) playersConnected(room.state);
       socket.on("input", (v) => {
         if (Number.isFinite(v?.x) && Number.isFinite(v.y))
           player.input = { x: v.x, y: v.y };
@@ -114,10 +113,7 @@ export function createApp() {
   let next = performance.now() + 1000 / HZ;
   const timer = setInterval(() => {
     const now = performance.now();
-    while (next <= now) {
-      step();
-      next += 1000 / HZ;
-    }
+    next = advanceClock(next, now, step);
   }, 500 / HZ);
   http.on("close", () => {
     clearInterval(timer);
@@ -127,3 +123,11 @@ export function createApp() {
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
   createApp().http.listen(process.env.PORT || 3000);
+
+export function advanceClock(next, now, step) {
+  for (let i = 0; i < MAX_STEPS && next <= now; i++) {
+    step();
+    next += 1000 / HZ;
+  }
+  return next <= now ? now : next;
+}

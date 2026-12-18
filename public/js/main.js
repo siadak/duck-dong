@@ -1,5 +1,5 @@
 import { W, H, SEND, BUFFER, HZ, RETURN, WIN } from "../shared/config.js";
-import { target } from "../shared/physics.js";
+import { move, reconcile, extrapolateBall } from "../shared/physics.js";
 import { draw, effect } from "./render.js";
 import { unlock, toggle, play } from "./audio.js";
 const $ = (q) => document.querySelector(q);
@@ -10,6 +10,7 @@ const canvas = $("canvas"),
 const socket = io({ autoConnect: false });
 let code =
   new URLSearchParams(location.search).get("room")?.toUpperCase() || "";
+let predicted, lastPaint;
 let side,
   input,
   frames = [],
@@ -75,6 +76,11 @@ socket.on("fx", (e) => {
 });
 socket.on("state", (s) => {
   const prev = frames.at(-1)?.s;
+  const own = s.paddles[side];
+  predicted =
+    !prev || s.paused || s.phase === "over" || prev.phase === "over"
+      ? { ...own }
+      : reconcile(predicted, own);
   if (
     prev?.phase !== s.phase ||
     prev?.paused !== s.paused ||
@@ -109,7 +115,7 @@ socket.on("state", (s) => {
   if (frames.length > 30) frames.shift();
 });
 canvas.oncontextmenu = (e) => e.preventDefault();
-canvas.onmousemove = (e) => {
+document.onmousemove = (e) => {
   const r = canvas.getBoundingClientRect();
   input = {
     x: ((e.clientX - r.left) * W) / r.width,
@@ -120,6 +126,8 @@ setInterval(() => {
   if (input && socket.connected) socket.volatile.emit("input", input);
 }, 1000 / SEND);
 function paint(t) {
+  const dt = Math.max(0, t - (lastPaint ?? t)) / 1000;
+  lastPaint = t;
   const at = t - BUFFER;
   while (frames.length > 1 && frames[1].t <= at) frames.shift();
   const [a, b] = frames;
@@ -130,16 +138,19 @@ function paint(t) {
         ? { ...p, x: p.x + (q.x - p.x) * f, y: p.y + (q.y - p.y) * f }
         : p;
     }
-    const s = a.s;
+    const newest = frames.at(-1);
+    const s = newest.s;
+    if (input && !s.paused && s.phase !== "over") move(predicted, input, dt);
     draw(
       {
         ...s,
         paddles: s.paddles.map((p, i) =>
-          i === side && input && !s.paused && s.phase !== "over"
-            ? { ...p, ...target(p, input) }
-            : mix(p, b?.s.paddles[i]),
+          i === side ? predicted : mix(a.s.paddles[i], b?.s.paddles[i]),
         ),
-        balls: s.balls.map((p, i) => mix(p, b?.s.balls[i])),
+        balls:
+          s.phase === "play" && !s.paused
+            ? s.balls.map((ball) => extrapolateBall(ball, t - newest.t))
+            : s.balls,
       },
       t,
     );

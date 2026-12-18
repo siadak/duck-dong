@@ -1,4 +1,7 @@
 import {
+  EXTRAPOLATION_MS,
+  SNAP_DISTANCE,
+  CORRECTION,
   W,
   H,
   ZONE,
@@ -72,4 +75,36 @@ export function simulate(s, inputs, dt, emit) {
       if (b.x < -R || b.x > W + R) return Number(b.x < 0);
     }
   }
+}
+
+export function reconcile(predicted, actual) {
+  if (!predicted) return { ...actual };
+  const dx = actual.x - predicted.x,
+    dy = actual.y - predicted.y;
+  if (Math.hypot(dx, dy) > SNAP_DISTANCE) return { ...actual };
+  return {
+    ...actual,
+    x: predicted.x + dx * CORRECTION,
+    y: predicted.y + dy * CORRECTION,
+  };
+}
+
+// Only walls are predictable without the server's paddle collision decisions.
+export function extrapolateBall(ball, elapsedMs) {
+  const elapsed = clamp(elapsedMs, 0, EXTRAPOLATION_MS);
+  const dt = Math.max(0, elapsed - ball.stop) / 1000;
+  let y = ball.y + ball.vy * dt,
+    vy = ball.vy;
+  if (y < R || y > H - R) {
+    const wall = y < R ? R : H - R;
+    y = 2 * wall - y;
+    vy = -vy;
+  }
+  return {
+    ...ball,
+    x: ball.x + ball.vx * dt,
+    y,
+    vy,
+    stop: Math.max(0, ball.stop - elapsed),
+  };
 }

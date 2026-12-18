@@ -28,6 +28,9 @@ export function game() {
     ticks: 0,
   };
 }
+export function playersConnected(s) {
+  if (["waiting", "play", "break"].includes(s.phase)) countdown(s);
+}
 export function countdown(s) {
   s.phase = "count";
   s.ticks = (COUNT * HZ) / 1000;
