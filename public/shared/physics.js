@@ -9,6 +9,9 @@ import {
   LENGTH,
   R,
   MOVE,
+  GAP,
+  WALL_WIDTH,
+  SUPER_MAX,
   CHARGE,
   CHARGE_MOVE,
   SMASH_GAIN,
@@ -120,8 +123,27 @@ export function reflect(b, p) {
     (MAX_STOP - MIN_STOP) * clamp((speed - START) / (MAX - START), 0, 1);
 }
 // Limit relative travel per substep, including a paddle moving toward the ball.
-export function simulate(s, inputs, dt, emit) {
-  const fastest = Math.max(MAX, ...s.balls.map((b) => Math.hypot(b.vx, b.vy)));
+export function wallBounce(b, oldX, wall) {
+  if (!wall || wall.warn) return false;
+  const r = b.radius ?? R,
+    dir = Math.sign(b.vx);
+  const face = W / 2 - dir * (r + WALL_WIDTH / 2);
+  // A serve starts inside the wall and must be allowed to leave.
+  if (
+    (oldX - face) * dir > 0 ||
+    (b.x - face) * dir < 0 ||
+    Math.abs(b.y - wall.y) + r <= GAP / 2
+  )
+    return false;
+  b.x = face;
+  b.vx *= -1;
+  return true;
+}
+export function simulate(s, inputs, dt, emit, onHit = () => false) {
+  const fastest = Math.max(
+    SUPER_MAX,
+    ...s.balls.map((b) => Math.hypot(b.vx, b.vy)),
+  );
   const n = Math.ceil(((fastest + MOVE * DASH_SPEED) * dt) / STEP),
     h = dt / n;
   const starts = s.paddles.map(({ x, y }) => ({ x, y }));
@@ -136,7 +158,9 @@ export function simulate(s, inputs, dt, emit) {
         b.stop = Math.max(0, b.stop - h * 1000);
         continue;
       }
+      const oldX = b.x;
       fly(b, h);
+      if (wallBounce(b, oldX, s.wall)) emit("wall", b);
       if (b.y < R || b.y > H - R) {
         b.y = clamp(b.y, R, H - R);
         b.vy *= -1;
@@ -147,8 +171,9 @@ export function simulate(s, inputs, dt, emit) {
         Math.abs(b.x - p.x) <= THICK / 2 + R &&
         Math.abs(b.y - p.y) <= (LENGTH * p.length) / 2 + R
       ) {
+        const incoming = Math.hypot(b.vx, b.vy);
         reflect(b, p);
-        emit("hit", b);
+        emit(onHit(b, p, incoming) ? "super" : "hit", b);
       }
       if (b.x < -R || b.x > W + R) return Number(b.x < 0);
     }
@@ -170,7 +195,7 @@ export function reconcile(predicted, actual, atSend) {
 }
 
 // Stop at the visible paddle until the server confirms the bounce.
-export function extrapolateBall(ball, elapsedMs, paddles = []) {
+export function extrapolateBall(ball, elapsedMs, paddles = [], wall) {
   const elapsed = clamp(elapsedMs, 0, EXTRAPOLATION_MS);
   const dt = Math.max(0, elapsed - ball.stop) / 1000;
   const b = { ...ball, stop: Math.max(0, ball.stop - elapsed) };
@@ -181,6 +206,7 @@ export function extrapolateBall(ball, elapsedMs, paddles = []) {
   for (let i = 0; i < n; i++) {
     const before = b.x;
     fly(b, dt / n);
+    wallBounce(b, before, wall);
     if (b.y < R || b.y > H - R) {
       b.y = 2 * (b.y < R ? R : H - R) - b.y;
       b.vy *= -1;

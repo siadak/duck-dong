@@ -118,6 +118,12 @@ socket.on("state", (s) => {
   frames.push({ s, t: performance.now() });
   if (frames.length > 30) frames.shift();
 });
+document.addEventListener("keydown", (e) => {
+  if (e.code === "Space" && frames.at(-1)?.s.phase === "play") {
+    e.preventDefault();
+    if (!e.repeat && socket.connected) socket.emit("special");
+  }
+});
 let charging = false;
 canvas.onmousedown = (e) => {
   e.preventDefault();
@@ -170,7 +176,9 @@ function paint(t) {
     if (input && !s.paused && s.phase !== "over")
       move(predicted, { ...input, charging }, dt);
     const paddles = s.paddles.map((p, i) =>
-      i === side ? predicted : mix(a.s.paddles[i], b?.s.paddles[i]),
+      i === side
+        ? { ...p, x: predicted.x, y: predicted.y }
+        : mix(a.s.paddles[i], b?.s.paddles[i]),
     );
     draw(
       {
@@ -179,7 +187,7 @@ function paint(t) {
         balls:
           s.phase === "play" && !s.paused
             ? s.balls.map((ball) =>
-                extrapolateBall(ball, t - newest.t, paddles),
+                extrapolateBall(ball, t - newest.t, paddles, s.wall),
               )
             : s.balls,
       },

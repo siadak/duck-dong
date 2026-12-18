@@ -1,3 +1,14 @@
+import { specials } from "../public/shared/specials/index.js";
+import {
+  FULL,
+  ARM,
+  HIT_METER,
+  LOSS_METER,
+  WALL_EVERY,
+  WALL_WARN,
+  WALL_LIFE,
+  GAP,
+} from "../public/shared/config.js";
 import {
   INSET,
   W,
@@ -19,6 +30,8 @@ export function game() {
     y: H / 2,
     length: 1,
     power: 1,
+    meter: 0,
+    armed: 0,
     charge: 0,
     smashes: 0,
     dash: 0,
@@ -27,6 +40,7 @@ export function game() {
     vy: 0,
   }));
   return {
+    wall: null,
     paddles,
     balls: serve(Math.random() < 0.5),
     score: [0, 0],
@@ -41,6 +55,22 @@ export function countdown(s) {
   s.phase = "count";
   s.ticks = (COUNT * HZ) / 1000;
 }
+export function arm(p) {
+  if (p.meter === FULL && !p.armed) {
+    p.armed = ARM;
+    p.meter = 0;
+  }
+}
+export function onHit(b, p, incoming) {
+  if (p.armed) {
+    specials.get("super").apply(b, incoming);
+    p.meter = 0;
+    p.armed = 0;
+    return true;
+  }
+  p.meter = Math.min(FULL, p.meter + HIT_METER);
+  return false;
+}
 export function tick(s, inputs, emit) {
   if (s.phase === "over") return;
   if (s.phase !== "play") {
@@ -48,12 +78,27 @@ export function tick(s, inputs, emit) {
     if (s.ticks && !--s.ticks) s.phase = "play";
     return;
   }
-  const winner = simulate(s, inputs, 1 / HZ, emit);
+  if (s.wall) {
+    if (s.wall.warn) s.wall.warn--;
+    else if (!--s.wall.life) s.wall = null;
+  }
+  for (const p of s.paddles) if (p.armed && !--p.armed) p.meter = FULL;
+  const winner = simulate(s, inputs, 1 / HZ, emit, onHit);
   if (winner === undefined) return;
   for (const p of s.paddles)
     Object.assign(p, { charge: 0, smashes: 0, dash: 0 });
   s.balls = serve(1 - winner);
   s.phase = ++s.score[winner] === WIN ? "over" : "break";
   s.ticks = s.phase === "over" ? 0 : (BREAK * HZ) / 1000;
+  const loser = s.paddles[1 - winner];
+  loser.meter = Math.min(FULL, loser.meter + LOSS_METER);
+  s.wall = null;
+  if (s.phase !== "over" && (s.score[0] + s.score[1]) % WALL_EVERY === 0) {
+    s.wall = {
+      y: GAP / 2 + Math.random() * (H - GAP),
+      warn: WALL_WARN,
+      life: WALL_LIFE,
+    };
+  }
   emit("point", { side: winner });
 }

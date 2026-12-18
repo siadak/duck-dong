@@ -15,6 +15,7 @@ export function toggle(button, change = false) {
 export function play(type) {
   if (!ctx || muted) return;
   const notes = {
+    super: [165, 330, 660, 1320, 880],
     hit: [420, 660],
     wall: [240],
     point: [523, 659, 784, 1047],

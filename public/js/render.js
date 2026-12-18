@@ -1,3 +1,4 @@
+import { BLINK, GAP, WALL_WIDTH, FULL, SUPER_STOP } from "../shared/config.js";
 import { DASH_CD, CHARGE } from "../shared/config.js";
 import {
   W,
@@ -82,7 +83,8 @@ export function effect(e) {
     point = { ...e, t: performance.now() };
     trail = [];
   }
-  if (e.type === "hit") hit = { ...e, t: performance.now() };
+  if (e.type === "hit" || e.type === "super")
+    hit = { ...e, t: performance.now() };
 }
 export function draw(s, t) {
   if (!s) return scene(t);
@@ -91,7 +93,7 @@ export function draw(s, t) {
   const age = t - hit?.t;
   if (age < 150) {
     const force =
-      FX.shake *
+      (hit.type === "super" ? FX.shake * 2 : FX.shake) *
       Math.max(0, (Math.hypot(hit.vx, hit.vy) - START) / (MAX - START)) *
       (1 - age / 150);
     c.translate(
@@ -100,14 +102,36 @@ export function draw(s, t) {
     );
   }
   for (let y = 0; y < HEIGHT; y += 10) rect(WIDTH / 2 - 1, y, 2, 5, "#414365");
+  if (
+    s.phase === "play" &&
+    s.wall &&
+    (!s.wall.warn || Math.floor(t / BLINK) % 2)
+  ) {
+    const x = ((W - WALL_WIDTH) * scale) / 2,
+      bottom = (s.wall.y + GAP / 2) * scale;
+    const color = s.wall.warn ? "#fa8c73" : "#bdabff";
+    rect(x, 0, WALL_WIDTH * scale, (s.wall.y - GAP / 2) * scale, color);
+    rect(x, bottom, WALL_WIDTH * scale, HEIGHT - bottom, color);
+  }
   s.paddles.forEach((p, i) => {
     const x = i ? WIDTH * 0.75 : WIDTH * 0.25;
     rect(i ? WIDTH * 0.7 : 0, 0, WIDTH * 0.3, HEIGHT, "#ffffff05");
     label(s.names[i] || "…", x, 16, 8, colors[i]);
     label(s.score[i], x, 42, 18, colors[i]);
+    rect(x - 30, 47, 60, 3, "#444567");
+    rect(x - 30, 47, (60 * p.meter) / FULL, 3, colors[i]);
+    if (p.meter === FULL) label("SPACE", x, 59, 6, "white");
     const len = LENGTH * p.length;
     const px = p.x * scale,
       top = (p.y - len / 2) * scale;
+    if (p.armed)
+      rect(
+        px - 5,
+        top - 3,
+        10,
+        len * scale + 6,
+        Math.floor(t / BLINK) % 2 ? "#ff52be" : "white",
+      );
     if (p.charge) {
       c.shadowColor = colors[i];
       c.shadowBlur = 10;
@@ -176,6 +200,8 @@ export function draw(s, t) {
       3,
       point.side,
     );
+  if (hit?.type === "super" && age < SUPER_STOP)
+    rect(0, 0, WIDTH, HEIGHT, "#ff77e955");
   if (elapsed < FX.flash) rect(0, 0, WIDTH, HEIGHT, "#ffffff42");
   c.restore();
 }

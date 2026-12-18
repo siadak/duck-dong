@@ -5,7 +5,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { Server } from "socket.io";
 import { HZ, SEND, RETURN, MAX_STEPS } from "../public/shared/config.js";
-import { game, tick, countdown, playersConnected } from "./game.js";
+import { arm, game, tick, countdown, playersConnected } from "./game.js";
 
 export function createApp() {
   const app = express();
@@ -82,6 +82,9 @@ export function createApp() {
       });
       const playing = () =>
         room.state.phase === "play" && ps.every((p) => p?.online);
+      socket.on("special", () => {
+        if (playing()) arm(room.state.paddles[side]);
+      });
       socket.on("dash", () => {
         if (playing()) dash(room.state.paddles[side], player.input);
       });
