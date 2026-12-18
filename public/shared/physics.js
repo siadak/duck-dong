@@ -223,7 +223,7 @@ export function simulate(s, inputs, dt, emit, onHit = () => false, hooks = {}) {
         b.vy *= -1;
         emit("wall", b);
       }
-      if (s.items?.length) hooks.collect?.(s, b, emit);
+      if (s.items?.length || s.stars?.length) hooks.collect?.(s, b, emit);
       const p = s.paddles[Number(b.vx > 0)];
       if (
         Math.abs(b.x - p.x) <= THICK / 2 + r &&

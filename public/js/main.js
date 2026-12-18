@@ -32,12 +32,16 @@ let side,
 
 let botLevel = null;
 const menu = $("#menu"),
-  lobby = $("#lobby"),
-  choice = $("#lobby select");
-choice.innerHTML = $("#special").innerHTML;
+  lobby = $("#lobby");
+const catalog = await fetch("/catalog").then((r) => r.json());
+for (const def of catalog.specials)
+  $("#special").add(new Option(def.name, def.id));
 $("#home").onclick = () => location.assign("/");
 function rules(settings) {
   return [
+    "Specjal · " +
+      (catalog.specials.find((d) => d.id === settings.special)?.name ??
+        "Losowy"),
     "Do " + settings.limit + " pkt",
     ...["Bonusy", "Ściana", "Rundy"].map(
       (name, i) =>
@@ -74,9 +78,10 @@ socket.on("connect", () =>
   socket.emit("join", {
     code,
     lobby: true,
-    special: $("#special").value,
+
     botLevel,
     settings: {
+      special: $("#special").value,
       rounds: $("#rounds").checked,
       limit: Number($("#limit").value),
       bonuses: $("#bonuses").checked,
@@ -97,7 +102,7 @@ function notice(text, timeout = 0) {
 }
 socket.on("joined", (data) => {
   notice("");
-  setIcons(data.icons);
+  setIcons([...data.icons, ...catalog.specials]);
   side = data.side;
   code = data.code;
   sessionStorage["duck:" + code] = data.token;
@@ -170,14 +175,10 @@ socket.on("state", (s) => {
         side ? "Dołączasz do gry" : "Czekamy na rywala",
         rules(s.settings),
         side ? "Graj" : "Kopiuj link",
-        side ? () => socket.emit("choose", choice.value) : copy,
+        side ? () => socket.emit("ready") : copy,
       );
       $("p").prepend(portrait(player.avatar));
       lobby.hidden = false;
-      choice.value = $("#special").value;
-      choice.onchange = () => {
-        if (!side) socket.emit("choose", choice.value);
-      };
     } else if (s.phase === "over") {
       const result = s.result;
       const change = !result

@@ -28,6 +28,9 @@ export function createApp(db = memory()) {
     if (!connectionError(err)) return next(err);
     res.status(503).json({ error: unavailable });
   });
+  app.get("/catalog", (_, res) =>
+    res.json({ specials: [...specials.values()] }),
+  );
   app.get("/version", (req, res) =>
     res.json({
       version,
@@ -116,7 +119,7 @@ export function createApp(db = memory()) {
         token: randomUUID(),
         input: { ...room.state.paddles[side] },
         lobby: side === 1 && data.lobby === true,
-        special: specials.has(data.special) ? data.special : "super",
+
         ready: false,
       });
       clearTimeout(player.timer);
@@ -131,20 +134,13 @@ export function createApp(db = memory()) {
         settings: room.state.settings,
         icons,
       });
-      const loadChoices = () =>
-        ps.forEach((p, i) => {
-          if (p) room.state.paddles[i].special = p.special || "super";
-        });
       const start = () => {
-        loadChoices();
         if (ps.every((p) => p?.online && !p.lobby))
           playersConnected(room.state);
       };
       start();
-      socket.on("choose", (choice) => {
+      socket.on("ready", () => {
         if (room.state.phase !== "waiting") return;
-        if (!specials.has(choice)) return;
-        player.special = choice;
         player.lobby = false;
         start();
       });
@@ -209,7 +205,7 @@ export function createApp(db = memory()) {
         if (ps.every((p) => p.ready)) {
           ps.forEach((p) => (p.ready = !!p.bot));
           room.state = game(room.state.settings);
-          loadChoices();
+
           countdown(room.state);
         }
       });

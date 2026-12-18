@@ -1,4 +1,4 @@
-import { LIGHT } from "../shared/config.js";
+import { STAR_BLINK, STAR_METER, LIGHT } from "../shared/config.js";
 import { SMASH_FX, GHOSTS } from "../shared/config.js";
 const ghosts = [[], []];
 import { avatar } from "./avatar.js";
@@ -35,11 +35,11 @@ function rect(x, y, w, h, color) {
   c.fillStyle = color;
   c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
 }
-function label(text, x, y, size, color) {
+function label(text, x, y, size, color, max = 185) {
   c.fillStyle = color;
   c.textAlign = "center";
   c.font = "bold " + size + 'px "Press Start 2P",monospace';
-  c.fillText(text, x, y, 185);
+  c.fillText(text, x, y, max);
 }
 function scene(t) {
   const g = c.createLinearGradient(0, 0, 0, 200);
@@ -110,10 +110,19 @@ function icon(id, x, y) {
     }),
   );
 }
+const stars = [];
+function glyph(rows, x, y, color, size = 1) {
+  rows.forEach((row, j) =>
+    [...row].forEach((ch, i) => {
+      if (ch === "#") rect(x + i * size, y + j * size, size, size, color);
+    }),
+  );
+}
 let trail = [],
   hit,
   point;
 export function effect(e) {
+  if (e.type === "star") stars[e.side] = { ...e, t: performance.now() };
   if (e.type === "point") {
     point = { ...e, t: performance.now() };
     trail = [];
@@ -156,6 +165,23 @@ export function draw(s, t) {
         rect(WIDTH / 2 - 3, i * h, 6, h - 1, hp === 1 ? "#a75064" : "#ff9572");
     });
   }
+  for (const star of s.stars)
+    if (star.expires - s.time > STAR_BLINK || Math.floor(t / BLINK) % 2)
+      glyph(
+        [
+          "...#...",
+          "..###..",
+          "#######",
+          ".#####.",
+          "..###..",
+          ".##.##.",
+          ".#...#.",
+        ],
+        star.x * scale - 7,
+        star.y * scale - 7,
+        "#ffdf45",
+        2,
+      );
   for (const item of s.items)
     icon(item.id, item.x * scale - HUD.icon / 2, item.y * scale - HUD.icon / 2);
   s.paddles.forEach((p, i) => {
@@ -173,8 +199,24 @@ export function draw(s, t) {
       HUD.meterHeight,
       colors[i],
     );
+    const def = registry.get(p.special);
+    glyph(def.sprite, meterX - 10, HUD.meterY - 2, colors[i]);
+    label(def.name, x, HUD.promptY, HUD.promptSize, colors[i]);
+    const star = stars[i],
+      elapsed = t - star?.t;
+    if (elapsed < FX.celebrate) {
+      label("+" + STAR_METER + "%", x + 40, 40, 8, "white");
+      for (let k = 0; k < FX.sparks; k++)
+        rect(
+          star.x * scale + elapsed * 0.06 * Math.cos(k * 7),
+          star.y * scale + elapsed * 0.06 * Math.sin(k * 7),
+          2,
+          2,
+          "#ffdb58",
+        );
+    }
     if (p.meter === FULL)
-      label("SPACE", x, HUD.promptY, HUD.promptSize, "white");
+      label("SPACE", x + 56, HUD.meterY, HUD.promptSize, "white");
     const active = s.effects.filter((e) => e.side === i);
     active.forEach((e, j) => {
       const left = x + (j - active.length / 2) * (HUD.icon + HUD.iconGap);
@@ -314,8 +356,14 @@ export function draw(s, t) {
     label(s.round.name, 240, 129, 10, "#ffdb58");
     label(s.round.description, 240, 149, 6, "white");
   }
-  if (s.phase === "count")
-    label(Math.ceil(s.ticks / HZ), 240, 110, 30, "white");
+  if (s.phase === "count") {
+    const def = registry.get(s.paddles[0].special);
+    rect(40, 79, 400, 114, "#25234b");
+    glyph(def.sprite, 230, 88, "#ffdb58", 3);
+    label("W tym meczu: " + def.name, 240, 129, 12, "#ffdb58", 390);
+    label(def.description, 240, 146, 8, "white", 384);
+    label(Math.ceil(s.ticks / HZ), 240, 182, 26, "white");
+  }
   const elapsed = t - point?.t;
   if (elapsed < FX.celebrate)
     sprite(

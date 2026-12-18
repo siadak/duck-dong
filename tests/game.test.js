@@ -108,7 +108,13 @@ test("pokój, odmowa, pauza i powrót", { timeout: 12000 }, async (t) => {
       if (condition(s)) return s;
     }
   }
-  const settings = { wall: false, bonuses: false, rounds: false, limit: 5 };
+  const settings = {
+    special: "random",
+    wall: false,
+    bonuses: false,
+    rounds: false,
+    limit: 5,
+  };
   const a = join({ settings }),
     [{ code }] = await once(a, "joined");
   const response = await fetch(

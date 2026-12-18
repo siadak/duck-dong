@@ -7,6 +7,9 @@ import {
 } from "../config.js";
 export default {
   id: "super",
+  description: "Piłka przyspiesza i mocno skręca.",
+  sprite: "....##./...##../..##.../.#####./...##../..##.../.#.....".split("/"),
+  target: "ja",
   name: "Superstrzał",
   apply(b, incoming) {
     const factor =

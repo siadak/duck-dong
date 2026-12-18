@@ -5,6 +5,8 @@ import {
   FULL,
   ARM,
   HIT_METER,
+  EDGE_METER,
+  LENGTH,
   LOSS_METER,
   WALL_EVERY,
   WALL_WARN,
@@ -45,7 +47,10 @@ export function game(options = {}) {
     vy: 0,
   }));
   return {
+    starSpawn: bonuses.starDelay(),
+    stars: [],
     settings: {
+      special: specials.has(options?.special) ? options.special : "random",
       rounds: options?.rounds !== false,
       limit: LIMITS.includes(options?.limit) ? options.limit : WIN,
       wall: options?.wall !== false,
@@ -69,6 +74,13 @@ export function playersConnected(s) {
   if (["waiting", "play", "break"].includes(s.phase)) countdown(s);
 }
 export function countdown(s) {
+  if (s.phase === "waiting") {
+    const id =
+      s.settings.special === "random"
+        ? [...specials.keys()][Math.floor(Math.random() * specials.size)]
+        : s.settings.special;
+    for (const p of s.paddles) p.special = id;
+  }
   s.phase = "count";
   s.ticks = (COUNT * HZ) / 1000;
 }
@@ -85,7 +97,13 @@ export function onHit(b, p, incoming, s) {
     p.armed = 0;
     return true;
   }
-  p.meter = Math.min(FULL, p.meter + HIT_METER);
+  p.meter = Math.min(
+    FULL,
+    p.meter +
+      HIT_METER +
+      (EDGE_METER - HIT_METER) *
+        Math.min(1, (2 * Math.abs((b.y ?? p.y) - p.y)) / (LENGTH * p.length)),
+  );
   return false;
 }
 export function tick(s, inputs, emit) {
