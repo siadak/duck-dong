@@ -252,3 +252,9 @@ function paint(t) {
   requestAnimationFrame(paint);
 }
 requestAnimationFrame(paint);
+fetch("/version")
+  .then((r) => r.json())
+  .then(
+    ({ version, commit }) =>
+      ($("#version").textContent = version + " · " + commit),
+  );

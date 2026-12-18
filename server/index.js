@@ -1,3 +1,7 @@
+import { readFileSync } from "node:fs";
+const { version } = JSON.parse(
+  readFileSync(new URL("../package.json", import.meta.url)),
+);
 import { icons } from "../public/shared/bonuses/index.js";
 import { dash } from "../public/shared/physics.js";
 import express from "express";
@@ -10,6 +14,12 @@ import { arm, game, tick, countdown, playersConnected } from "./game.js";
 
 export function createApp() {
   const app = express();
+  app.get("/version", (req, res) =>
+    res.json({
+      version,
+      commit: process.env.RENDER_GIT_COMMIT?.slice(0, 7) || "dev",
+    }),
+  );
   app.use(
     "/font",
     express.static(
