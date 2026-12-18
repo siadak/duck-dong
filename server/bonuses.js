@@ -31,6 +31,7 @@ function clear(s, condition) {
 }
 export function endFlight(s, b) {
   b.fire = false;
+  b.smash = 1;
   clear(s, (e) => e.ball === b.id && registry.get(e.id).scope === "flight");
 }
 export function endRally(s, nextBall) {

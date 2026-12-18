@@ -110,7 +110,8 @@ function icon(id, x, y) {
     }),
   );
 }
-const stars = [];
+const charged = [],
+  stars = [];
 function glyph(rows, x, y, color, size = 1) {
   rows.forEach((row, j) =>
     [...row].forEach((ch, i) => {
@@ -122,6 +123,7 @@ let trail = [],
   hit,
   point;
 export function effect(e) {
+  if (e.type === "charged") charged[e.side] = performance.now();
   if (e.type === "star") stars[e.side] = { ...e, t: performance.now() };
   if (e.type === "point") {
     point = { ...e, t: performance.now() };
@@ -259,11 +261,22 @@ export function draw(s, t) {
         len * scale + 2 * HUD.armedPadding,
         Math.floor(t / BLINK) % 2 ? "#ff52be" : "white",
       );
+    if (t - charged[i] < FX.flash)
+      rect(px - 6, top - 3, 12, len * scale + 6, "#ffffffaa");
     if (p.charge) {
       c.shadowColor = colors[i];
-      c.shadowBlur = HUD.glow;
+      c.shadowBlur = (HUD.glow * p.charge) / CHARGE;
+      c.globalAlpha = p.charge / CHARGE;
       rect(px - HUD.glow / 2, top, HUD.glow, len * scale, colors[i] + "55");
+      c.globalAlpha = 1;
       c.shadowBlur = 0;
+      rect(
+        px + (i ? -HUD.chargeOffset - HUD.barWidth : HUD.chargeOffset),
+        top,
+        2,
+        len * scale,
+        "#424567",
+      );
       rect(
         px + (i ? -HUD.chargeOffset - HUD.barWidth : HUD.chargeOffset),
         top,
@@ -293,7 +306,11 @@ export function draw(s, t) {
       (p.y - len / 2) * scale,
       THICK * scale,
       len * scale,
-      p.frozen ? "#aae5ff" : colors[i],
+      p.frozen
+        ? "#aae5ff"
+        : t - charged[i] < FX.flash || p.charge === CHARGE
+          ? "white"
+          : colors[i],
     );
   });
   if (s.phase === "play" && visible(s.balls[0], s.viewer)) {
@@ -301,7 +318,13 @@ export function draw(s, t) {
     if (trail.length > FX.trail) trail.shift();
     trail.forEach(({ x, y }, i) => {
       c.globalAlpha = (i / FX.trail) * 0.5;
-      rect(x * scale - 2, y * scale - 2, 4, 4, "#a7dafa");
+      rect(
+        x * scale - 2,
+        y * scale - 2,
+        4,
+        4,
+        s.balls[0].smash > 1 ? "#ff374f" : "#a7dafa",
+      );
     });
     c.globalAlpha = 1;
   } else trail = [];
@@ -323,7 +346,7 @@ export function draw(s, t) {
         (b.y - r) * scale,
         2 * r * scale,
         2 * r * scale,
-        s.round?.id === "gold" ? "#ffd42a" : "white",
+        b.smash > 1 ? "#ff374f" : s.round?.id === "gold" ? "#ffd42a" : "white",
       );
   }
   if (fogged(s.paddles, s.viewer)) {
@@ -339,10 +362,10 @@ export function draw(s, t) {
       8,
       "#ff8550",
     );
-  if (hit?.type === "smash" && age < SMASH_FX)
+  if (hit?.smash > 1 && age < SMASH_FX)
     label(
-      "SMASH!",
-      Math.max(32, Math.min(WIDTH - 32, hit.x * scale)),
+      "SMASH! x" + hit.smash.toFixed(1),
+      Math.max(48, Math.min(WIDTH - 48, hit.x * scale)),
       Math.max(15, hit.y * scale - 12),
       8,
       "#ffdf45",

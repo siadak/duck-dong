@@ -131,6 +131,7 @@ export function reflect(b, p) {
     p.charge + Number.EPSILON >= MIN_CHARGE
       ? 1 + ((SMASH_GAIN * p.charge) / CHARGE) * DIMINISH ** p.smashes
       : 1;
+  b.smash = smash;
   if (smash > 1) {
     p.smashes++;
     p.charge = 0;
@@ -190,7 +191,11 @@ export function simulate(s, inputs, dt, emit, onHit = () => false, hooks = {}) {
   const n = Math.ceil(((fastest + Math.hypot(MOVE, DASH_SPEED)) * dt) / STEP),
     h = dt / n;
   const starts = s.paddles.map(({ x, y }) => ({ x, y }));
-  s.paddles.forEach((p, j) => paddleStep(p, inputs[j], dt));
+  s.paddles.forEach((p, j) => {
+    const prev = p.charge;
+    paddleStep(p, inputs[j], dt);
+    if (prev < CHARGE && p.charge === CHARGE) emit("charged", { side: j });
+  });
   for (let i = 0; i < n; i++) {
     s.paddles.forEach((p, j) => {
       p.x = starts[j].x + p.vx * h * (i + 1);

@@ -98,5 +98,6 @@ test("próg smasha i dodatkowe 60 ms", () => {
     b = { y: p.y, vx: 100, vy: 0 };
   p.charge = 0.25;
   assert.ok(reflect(b, p));
+  assert.equal(b.smash, 1.3);
   assert.equal(b.stop, 90);
 });

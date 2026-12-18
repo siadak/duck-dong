@@ -115,6 +115,7 @@ export const NICK_MIN = 3,
 export const LIMITS = [5, 7, 11];
 export const MIN_CHARGE = 0.25,
   SMASH_STOP = 60,
+  CHARGED_NOTES = [880, 1175, 1568],
   SMASH_FX = 480,
   GHOSTS = 6,
   SMASH_NOTES = [110, 165, 330],
