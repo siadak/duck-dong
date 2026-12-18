@@ -12,17 +12,32 @@
     </header>
     <section>
       <canvas width="480" height="270"></canvas>
-      <form>
+      <form id="auth" hidden>
         <h1>DUCK<br /><span>DONG</span></h1>
-        <label for="nick">Twój nick</label>
         <input
           id="nick"
-          placeholder="Kaczor"
+          placeholder="Wpisz nick"
+          aria-label="Nick"
           maxlength="16"
-          required
-          pattern=".*\S.*"
-          autocomplete="nickname"
+          autocomplete="username"
         />
+        <input
+          id="pin"
+          placeholder="PIN · 4 cyfry"
+          aria-label="PIN"
+          type="password"
+          maxlength="4"
+          inputmode="numeric"
+          autocomplete="current-password"
+        />
+        <div class="row">
+          <button value="login">Zaloguj</button
+          ><button value="register">Załóż profil</button>
+        </div>
+        <button class="alt" value="guest">Graj jako gość</button
+        ><output id="problem"></output>
+      </form>
+      <form id="setup" hidden>
         <div id="options">
           <label><input type="checkbox" checked id="bonuses" /> Bonusy</label>
           <label><input type="checkbox" checked id="wall" /> Ściana</label>
@@ -36,7 +51,8 @@
       </article>
     </section>
     <footer>
-      <span id="info">PONG ONLINE · 1 NA 1</span><small id="version"></small
+      <span id="info">PONG ONLINE · 1 NA 1</span
+      ><button id="logout" hidden>Wyloguj</button><small id="version"></small
       ><span id="hint">Sterowanie myszką</span>
     </footer>
   </main>

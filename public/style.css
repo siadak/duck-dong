@@ -150,3 +150,27 @@ header {
   color: #ffdb58;
   text-align: center;
 }
+[hidden] {
+  display: none !important;
+}
+.row {
+  display: flex;
+  gap: 1cqw;
+}
+.alt,
+#logout {
+  background: #29254a;
+  color: #70edda;
+  box-shadow: 0 0.35cqw #08081d;
+}
+#logout {
+  margin: 0;
+  width: auto;
+  padding: 0.45cqw 1cqw;
+}
+#problem {
+  color: #ffb4bc;
+  font-size: 1.35cqw;
+  display: block;
+  margin-top: 1cqw;
+}

@@ -1,0 +1,85 @@
+import { randomBytes, scrypt, timingSafeEqual, createHash } from "node:crypto";
+import { promisify } from "node:util";
+import {
+  NICK_MIN,
+  NICK_MAX,
+  PIN_LIMIT,
+  PIN_WINDOW,
+} from "../public/shared/config.js";
+const derive = promisify(scrypt);
+const digest = (token) =>
+  createHash("sha256")
+    .update(typeof token === "string" ? token : "")
+    .digest("hex");
+export function profile({ id, nick, avatar, elo, wins, losses }) {
+  return { id, nick, avatar, elo, wins, losses };
+}
+export function normalize(value) {
+  const nick = typeof value === "string" ? value.trim().normalize("NFC") : "";
+  return [...nick].length >= NICK_MIN &&
+    [...nick].length <= NICK_MAX &&
+    !/[\p{C}]/u.test(nick)
+    ? nick
+    : null;
+}
+export function authRoutes(app, db) {
+  const failures = new Map();
+  const resolve = (token) => db.resolve(digest(token));
+  const bearer = (req) => req.get("authorization")?.replace(/^Bearer /, "");
+  async function authenticated(req, res, next) {
+    const p = await resolve(bearer(req));
+    if (!p) return res.status(401).json({ error: "Zaloguj się ponownie" });
+    req.player = p;
+    next();
+  }
+  app.get("/me", authenticated, (req, res) => res.json(profile(req.player)));
+  app.post("/logout", async (req, res) => {
+    await db.logout(digest(bearer(req)));
+    res.json({ ok: true });
+  });
+  for (const route of ["register", "login"])
+    app.post("/" + route, async (req, res) => {
+      const nick = normalize(req.body?.nick),
+        pin = req.body?.pin;
+      if (!nick || typeof pin !== "string" || !/^\d{4}$/.test(pin))
+        return res
+          .status(400)
+          .json({ error: "Podaj nick (3–16 znaków) i 4 cyfry PIN-u" });
+      const key = nick.toLowerCase();
+      let p;
+      if (route === "register") {
+        const salt = randomBytes(16).toString("hex");
+        const hash = await derive(pin, salt, 64);
+        p = await db.register(nick, key, salt + ":" + hash.toString("hex"));
+        if (!p) return res.status(409).json({ error: "Nick jest zajęty" });
+      } else {
+        p = await db.find(key);
+        if (!p)
+          return res.status(401).json({ error: "Niepoprawny nick lub PIN" });
+        const now = Date.now();
+        const attempts = (failures.get(key) || []).filter(
+          (t) => t > now - PIN_WINDOW,
+        );
+        if (attempts.length >= PIN_LIMIT)
+          return res
+            .status(429)
+            .json({ error: "Limit prób. Spróbuj za 10 minut." });
+        // Reserve the attempt before scrypt so simultaneous requests also count.
+        attempts.push(now);
+        failures.set(key, attempts);
+        const [salt, hash] = p.pin_hash.split(":");
+        if (
+          !timingSafeEqual(
+            await derive(pin, salt, 64),
+            Buffer.from(hash, "hex"),
+          )
+        )
+          return res.status(401).json({ error: "Niepoprawny nick lub PIN" });
+        failures.delete(key);
+      }
+      const token = randomBytes(32).toString("hex");
+      await db.session(digest(token), p);
+      res.json({ token, player: profile(p) });
+    });
+  return { resolve, authenticated };
+}

@@ -1,3 +1,4 @@
+import { account, player } from "./account.js";
 import { NOTICE } from "../shared/config.js";
 import { InputHistory } from "./input-history.js";
 import { W, H, SEND, BUFFER, HZ, RETURN, WIN } from "../shared/config.js";
@@ -11,7 +12,7 @@ import { draw, effect, setIcons } from "./render.js";
 import { unlock, toggle, play } from "./audio.js";
 const $ = (q) => document.querySelector(q);
 const canvas = $("canvas"),
-  form = $("form"),
+  form = $("#setup"),
   panel = $("article"),
   button = $("#action");
 const socket = io({ autoConnect: false });
@@ -23,7 +24,7 @@ let side,
   input,
   frames = [],
   lastCount = 0;
-$("#nick").value = localStorage.nick || "";
+
 if (code) $("#go").textContent = "Dołącz ▶";
 toggle($("#sound"));
 $("#sound").onclick = () => toggle($("#sound"), true);
@@ -38,7 +39,7 @@ function message(title, detail = "", action = "", handler = null) {
 form.onsubmit = (e) => {
   e.preventDefault();
   unlock();
-  localStorage.nick = $("#nick").value.trim();
+  $("#logout").hidden = true;
   form.hidden = true;
   message("Łączenie…");
   socket.connect();
@@ -47,7 +48,8 @@ socket.on("connect", () =>
   socket.emit("join", {
     code,
     settings: { bonuses: $("#bonuses").checked, wall: $("#wall").checked },
-    nick: $("#nick").value,
+    nick: player.nick,
+    session: player.id ? localStorage.session : null,
     token: sessionStorage["duck:" + code],
     tokens: [0, 1].map((i) => localStorage["duck:" + code + i]),
   }),
@@ -258,3 +260,8 @@ fetch("/version")
     ({ version, commit }) =>
       ($("#version").textContent = version + " · " + commit),
   );
+
+account(() => {
+  form.hidden = false;
+  if (code) form.requestSubmit();
+});

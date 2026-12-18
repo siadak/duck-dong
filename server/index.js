@@ -1,3 +1,5 @@
+import { memory } from "./memory.js";
+import { authRoutes, normalize } from "./auth.js";
 import { readFileSync } from "node:fs";
 const { version } = JSON.parse(
   readFileSync(new URL("../package.json", import.meta.url)),
@@ -12,8 +14,10 @@ import { Server } from "socket.io";
 import { HZ, SEND, RETURN, MAX_STEPS } from "../public/shared/config.js";
 import { arm, game, tick, countdown, playersConnected } from "./game.js";
 
-export function createApp() {
+export function createApp(db = memory()) {
   const app = express();
+  app.use(express.json({ limit: "4kb" }));
+  const auth = authRoutes(app, db);
   app.get("/version", (req, res) =>
     res.json({
       version,
@@ -49,12 +53,21 @@ export function createApp() {
   }
   io.on("connection", (socket) => {
     let joined = false;
-    socket.on("join", (data) => {
+    socket.on("join", async (data) => {
       if (joined) return;
-      let code = data?.code;
-      const nick =
-        typeof data?.nick === "string" && data.nick.trim().slice(0, 16);
       const reject = (msg) => socket.emit("errorRoom", msg);
+      let user;
+      if (data?.session) {
+        try {
+          user = await auth.resolve(data.session);
+        } catch {
+          return reject("Błąd bazy danych");
+        }
+        if (!user) return reject("Sesja wygasła");
+        if (joined || !socket.connected) return;
+      }
+      let code = data?.code;
+      const nick = user?.nick || normalize(data?.nick);
       if (!nick) return reject("Podaj nick");
       if (!code) {
         do {
@@ -70,11 +83,15 @@ export function createApp() {
         side = ps.findIndex(
           (p) => p && !p.online && data.tokens.includes(p.token),
         );
+      if (side >= 0 && ps[side].id !== user?.id) side = -1;
+      if (side < 0 && user && ps.some((p) => p?.id === user.id))
+        return reject("Ten profil już gra");
       if (side < 0) side = ps.indexOf(null);
       if (side < 0) return reject("Pokój jest pełny");
       joined = true;
       const player = (ps[side] ??= {
         nick,
+        id: user?.id,
         token: randomUUID(),
         input: { ...room.state.paddles[side] },
         ready: false,

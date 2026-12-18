@@ -95,3 +95,8 @@ export const HUD = {
 };
 export const SUPER_NOTES = [165, 330, 660, 1320, 880],
   BONUS_NOTES = [660, 880, 990];
+export const NICK_MIN = 3,
+  NICK_MAX = 16,
+  PIN_LIMIT = 5,
+  PIN_WINDOW = 600000,
+  INITIAL_ELO = 1000;
