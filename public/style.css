@@ -305,3 +305,17 @@ tr:first-child {
   width: 30%;
   margin: 0;
 }
+#music {
+  width: auto;
+  margin: 0;
+  padding: 0.6cqw 1cqw;
+  background: #12112b;
+  color: #50ecd7;
+  border: 2px solid #625889;
+  box-shadow: none;
+}
+#notice {
+  left: 43%;
+  max-width: 37%;
+  font-size: 1.35cqw;
+}

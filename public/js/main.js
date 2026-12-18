@@ -12,7 +12,7 @@ import {
   extrapolateBall,
 } from "../shared/physics.js";
 import { draw, effect, setIcons } from "./render.js";
-import { unlock, toggle, play } from "./audio.js";
+import { unlock, toggle, play, musicControl, soundtrack } from "./audio.js";
 const $ = (q) => document.querySelector(q);
 const canvas = $("canvas"),
   form = $("#setup"),
@@ -49,6 +49,7 @@ function rules(settings) {
   ].join(" · ");
 }
 toggle($("#sound"));
+musicControl($("#music"));
 $("#sound").onclick = () => toggle($("#sound"), true);
 function message(title, detail = "", action = "", handler = null) {
   panel.hidden = !title;
@@ -109,6 +110,7 @@ socket.on("joined", (data) => {
     " pkt";
 });
 socket.on("disconnect", () => {
+  soundtrack("menu");
   frames = [];
   inputs.positions.clear();
   inputs.lastAck = 0;
@@ -133,6 +135,7 @@ socket.on("fx", (e) => {
   play(e.type);
 });
 socket.on("state", (s) => {
+  soundtrack(["waiting", "over"].includes(s.phase) ? "menu" : "match");
   const prev = frames.at(-1)?.s;
   const own = s.paddles[side];
   updateLegend(own);
