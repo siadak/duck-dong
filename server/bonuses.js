@@ -30,6 +30,7 @@ function clear(s, condition) {
   for (const e of [...s.effects]) if (condition(e)) removeEffect(s, e);
 }
 export function endFlight(s, b) {
+  b.fire = false;
   clear(s, (e) => e.ball === b.id && registry.get(e.id).scope === "flight");
 }
 export function endRally(s, nextBall) {

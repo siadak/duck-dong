@@ -70,16 +70,16 @@ test("80 ms RTT: dash w ruchu rusza natychmiast i nie jest odtwarzany drugi raz"
     inbound = new Map();
   const server = { ...game().paddles[0], y: 50 };
   let client = { ...server },
-    peak = client.y,
-    endY;
-  // Target closer than a full dash, far from both boundaries. A replay overshoots it.
+    peak = client.x,
+    endX;
+  // Pionowy ruch trwa podczas poziomego zrywu.
   const input = { x: server.x, y: 300 };
   const click = 40,
     delay = 40,
     dt = 0.001;
   let nextSend = 0;
   for (let t = 0; t <= 600; t++) {
-    const before = client.y;
+    const before = client.x;
     if (t > 0) {
       advanceCooldown(client, dt);
       move(client, input, dt);
@@ -101,17 +101,17 @@ test("80 ms RTT: dash w ruchu rusza natychmiast i nie jest odtwarzany drugi raz"
       client = history.correct(client, p, seq, t);
     }
     if (t === click + 1) {
-      assert.ok(Math.abs(client.y - before - MOVE * DASH_SPEED * dt) < 1e-8);
+      assert.ok(Math.abs(client.x - before - DASH_SPEED * dt) < 1e-8);
       assert.equal(server.dash, 0);
     }
-    assert.ok(Math.abs(client.y - before) <= MOVE * DASH_SPEED * dt + 1e-7);
-    if (t <= click + DASH_TIME * 1000) assert.ok(client.y >= before);
-    peak = Math.max(peak, client.y);
-    if (t === click + delay + DASH_TIME * 1000) endY = server.y;
+    assert.ok(Math.abs(client.x - before) <= DASH_SPEED * dt + 1e-7);
+    if (t <= click + DASH_TIME * 1000) assert.ok(client.x >= before);
+    peak = Math.max(peak, client.x);
+    if (t === click + delay + DASH_TIME * 1000) endX = server.x;
   }
-  assert.ok(Math.abs(peak - endY) <= 10);
+  assert.ok(Math.abs(peak - endX) <= 10);
   assert.equal(client.dash, 0);
-  assert.ok(Math.abs(client.y - server.y) <= 1);
+  assert.ok(Math.abs(client.x - server.x) <= 1);
   assert.ok(client.cooldown < server.cooldown);
 });
 

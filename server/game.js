@@ -123,7 +123,7 @@ export function tick(s, inputs, emit) {
   for (const p of s.paddles) if (p.armed && !--p.armed) p.meter = FULL;
   if (winner === undefined) return;
   for (const p of s.paddles)
-    Object.assign(p, { charge: 0, smashes: 0, dash: 0 });
+    Object.assign(p, { charge: 0, smashes: 0, dashHit: 0, dash: 0 });
   const previous = s.round;
   s.score[winner] += finishRound(s);
   bonuses.endRally(s, serve(1 - winner)[0]);

@@ -127,7 +127,12 @@ export function effect(e) {
     point = { ...e, t: performance.now() };
     trail = [];
   }
-  if (e.type === "smash" || e.type === "hit" || e.type === "super")
+  if (
+    e.type === "dashHit" ||
+    e.type === "smash" ||
+    e.type === "hit" ||
+    e.type === "super"
+  )
     hit = { ...e, t: performance.now() };
 }
 export function draw(s, t) {
@@ -138,7 +143,10 @@ export function draw(s, t) {
   if (age < 150) {
     const force =
       (hit.type !== "hit" ? FX.shake * HUD.superShake : FX.shake) *
-      Math.max(0, (Math.hypot(hit.vx, hit.vy) - START) / (MAX - START)) *
+      Math.max(
+        hit.fire ? 1 : 0,
+        (Math.hypot(hit.vx, hit.vy) - START) / (MAX - START),
+      ) *
       (1 - age / 150);
     c.translate(
       Math.round(force * Math.sin(age)),
@@ -300,6 +308,7 @@ export function draw(s, t) {
   for (const b of s.balls) {
     if (!visible(b, s.viewer)) continue;
     const r = b.radius ?? R;
+    if (b.fire) rect(b.x * scale - 7, b.y * scale - 5, 14, 10, "#ff762d88");
     if (b.duck != null)
       sprite(
         c,
@@ -322,6 +331,14 @@ export function draw(s, t) {
     rect((s.viewer * WIDTH) / 2, 0, WIDTH / 2, HEIGHT, "#656286");
     c.globalAlpha = 1;
   }
+  if (hit?.fire && age < SMASH_FX)
+    label(
+      "DASH!",
+      Math.max(24, Math.min(WIDTH - 24, hit.x * scale)),
+      Math.min(HEIGHT - 5, hit.y * scale + 17),
+      8,
+      "#ff8550",
+    );
   if (hit?.type === "smash" && age < SMASH_FX)
     label(
       "SMASH!",

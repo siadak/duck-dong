@@ -52,6 +52,9 @@ export function legend(root) {
   esc.textContent = "ESC: zwolnij mysz";
   root.append(esc);
   return (p) => {
+    entries[2].lastChild.textContent = p.cooldown
+      ? "Dash " + p.cooldown.toFixed(1) + " s"
+      : "Dash";
     entries[2].classList.toggle("cooling", p.cooldown > 0);
     entries[3].classList.toggle("full", p.meter === FULL);
   };

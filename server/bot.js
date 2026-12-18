@@ -1,7 +1,7 @@
 import {
   BOT,
   BOT_RANGE,
-  BOT_DASH_MIN,
+  BOT_DASH_RANGE,
   HZ,
   W,
   H,
@@ -74,8 +74,8 @@ export function decide(s, level, random = Math.random) {
   input.charging = random() < cfg.smash && distance < MOVE * hit.time;
   input.dash =
     random() < cfg.dash &&
-    distance > BOT_DASH_MIN &&
-    distance > MOVE * hit.time;
+    hit.time <= BOT_DASH_RANGE &&
+    distance < (MOVE * hit.time) / 2;
   return input;
 }
 export function runBot(s, bot, emit) {
