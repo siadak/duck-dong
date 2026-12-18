@@ -116,6 +116,7 @@ export function createApp(db = memory()) {
       });
       clearTimeout(player.timer);
       player.online = true;
+      room.state.mousePaused = false;
       player.ack = 0;
       socket.join(code);
       socket.emit("joined", {
@@ -142,8 +143,19 @@ export function createApp(db = memory()) {
         player.lobby = false;
         start();
       });
+      socket.on("mousePause", (value) => {
+        if (
+          !ps[1]?.bot ||
+          typeof value !== "boolean" ||
+          room.state.phase === "over"
+        )
+          return;
+        room.state.mousePaused = value;
+      });
       const playing = () =>
-        room.state.phase === "play" && ps.every((p) => p?.online);
+        room.state.phase === "play" &&
+        !room.state.mousePaused &&
+        ps.every((p) => p?.online);
       let pendingDash;
       function tryDash() {
         if (pendingDash === undefined || pendingDash > player.ack) return;
@@ -214,7 +226,8 @@ export function createApp(db = memory()) {
     frame++;
     for (const [code, { players, state }] of rooms) {
       const paused =
-        state.phase !== "over" && players.some((p) => p && !p.online);
+        state.phase !== "over" &&
+        (!!state.mousePaused || players.some((p) => p && !p.online));
       if (!paused) {
         const emit = (type, b) => io.to(code).emit("fx", { type, ...b });
         if (players[1]?.bot) runBot(state, players[1], emit);

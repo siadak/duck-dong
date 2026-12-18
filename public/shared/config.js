@@ -134,3 +134,4 @@ export const ELO_K = 32,
   ELO_SCALE = 400,
   TOP = 50,
   RECENT = 30;
+export const SENSITIVITY = { min: 0.5, max: 2, step: 0.1, default: 1 };

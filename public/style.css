@@ -255,7 +255,7 @@ main {
 #legend canvas {
   width: 1.6cqw;
 }
-#legend span:last-child canvas {
+#legend span:nth-child(4) canvas {
   width: 3.75cqw;
 }
 .cooling {
@@ -317,5 +317,37 @@ tr:first-child {
 #notice {
   left: 43%;
   max-width: 37%;
+  font-size: 1.35cqw;
+}
+#capture {
+  position: absolute;
+  top: 3%;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  pointer-events: none;
+  background: #080922ec;
+  padding: 0.8cqw;
+  color: #fff4af;
+  border: 1px solid #625889;
+  font-size: 1.35cqw;
+}
+canvas.absolute {
+  cursor: none;
+}
+.speed {
+  display: flex;
+  align-items: center;
+  gap: 1cqw;
+  margin: 1cqw 0;
+  white-space: nowrap;
+}
+.speed input {
+  width: 45%;
+  padding: 0;
+  margin: 0;
+  accent-color: #50ecd7;
+}
+#legend {
   font-size: 1.35cqw;
 }

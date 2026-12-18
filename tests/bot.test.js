@@ -40,3 +40,32 @@ test("trudny bot celuje w bonus i używa pełnego paska", () => {
   const input = decide(s, "hard", () => 0.5);
   assert.ok(input.special && input.charging && input.y > 225);
 });
+import { createApp } from "../server/index.js";
+import { once } from "node:events";
+import { io } from "socket.io-client";
+test(
+  "bot czeka po utracie myszy i wznawia odliczanie",
+  { timeout: 4000 },
+  async (t) => {
+    const app = createApp();
+    app.http.listen(0, "127.0.0.1");
+    await once(app.http, "listening");
+    const c = io("http://127.0.0.1:" + app.http.address().port);
+    t.after(async () => {
+      c.disconnect();
+      await app.io.close();
+    });
+    c.emit("join", { nick: "Duck", botLevel: "hard" });
+    await once(c, "joined");
+    c.emit("mousePause", true);
+    const next = async () => (await once(c, "state"))[0];
+    let s = await next();
+    while (!s.mousePaused) s = await next();
+    assert.ok(s.paused);
+    assert.equal((await next()).ticks, s.ticks);
+    c.emit("mousePause", false);
+    let after = await next();
+    while (after.paused) after = await next();
+    assert.ok(after.ticks < s.ticks);
+  },
+);

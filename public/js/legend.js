@@ -48,6 +48,9 @@ export function legend(root) {
     root.append(el);
     return el;
   });
+  const esc = document.createElement("span");
+  esc.textContent = "ESC: zwolnij mysz";
+  root.append(esc);
   return (p) => {
     entries[2].classList.toggle("cooling", p.cooldown > 0);
     entries[3].classList.toggle("full", p.meter === FULL);

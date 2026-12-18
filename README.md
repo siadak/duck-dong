@@ -1,37 +1,42 @@
 # Duck Dong
-Pong dla dwóch osób przy komputerach z myszką. [Projekt gry](docs/GAME_DESIGN.md) opisuje wszystkie etapy. Obecna wersja obejmuje etapy 1–4.
-
-## Sterowanie i ustawienia
-
-| Sterowanie | Działanie |
-| --- | --- |
-| Mysz | Przesuwaj paletkę w swojej strefie. Ruch pionowy podkręca piłkę, ruch do przodu wzmacnia odbicie. |
-| Przytrzymany lewy przycisk | Ładuj smash do 1 s i trzymaj do odbicia. Paletka porusza się o 40% wolniej. Przy kleju puść przycisk, żeby wystrzelić piłkę. |
-| Prawy przycisk | Dash w stronę kursora. Wskaźnik przy paletce pokazuje odnowienie przez 2 s. |
-| Spacja | Przy pełnym pasku pod wynikiem uzbrój Superstrzał. Traf w ciągu 3 s albo odzyskaj pasek. |
-
-Tworząc pokój, możesz wyłączyć **Bonusy** lub **Ścianę**. Obie opcje są domyślnie włączone. Zaproszona osoba widzi wybór przed dołączeniem. Rewanż zachowuje te ustawienia.
-
-Trafiaj piłką w ikony na środku planszy. Bonus przypada ostatniemu odbijającemu, a przy wyniku gracza widać aktywne efekty. Przy kilku piłkach pierwsza za krawędzią rozstrzyga punkt. Po każdych trzech punktach ściana miga przez sekundę. Potem celuj w szczelinę.
+Przeglądarkowy Pong 1 na 1 ze znajomym lub botem. Gra wymaga myszy i klawiatury. [Projekt gry](docs/GAME_DESIGN.md) opisuje mechaniki i synchronizację.
 
 ## Lokalnie
-Zainstaluj Node.js 20 lub nowszy i wykonaj w katalogu projektu
+Zainstaluj Node.js 20 lub nowszy. W katalogu projektu wykonaj
 
 ```sh
 npm install
 npm start
 ```
 
-Otwórz http://localhost:3000 (lub port ustawiony w zmiennej PORT). Wpisz nick, utwórz pokój i skopiuj link. Otwórz go w drugiej karcie, podaj drugi nick i kliknij „Dołącz”. Do równoczesnej gry wygodniejsze są dwa okna obok siebie. Adres localhost działa tylko na tym samym komputerze.
+Otwórz http://localhost:3000 (lub port wskazany w `PORT`). Stopka i `GET /version` pokazują wersję pakietu oraz pierwsze siedem znaków `RENDER_GIT_COMMIT` albo `dev`.
 
-Poruszaj myszką po planszy. Lewy gracz jest żółty, prawy turkusowy. Wygrywa pierwszy gracz z 7 punktami. Obaj wybierają „Rewanż”, aby zagrać ponownie. Po rozłączeniu otwórz ten sam link w tym samym profilu przeglądarki i dołącz w ciągu 30 sekund. Jeśli obie osoby grają w jednym profilu, najlepiej wrócić w oryginalnej karcie.
+Bez `DATABASE_URL` serwer ostrzega o użyciu pamięci. Restart usuwa wtedy także profile, sesje, historię i ranking. Uruchom `npm test`, żeby sprawdzić grę lokalnie. Podanie `TEST_DATABASE_URL` włącza dodatkowe testy integracyjne na osobnej, pustej bazie testowej. Testy tworzą tabele i wpisy. Nie wskazuj bazy produkcyjnej.
 
-Uruchom `npm test` w katalogu projektu. Test sieciowy sam uruchamia serwer na wolnym porcie.
+## Profil i mecz
+- Załóż profil z nickiem długości 3–16 znaków i czterocyfrowym PIN-em albo wybierz **Graj jako gość**. Nie używaj PIN-u do banku. Nie ma odzyskiwania PIN-u przez e-mail. Pięć nieudanych prób logowania blokuje następne na dany nick w oknie 10 minut.
+- Na innym urządzeniu użyj tego samego nicku i PIN-u. Na współdzielonym komputerze wyloguj się z menu po grze. W profilu możesz zmienić kaczkę, dodatek i emblemat.
+- **Graj ze znajomym** otwiera ustawienia. Wybierz limit 5, 7 lub 11 punktów, bonusy, ścianę, rundy specjalne i specjal. Utwórz pokój i skopiuj link lub podaj sześcioznakowy kod. Rywal dołącza przez link albo **Dołącz kodem**, wybiera swój specjal i klika **Graj**.
+- Do testu lokalnego użyj dwóch kart jako goście lub dwóch oddzielnych profili przeglądarki, np. okna zwykłego i prywatnego. Adres localhost działa na jednym komputerze. Do gry na odległość użyj adresu HTTPS usługi.
+- **Graj z botem** pozwala wybrać łatwy, średni lub trudny poziom i te same reguły. Rewanż zachowuje ustawienia.
+- Po rozłączeniu wróć przez ten sam link w tym samym profilu przeglądarki przed upływem 30 s. Później tracisz mecz walkowerem. Mecze dwóch zalogowanych graczy zmieniają Elo. Bot trafia tylko do historii. Mecze z gościem są poza statystykami.
 
-## Render.com
-1. W panelu Render wybierz **New → Web Service** i połącz repozytorium GitHub.
-2. Wybierz gałąź z grą, środowisko **Node** i darmowy plan **Free**. Pozostaw katalog główny repozytorium.
-3. Ustaw **Build Command** na `npm install` i **Start Command** na `npm start`. Render ustawia PORT automatycznie.
-4. Kliknij **Create Web Service**. Po wdrożeniu otwórz adres HTTPS usługi i wyślij znajomemu link z pokoju.
+## Sterowanie
+Kliknij planszę, aby przejąć mysz. Pierwsze kliknięcie nie wywołuje ataku. Czułość 0,5–2,0 ustawisz w profilu albo przed utworzeniem pokoju. Przeglądarka zapamiętuje czułość i niezależne przełączniki muzyki oraz dźwięków. Muzyka rusza po interakcji ze stroną.
 
-Darmowy serwer zasypia po 15 minutach bez ruchu i budzi się około minuty. Pokoje istnieją w pamięci jednego procesu. Restart lub ponowne wdrożenie kończy mecze.
+| Sterowanie | Działanie |
+| --- | --- |
+| Mysz | Steruj paletką we własnej strefie. Ruch pionowy podkręca piłkę, ruch do przodu wzmacnia odbicie. |
+| Lewy przycisk | Przytrzymaj przez 0,25–1 s do odbicia, by wykonać smash do 2,2×. Przy kleju puść przycisk, żeby wystrzelić piłkę. |
+| Prawy przycisk | Dash przez 150 ms, odnowienie 1,5 s. |
+| Spacja | Przy pełnym pasku uzbrój Superstrzał, Potrójny strzał lub Mur obronny. Traf w ciągu 3 s albo odzyskaj pasek. |
+| Esc | Zwolnij mysz. Bot zaczeka, mecz PvP trwa dalej. Kliknij ponownie, żeby wrócić. |
+
+Bez Pointer Lock gra korzysta z pozycji kursora nad planszą. Jeśli po Esc przeglądarka odrzuci natychmiastową próbę przejęcia myszy, odczekaj chwilę i kliknij ponownie.
+
+## Render i Neon
+1. W [Neon](https://console.neon.tech/) załóż konto i utwórz projekt na planie Free. Wybierz region blisko serwera Render. W **Connect** wybierz bazę i rolę z prawami do tworzenia tabel. Skopiuj pełny **Connection string** z hasłem, najlepiej z poolingiem, w formacie `postgresql://…`.
+2. W [Render](https://dashboard.render.com/) wybierz **New → Web Service** i połącz repozytorium GitHub. Wybierz gałąź z grą, środowisko Node, plan Free i katalog główny. Ustaw **Build Command** na `npm install` oraz **Start Command** na `npm start`. Render ustawia PORT.
+3. W **Environment** dodaj zmienną `DATABASE_URL` i wklej skopiowany adres bez cudzysłowów. Zachowaj go w tajemnicy. Nie dodawaj go do Git ani kodu klienta. Zapisz zmiany i uruchom wdrożenie.
+4. Przy starcie serwer łączy się przez TLS z weryfikacją certyfikatu i tworzy brakujące tabele. Sprawdź log, adres `/version` i logowanie po restarcie. Błąd skonfigurowanej bazy zatrzymuje start. Wpisy utworzone wcześniej w pamięci nie przenoszą się automatycznie.
+5. Udostępniaj adres HTTPS. Darmowy serwer Render zasypia po 15 minutach bez ruchu i budzi się około minuty. Pokoje i liczniki prób PIN pozostają w jednym procesie. Restart kończy aktywne mecze.

@@ -132,6 +132,8 @@ test("pokój, odmowa, pauza i powrót", { timeout: 12000 }, async (t) => {
     "Pokój jest pełny",
   ]);
   await state(a, (s) => s.phase === "play" && s.balls[0].x !== W / 2);
+  a.emit("mousePause", true);
+  assert.equal((await once(a, "state"))[0].paused, false);
   a.emit("dash", { seq: 2 });
   a.emit("input", { x: 40, y: 400, seq: 1 });
   const waiting = await state(a, (s) => s.acks[0] === 1);

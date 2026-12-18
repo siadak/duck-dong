@@ -14,6 +14,7 @@
     </header>
     <section>
       <canvas width="480" height="270"></canvas>
+      <div id="capture" hidden></div>
       <form id="auth" hidden>
         <h1>DUCK<br /><span>DONG</span></h1>
         <input
@@ -45,7 +46,10 @@
         <label>Kaczka<select name="duck"></select></label>
         <label>Dodatek<select name="hat"></select></label>
         <label>Emblemat<select name="badge"></select></label>
-        <small></small><button>Zapisz</button
+        <label class="speed"
+          >Czułość myszy
+          <input type="range" class="sensitivity" /><output></output></label
+        ><small></small><button>Zapisz</button
         ><button type="button" class="back alt">Wróć</button>
       </form>
       <div class="screen" id="menu" hidden>
@@ -98,7 +102,10 @@
             <option value="defense">Mur obronny</option>
           </select></label
         >
-        <button id="go">Utwórz pokój</button
+        <label class="speed"
+          >Czułość myszy
+          <input type="range" class="sensitivity" /><output></output></label
+        ><button id="go">Utwórz pokój</button
         ><button class="back alt" type="button">Wróć</button>
       </form>
       <div id="records" hidden>

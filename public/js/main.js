@@ -1,3 +1,4 @@
+import { pointer } from "./pointer.js";
 import { records, delta } from "./records.js";
 import { legend } from "./legend.js";
 import { editAvatar, portrait } from "./avatar.js";
@@ -110,6 +111,7 @@ socket.on("joined", (data) => {
     " pkt";
 });
 socket.on("disconnect", () => {
+  mouse.update(null);
   soundtrack("menu");
   frames = [];
   inputs.positions.clear();
@@ -139,10 +141,15 @@ socket.on("state", (s) => {
   const prev = frames.at(-1)?.s;
   const own = s.paddles[side];
   updateLegend(own);
+  mouse.update(s.paused && !s.mousePaused ? "paused" : s.phase);
   predicted =
     !prev || s.paused || s.phase === "over" || prev.phase === "over"
       ? { ...own }
       : inputs.correct(predicted, own, s.acks[side], performance.now());
+  if (s.phase === "over" || (s.paused && !s.mousePaused)) {
+    charging = false;
+    input = null;
+  }
   if (s.phase === "break") predicted.dash = 0;
   if (
     prev?.phase !== s.phase ||
@@ -152,7 +159,8 @@ socket.on("state", (s) => {
   ) {
     frames = [];
     if (s.phase === "play" && prev?.phase !== "play") notice("");
-    if (s.paused)
+    if (s.mousePaused) message("");
+    else if (s.paused)
       message(
         "Gracz rozłączony",
         "Czekamy na powrót do " + RETURN / 1000 + " s",
@@ -203,9 +211,28 @@ document.addEventListener("keydown", (e) => {
   }
 });
 let charging = false;
+const mouse = pointer(
+  canvas,
+  socket,
+  () => predicted,
+  (value) => {
+    if (!value) {
+      charging = false;
+      if (predicted) {
+        input = {
+          x: predicted.x,
+          y: predicted.reverse ? H - predicted.y : predicted.y,
+        };
+        sendInput(true);
+      }
+    }
+    input = value;
+  },
+);
 canvas.onmousedown = (e) => {
   e.preventDefault();
-  trackMouse(e);
+  if (mouse.capture()) return;
+  if (mouse.absolute()) trackMouse(e);
   if (e.button === 0) charging = true;
   const seq = sendInput(true);
   if (e.button === 2 && seq && frames.at(-1).s.phase === "play") {
@@ -214,7 +241,7 @@ canvas.onmousedown = (e) => {
   }
 };
 document.onmouseup = (e) => {
-  if (e.button === 0) {
+  if (e.button === 0 && charging) {
     charging = false;
     sendInput(true);
   }
@@ -231,7 +258,8 @@ function trackMouse(e) {
     y: ((e.clientY - r.top) * H) / r.height,
   };
 }
-document.onmousemove = trackMouse;
+document.onmousemove = (e) =>
+  mouse.absolute() ? trackMouse(e) : mouse.move(e);
 function sendInput(reliable = false) {
   const state = frames.at(-1)?.s;
   if (
