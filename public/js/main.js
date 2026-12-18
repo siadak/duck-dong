@@ -1,5 +1,6 @@
+import { InputHistory } from "./input-history.js";
 import { W, H, SEND, BUFFER, HZ, RETURN, WIN } from "../shared/config.js";
-import { move, reconcile, extrapolateBall } from "../shared/physics.js";
+import { move, extrapolateBall } from "../shared/physics.js";
 import { draw, effect } from "./render.js";
 import { unlock, toggle, play } from "./audio.js";
 const $ = (q) => document.querySelector(q);
@@ -11,6 +12,7 @@ const socket = io({ autoConnect: false });
 let code =
   new URLSearchParams(location.search).get("room")?.toUpperCase() || "";
 let predicted, lastPaint;
+const inputs = new InputHistory();
 let side,
   input,
   frames = [],
@@ -55,6 +57,8 @@ socket.on("joined", (data) => {
 });
 socket.on("disconnect", () => {
   frames = [];
+  inputs.positions.clear();
+  inputs.lastAck = 0;
   message("Utracono połączenie", "Próba powrotu…");
 });
 socket.on("connect_error", () => message("Brak połączenia", "Ponawiam próbę…"));
@@ -80,7 +84,7 @@ socket.on("state", (s) => {
   predicted =
     !prev || s.paused || s.phase === "over" || prev.phase === "over"
       ? { ...own }
-      : reconcile(predicted, own);
+      : inputs.correct(predicted, own, s.acks[side], performance.now());
   if (
     prev?.phase !== s.phase ||
     prev?.paused !== s.paused ||
@@ -123,7 +127,17 @@ document.onmousemove = (e) => {
   };
 };
 setInterval(() => {
-  if (input && socket.connected) socket.volatile.emit("input", input);
+  const state = frames.at(-1)?.s;
+  if (
+    !input ||
+    !socket.connected ||
+    !state ||
+    state.paused ||
+    state.phase === "over"
+  )
+    return;
+  const seq = inputs.record(predicted, performance.now());
+  socket.volatile.emit("input", { ...input, seq });
 }, 1000 / SEND);
 function paint(t) {
   const dt = Math.max(0, t - (lastPaint ?? t)) / 1000;

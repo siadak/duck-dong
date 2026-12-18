@@ -64,12 +64,20 @@ export function createApp() {
       });
       clearTimeout(player.timer);
       player.online = true;
+      player.ack = 0;
       socket.join(code);
       socket.emit("joined", { side, code, token: player.token });
       if (ps.every((p) => p?.online)) playersConnected(room.state);
       socket.on("input", (v) => {
-        if (Number.isFinite(v?.x) && Number.isFinite(v.y))
-          player.input = { x: v.x, y: v.y };
+        if (
+          !Number.isFinite(v?.x) ||
+          !Number.isFinite(v.y) ||
+          !Number.isSafeInteger(v.seq) ||
+          v.seq <= player.ack
+        )
+          return;
+        player.input = { x: v.x, y: v.y };
+        player.ack = v.seq;
       });
       socket.on("again", () => {
         if (room.state.phase !== "over") return;
@@ -105,6 +113,7 @@ export function createApp() {
           ...state,
           paused,
           names: players.map((p) => p?.nick),
+          acks: players.map((p) => p?.ack ?? 0),
           ready: players.map((p) => p?.ready),
         });
     }

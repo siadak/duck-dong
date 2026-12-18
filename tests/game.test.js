@@ -121,11 +121,16 @@ test("pokój, odmowa, pauza i powrót", { timeout: 12000 }, async (t) => {
     "Pokój jest pełny",
   ]);
   await state(a, (s) => s.phase === "play" && s.balls[0].x !== W / 2);
+  b.emit("input", { x: 700, y: 200, seq: 4 });
+  b.emit("input", { x: 650, y: 100, seq: 3 });
+  const confirmed = await state(a, (s) => s.acks[1] === 4);
+  assert.deepEqual(confirmed.acks, [0, 4]);
   b.disconnect();
   const frozen = await state(a, (s) => s.paused);
   const back = join({ code, token });
   assert.equal((await once(back, "joined"))[0].side, 1);
   const resumed = await state(a, (s) => !s.paused);
+  assert.equal(resumed.acks[1], 0);
   assert.equal(resumed.phase, "count");
   assert.equal(Math.ceil(resumed.ticks / HZ), 3);
   assert.deepEqual(resumed.balls, frozen.balls);
@@ -150,12 +155,12 @@ test("ekstrapolacja odbija piłkę od obu ścian i uwzględnia hitstop oraz limi
   assert.equal(extrapolateBall(ball, 150).x, 122);
   assert.deepEqual(extrapolateBall(ball, 500), extrapolateBall(ball, 150));
 });
-test("predykcja koryguje 20% błędu i resetuje po przekroczeniu 40 jednostek", () => {
+test("predykcja koryguje 20% błędu i resetuje po przekroczeniu 100 jednostek", () => {
   const p = game().paddles[0];
-  const actual = { ...p, x: p.x + 40 };
-  assert.equal(reconcile(p, actual).x, p.x + 8);
+  const actual = { ...p, x: p.x + 100 };
+  assert.equal(reconcile(p, actual, p).x, p.x + 20);
   actual.y++;
-  assert.deepEqual(reconcile(p, actual), actual);
+  assert.deepEqual(reconcile(p, actual, p), actual);
 });
 test("powrót w przerwie zachowuje wynik i serwis przez trzy sekundy", () => {
   const s = game();

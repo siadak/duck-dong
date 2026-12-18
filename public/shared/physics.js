@@ -77,15 +77,17 @@ export function simulate(s, inputs, dt, emit) {
   }
 }
 
-export function reconcile(predicted, actual) {
-  if (!predicted) return { ...actual };
-  const dx = actual.x - predicted.x,
-    dy = actual.y - predicted.y;
+export function reconcile(predicted, actual, atSend) {
+  if (!atSend) return { ...actual };
+  const dx = actual.x - atSend.x,
+    dy = actual.y - atSend.y;
   if (Math.hypot(dx, dy) > SNAP_DISTANCE) return { ...actual };
   return {
     ...actual,
-    x: predicted.x + dx * CORRECTION,
-    y: predicted.y + dy * CORRECTION,
+    ...target(actual, {
+      x: predicted.x + dx * CORRECTION,
+      y: predicted.y + dy * CORRECTION,
+    }),
   };
 }
 

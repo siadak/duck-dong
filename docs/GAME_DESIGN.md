@@ -89,7 +89,7 @@ Duck Dong to Pong 1 na 1 online w przeglądarce, nastawiony na umiejętności. G
 - Node.js 20+, Express, Socket.IO. Jeden serwer serwuje też frontend.
 - Frontend: czysty HTML, CSS, JavaScript (moduły ES), canvas, bez frameworków i bundlera.
 - Serwer jest jedynym źródłem prawdy: symulacja 60 razy na sekundę, wysyłka stanu 30 razy na sekundę.
-- Klient wysyła docelową pozycję paletki (ok. 30 razy na sekundę) i akcje (przyciski). Co klatkę przewiduje ruch własnej paletki z takim samym limitem prędkości jak serwer. Po odebraniu stanu koryguje 20% różnicy, a powyżej 40 jednostek od razu przyjmuje pozycję serwera.
+- Klient wysyła docelową pozycję paletki (ok. 30 razy na sekundę) i akcje (przyciski). Co klatkę przewiduje ruch własnej paletki z takim samym limitem prędkości jak serwer. Każdej wysłanej pozycji docelowej nadaje rosnący numer `seq` i przez maksymalnie 2 s pamięta przewidzianą pozycję z chwili wysłania. Serwer odsyła ostatni przyjęty numer dla każdego gracza w `acks`. Przy nowym potwierdzeniu klient dodaje do bieżącej pozycji 20% różnicy między pozycją serwera a zapamiętaną i usuwa starsze wpisy. Przy błędzie powyżej 100 jednostek lub braku wpisu przyjmuje pozycję serwera.
 - Tylko paletka rywala korzysta z bufora interpolacji 100 ms. Klient ekstrapoluje piłki z najnowszego stanu przez maksymalnie 150 ms od odbioru, uwzględniając hitstop i odbicia od górnej i dolnej ściany. Potem zatrzymuje je do kolejnej aktualizacji.
 - Kolizje piłki z paletką liczone tak, żeby szybka piłka ani szybka paletka nie przelatywały przez siebie (podkroki symulacji albo test odcinka ruchu).
 - Stałe gry (prędkości, rozmiary, czasy) w jednym pliku konfiguracyjnym.
