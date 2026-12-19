@@ -37,7 +37,7 @@ Czat przechowuje 50 ostatnich wpisów wraz z komunikatami systemowymi. Możesz w
 
 ### Przywracanie ustawień
 
-W dwukolumnowym panelu wybierz **Przywróć domyślne (CLASSIC)**. Włącza to znajdźki i ścianę, ustawia wszystkie rundy z częstotliwością CLASSIC (25%), limit 7 punktów i bany ulti. Czułość myszy i poziom bota pozostają bez zmian. Przy tworzeniu gry zatwierdź ustawienia dolnym przyciskiem. W lobby reset działa natychmiast dla Właściciela, Admina i Moderatora. Faktyczna zmiana usuwa gotowość i trafia do czatu.
+W dwukolumnowym panelu wybierz **Przywróć domyślne (CLASSIC)**. Włącza to znajdźki i ścianę, ustawia wszystkie rundy z częstotliwością CLASSIC (25%), limit 7 punktów bez wymogu przewagi i bany ulti. Czułość myszy i poziom bota pozostają bez zmian. Przy tworzeniu gry zatwierdź ustawienia dolnym przyciskiem. W lobby reset działa natychmiast dla Właściciela, Admina i Moderatora. Faktyczna zmiana usuwa gotowość i trafia do czatu.
 
 ### Pula rund
 
@@ -102,3 +102,12 @@ Bez Pointer Lock gra korzysta z pozycji kursora nad planszą. Jeśli po Esc prze
 3. W **Environment** dodaj zmienną `DATABASE_URL` i wklej skopiowany adres bez cudzysłowów. Zachowaj go w tajemnicy. Nie dodawaj go do Git ani kodu klienta. Zapisz zmiany i uruchom wdrożenie.
 4. Przy starcie serwer łączy się przez TLS z weryfikacją certyfikatu i tworzy brakujące tabele. Sprawdź log, adres `/version` i logowanie po restarcie. Błąd skonfigurowanej bazy zatrzymuje start. Wpisy utworzone wcześniej w pamięci nie przenoszą się automatycznie.
 5. Udostępniaj adres HTTPS. Darmowy serwer Render zasypia po 15 minutach bez ruchu i budzi się około minuty. Pokoje i liczniki prób PIN pozostają w jednym procesie. Restart kończy aktywne mecze.
+
+## Końcówka meczu i oglądanie w wersji 0.9.0
+
+- **Przewaga 2 punktów** jest domyślnie wyłączona. Po jej włączeniu trzeba osiągnąć limit i prowadzić co najmniej dwoma punktami. Przy grze do 7 wynik 7–6 nie kończy meczu, 8–6 kończy. Nie ma górnej granicy. Złota piłka daje 2 punkty.
+- Przy serwisie napis **PIŁKA MECZOWA** trwa 1,5 s. Ramka pulsuje do końca wymiany w kolorze gracza, który może wygrać, lub na biało przy szansie obu. Muzyka wyrównanej końcówki korzysta z tej samej reguły. Wysokość dźwięku odbicia rośnie o oktawę od serwisu do 220 km/h. Ściany i cegły brzmią ciszej.
+- Po rozłączeniu widać nick i licznik do walkowera po 30 s. Po powrocie do wymiany obowiązuje odliczanie 3 s. **F** przełącza pełny ekran. Urządzenia bez precyzyjnego wskaźnika pozwalają oglądać z linku, korzystać z konta i pisać na czacie.
+- **1–4** wysyła emotkę nad paletką lub na ławce na 1,5 s, najwyżej raz na 3 s. W menu można ukryć emotki innych osób.
+- **Niewidzialność** pokazuje rywalowi dym, kolor całej strefy i upływ czasu zamiast pozycji paletki. **Znikająca piłka** po 1,5 s znika na 2 s. Widać dym, winietę, przekreślone oko z licznikiem i błysk powrotu. Właściciel widzi półprzezroczysty obiekt, widz pełny.
+- Po golu z ulti lub zwycięskim punkcie serwer wstrzymuje grę. Klient odtwarza ostatnie 1,5 s akcji w tempie 0,5× i zatrzymuje kadr na 0,3 s. **Spacja** lub **Pomiń** oddaje głos za zakończeniem powtórki. Potrzebne są oba głosy, bot głosuje automatycznie. Widzowie nie głosują.

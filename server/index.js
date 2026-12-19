@@ -418,15 +418,13 @@ export function createApp(db = memory()) {
         (!!state.mousePaused || players.some((p) => p && !p.online));
       if (!paused) {
         const emit = (type, b) =>
-          io
-            .to(code)
-            .emit("fx", {
-              ...safeEffect(type, b, state),
-              at: Date.now(),
-              reveals: b.replay
-                ? Object.fromEntries(room.samples ?? [])
-                : undefined,
-            });
+          io.to(code).emit("fx", {
+            ...safeEffect(type, b, state),
+            at: Date.now(),
+            reveals: b.replay
+              ? Object.fromEntries(room.samples ?? [])
+              : undefined,
+          });
         if (!state.replay && players[1]?.bot) runBot(state, players[1], emit);
         tick(
           state,
