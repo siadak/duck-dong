@@ -20,7 +20,8 @@ import { selectField } from "./fields.js";
 import helmet from "helmet";
 import express from "express";
 import { createServer } from "node:http";
-import { randomBytes, randomUUID } from "node:crypto";
+import { roomCode } from "./room-code.js";
+import { randomUUID } from "node:crypto";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { Server } from "socket.io";
 import { HZ, SEND, RETURN, MAX_STEPS } from "../public/shared/config.js";
@@ -94,7 +95,7 @@ export function createApp(db = memory()) {
     ),
   );
   app.get("/rooms/:code/settings", (req, res) => {
-    const room = rooms.get(req.params.code);
+    const room = rooms.get(req.params.code.toUpperCase());
     if (!room) return res.sendStatus(404);
     res.json(room.state.settings);
   });
@@ -121,7 +122,8 @@ export function createApp(db = memory()) {
         if (!user) return reject("Sesja wygasła");
         if (joined || !socket.connected) return;
       }
-      let code = data?.code;
+      let code =
+        typeof data?.code === "string" ? data.code.toUpperCase() : data?.code;
       if (typeof code === "string" && code.length === 10) {
         try {
           await cups.ensure();
@@ -137,9 +139,8 @@ export function createApp(db = memory()) {
         return reject("Na tym urządzeniu możesz oglądać mecze");
       const creator = !code;
       if (!code) {
-        do {
-          code = randomBytes(3).toString("hex").toUpperCase();
-        } while (rooms.has(code));
+        code = roomCode(rooms);
+        if (!code) return reject("Brak wolnych kodów pokoi");
         rooms.set(code, {
           chat: [],
           order: 0,
