@@ -164,3 +164,4 @@ export const CHAT_LIMIT = 200,
   CHAT_SIZE = 50,
   CHAT_DELAY = 1000,
   BUBBLE = 3000;
+export const CLICK_WAIT = 10 * HZ;

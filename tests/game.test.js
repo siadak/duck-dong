@@ -133,6 +133,9 @@ test("pokój, odmowa, pauza i powrót", { timeout: 18000 }, async (t) => {
   a.emit("ready");
   assert.deepEqual(guest, settings);
   assert.equal(icons.length, 5);
+  await state(a, (s) => s.phase === "start");
+  a.emit("start");
+  b.emit("start");
   await Promise.all(
     [a, b].map((c) =>
       state(c, (s) => s.phase === "count" && s.balls.length === 1),

@@ -2,6 +2,7 @@ import { chooseRound, finishRound } from "./rounds/index.js";
 import * as bonuses from "./bonuses.js";
 import { specials } from "../public/shared/specials/index.js";
 import {
+  CLICK_WAIT,
   INTRO,
   FULL,
   ARM,
@@ -101,6 +102,7 @@ export function onHit(b, p, incoming, s) {
     return true;
   }
   p.meter = Math.min(
+    CLICK_WAIT,
     INTRO,
     FULL,
     p.meter +
@@ -120,7 +122,15 @@ export function tick(s, inputs, emit, bot) {
     return;
   }
   if (s.phase === "intro") {
-    if (!--s.ticks) countdown(s);
+    if (!--s.ticks) {
+      s.phase = "start";
+      s.clicked = [false, !!bot];
+      s.ticks = CLICK_WAIT;
+    }
+    return;
+  }
+  if (s.phase === "start") {
+    if (s.clicked.every(Boolean) || (!bot && !--s.ticks)) countdown(s);
     return;
   }
   if (s.phase === "over") return;

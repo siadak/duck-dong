@@ -91,3 +91,20 @@ test("czat, limity, wpisy systemowe i historia", () => {
   assert.equal(r.chat[0].text, "1");
   assert.ok(!r.chat[0].uid);
 });
+test("start po dwóch kliknięciach, 10 s lub kliknięciu przeciw botowi", () => {
+  for (const bot of [false, true]) {
+    const s = game();
+    s.phase = "intro";
+    s.ticks = 1;
+    tick(s, null, null, bot);
+    for (let i = 0; i < 599; i++) tick(s, null, null, bot);
+    assert.equal(s.phase, "start");
+    tick(s, null, null, bot);
+    if (bot) {
+      assert.equal(s.phase, "start");
+      s.clicked[0] = true;
+      tick(s, null, null, bot);
+    }
+    assert.equal(s.phase, "count");
+  }
+});

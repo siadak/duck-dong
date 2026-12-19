@@ -236,6 +236,14 @@ export function createApp(db = memory()) {
             (player.ready ? " · gotowość" : " · cofnięcie gotowości"),
         );
       });
+      socket.on("start", () => {
+        if (
+          side >= 0 &&
+          room.state.phase === "start" &&
+          ps.every((p) => p?.online)
+        )
+          room.state.clicked[side] = true;
+      });
       socket.on("draftPick", (data) => {
         if (side >= 0 && ps.every((p) => p?.online) && !room.state.mousePaused)
           if (

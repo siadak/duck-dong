@@ -29,15 +29,17 @@ export function pointer(canvas, socket, getPaddle, setTarget) {
     requesting = false;
   let fallback = typeof canvas.requestPointerLock !== "function";
   const locked = () => document.pointerLockElement === canvas;
-  const active = () => ["count", "play", "break"].includes(phase);
+  const active = () => ["start", "count", "play", "break"].includes(phase);
   function refresh() {
     canvas.classList.toggle("absolute", fallback && active());
-    banner.hidden = !active() || locked() || fallback;
+    banner.hidden = !active() || locked() || (fallback && phase !== "start");
     banner.textContent = failed
       ? "Nie udało się przejąć myszy. Kliknij ponownie"
-      : returning
-        ? "Kliknij, aby wrócić do gry"
-        : "Kliknij, aby przejąć mysz";
+      : phase === "start"
+        ? "Kliknij, aby zacząć"
+        : returning
+          ? "Kliknij, aby wrócić do gry"
+          : "Kliknij, aby przejąć mysz";
   }
   function pause(value) {
     if (socket.connected) socket.emit("mousePause", value);
@@ -106,6 +108,7 @@ export function pointer(canvas, socket, getPaddle, setTarget) {
     },
     capture() {
       if (!active()) return true;
+      if (phase === "start") socket.emit("start");
       if (fallback || locked()) return false;
       request();
       return true;

@@ -609,6 +609,17 @@ export function draw(s, t) {
     label(s.round.name, 240, 129, 10, "#ffdb58");
     label(s.round.description, 240, 149, 6, "white", 350);
   }
+  if (s.phase === "start") {
+    for (const i of [0, 1])
+      label(
+        s.clicked[i] ? "✓ Gotowy" : "Czeka",
+        120 + i * 240,
+        101,
+        10,
+        colors[i],
+      );
+    if (!s.bot) label(Math.ceil(s.ticks / HZ) + " s", 240, 190, 12, "white");
+  }
   if (s.phase === "count") {
     const def = registry.get(s.paddles[0].special);
     rect(40, 79, 400, 114, "#25234b");
