@@ -22,7 +22,7 @@ import {
   soundtrack,
 } from "./audio.js";
 const $ = (q) => document.querySelector(q);
-const canvas = $("canvas"),
+const canvas = $("#board"),
   form = $("#setup"),
   panel = $("article"),
   button = $("#action");
@@ -127,6 +127,7 @@ socket.on("joined", (data) => {
     " pkt";
 });
 socket.on("disconnect", () => {
+  $("#draft").hidden = true;
   mouse.update(null);
   soundtrack("menu");
   frames = [];
