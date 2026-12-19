@@ -1,5 +1,9 @@
 import { create, registration } from "./registration.js";
-import { standings } from "./engine.js";
+import { CUP } from "../../public/shared/config.js";
+import { cupRoom, restoreCup, syncRoom } from "./room.js";
+import { randomUUID } from "node:crypto";
+import { stageName } from "../../public/shared/cup.js";
+import { sides, update, done, standings } from "./engine.js";
 import { post } from "../lobby.js";
 export function tournaments(io, db, auth, rooms) {
   const ns = io.of("/cups"),
@@ -12,7 +16,11 @@ export function tournaments(io, db, auth, rooms) {
     return result;
   }
   async function restore() {
-    for (const t of await db.cups()) cups.set(t.code, t);
+    for (const old of await db.cups()) {
+      const t = restoreCup(old, Date.now());
+      if (t !== old) await db.saveCup(t);
+      install(t);
+    }
   }
   let initialized = false;
   async function ensure() {
@@ -30,10 +38,51 @@ export function tournaments(io, db, auth, rooms) {
       .map((group) => ({ group, rows: standings(t, group) }));
     ns.to("t:" + t.code).emit("cup", { ...t, players, groups });
   }
+  function alertPlayer(socket, t, m) {
+    const id = socket.data.user?.id;
+    if (
+      !socket.data.mobile &&
+      m.status === "ready" &&
+      sides(m).includes(id) &&
+      !rooms.get(m.room_code)?.players.some((p) => p.id === id && p.online)
+    )
+      socket.emit("readyMatch", {
+        name: t.name,
+        code: t.code,
+        room: m.room_code,
+        deadline: m.deadline,
+        serverNow: Date.now(),
+        label: stageName(m),
+      });
+  }
+  function install(t) {
+    cups.set(t.code, t);
+    for (const m of t.matches) {
+      let room = rooms.get(m.room_code);
+      if (done(m)) {
+        if (room && !room.ending) {
+          room.ending = true;
+          setTimeout(() => {
+            if (rooms.get(m.room_code) !== room) return;
+            io.to(m.room_code).emit("cupReturn", t.code);
+            rooms.delete(m.room_code);
+            io.in(m.room_code).socketsLeave(m.room_code);
+          }, CUP.returnDelay).unref();
+        }
+        continue;
+      }
+      if (m.status === "pending") continue;
+      if (!room) {
+        room = cupRoom(t, m);
+        rooms.set(m.room_code, room);
+      }
+      syncRoom(room, t, m);
+    }
+    publish(t);
+  }
   async function save(t) {
     await db.saveCup(t);
-    cups.set(t.code, t);
-    publish(t);
+    install(t);
   }
   ns.use(async (socket, next) => {
     try {
@@ -62,6 +111,8 @@ export function tournaments(io, db, auth, rooms) {
         if (t.players.some((q) => q.player_id === p.id)) publish(t);
     }
     presence(1);
+    for (const t of cups.values())
+      for (const m of t.matches) alertPlayer(socket, t, m);
     socket.on("disconnect", () => presence(-1));
     socket.on("cupAction", (data, reply) => {
       if (typeof reply !== "function") return;
@@ -111,4 +162,104 @@ export function tournaments(io, db, auth, rooms) {
       );
     });
   });
+
+  function announce(t, m) {
+    const nick = (id) => t.players.find((p) => p.player_id === id)?.nick ?? "—";
+    post(
+      t,
+      stageName(m) +
+        " · " +
+        sides(m).map(nick).join(" vs ") +
+        " · " +
+        (m.status === "live"
+          ? "start"
+          : m.wins1 +
+            ":" +
+            m.wins2 +
+            (m.status === "walkover" ? " WO" : "") +
+            (m.winner_id ? " · wygrywa " + nick(m.winner_id) : "")),
+    );
+  }
+  let busy = false;
+  async function check() {
+    if (busy) return;
+    busy = true;
+    try {
+      await schedule(async () => {
+        await ensure();
+        for (const initial of cups.values()) {
+          if (initial.status !== "running") continue;
+          for (const entry of initial.matches.filter(
+            (q) => q.status === "ready",
+          )) {
+            const t = cups.get(initial.code),
+              m = t.matches.find((q) => q.id === entry.id),
+              r = rooms.get(m.room_code),
+              now = Date.now();
+            if (!r || m.status !== "ready" || now < m.ready_at) continue;
+            const present = r.players.map((p) => p.online);
+            if (!present.every(Boolean) && now < m.deadline) {
+              if (r.notified !== m.deadline) {
+                r.notified = m.deadline;
+                for (const socket of ns.sockets.values())
+                  alertPlayer(socket, t, m);
+              }
+              continue;
+            }
+            const next = update(t, m.id, { present }, now),
+              changed = next.matches.find((q) => q.id === m.id);
+            if (changed.status !== "ready") announce(next, changed);
+            await save(next);
+          }
+        }
+      });
+    } catch {
+      console.warn("Ponowienie synchronizacji turniejów");
+    } finally {
+      busy = false;
+    }
+  }
+  const timer = setInterval(check, 500);
+  timer.unref();
+  io.httpServer.once("close", () => clearInterval(timer));
+  check();
+  return {
+    ensure: () => schedule(ensure),
+    store(room) {
+      return {
+        record: (game) =>
+          schedule(async () => {
+            const t = cups.get(room.cup);
+            const next = update(
+              t,
+              room.matchId,
+              {
+                type: "game",
+                winner: game.winner,
+                score: [game.score1, game.score2],
+                forfeit: game.settings.forfeit,
+              },
+              Date.now(),
+            );
+            const m = next.matches.find((q) => q.id === room.matchId);
+            announce(next, m);
+            const change = await db.record(
+              { ...game, id: room.gameId, tournament_match_id: m.id },
+              next,
+            );
+            room.players.forEach((p, i) => (p.elo += i ? -change : change));
+            room.state.cup.label =
+              stageName(m) +
+              " · " +
+              m.series.toUpperCase() +
+              " · " +
+              m.wins1 +
+              ":" +
+              m.wins2;
+            install(next);
+            return change;
+          }),
+      };
+    },
+  };
 }

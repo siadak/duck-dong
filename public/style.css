@@ -1189,3 +1189,21 @@ button:disabled {
 #cupExit {
   display: block;
 }
+#cupCall {
+  background: #211e40;
+  color: white;
+  border: 3px solid #ffdb58;
+  text-align: center;
+  padding: 2em;
+}
+#cupCall::backdrop {
+  background: #09081cbd;
+}
+#cupCall div {
+  margin: 0.8em;
+  color: #50ecd7;
+}
+#cupCall button:last-child {
+  background: #504873;
+  color: white;
+}

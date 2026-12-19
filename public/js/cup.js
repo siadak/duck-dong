@@ -1,6 +1,6 @@
 import { player } from "./account.js";
 import { spectatorOnly } from "./device.js";
-import { unlock } from "./audio.js";
+import { play, unlock } from "./audio.js";
 const $ = (q) => document.querySelector(q);
 function el(tag, text, cls) {
   const node = document.createElement(tag);
@@ -28,6 +28,46 @@ export function cupUI({ setup, rules }) {
     error = $("#cup output");
   const code = location.pathname.split("/t/")[1]?.toUpperCase(),
     go = (c) => location.assign("/t/" + c);
+  const modal = el("dialog");
+  modal.id = "cupCall";
+  document.body.append(modal);
+  let flash, lastCall;
+  const title = document.title;
+  modal.onclose = () => {
+    clearInterval(flash);
+    document.title = title;
+  };
+  socket.on("readyMatch", (m) => {
+    if (lastCall === m.deadline + m.room) return;
+    lastCall = m.deadline + m.room;
+    const timer = el("div"),
+      end = Date.now() + m.deadline - m.serverNow;
+    modal.replaceChildren(
+      el("h2", "Twój mecz jest gotowy"),
+      el("div", m.name + " · " + m.label),
+      timer,
+      button("Graj", () => location.assign("/?room=" + m.room)),
+      button("Później", () => modal.close()),
+    );
+    if (!modal.open) modal.showModal();
+    play("accent");
+    function refresh() {
+      const left = Math.ceil((end - Date.now()) / 1000);
+      if (left <= 0) return modal.close();
+      timer.textContent =
+        Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0");
+      document.title = left % 2 ? title : "Twój mecz jest gotowy!";
+    }
+    clearInterval(flash);
+    flash = setInterval(refresh, 1000);
+    refresh();
+    if (window.Notification?.permission === "granted")
+      try {
+        new Notification("Twój mecz jest gotowy", {
+          body: m.name + " · " + m.label,
+        }).onclick = () => window.focus();
+      } catch {}
+  });
   const canPlay = () => player.id && !spectatorOnly;
   function send(action, extra = {}, success = () => {}) {
     error.textContent = "";

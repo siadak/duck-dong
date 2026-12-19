@@ -79,9 +79,11 @@ $("#rounds").onchange = () =>
 
 for (const def of catalog.specials)
   $("#special").add(new Option(def.name, def.id));
+let returnCup;
+socket.on("cupReturn", (code) => location.replace("/t/" + code));
 function leave() {
   socket.disconnect();
-  location.assign("/");
+  location.assign(returnCup ? "/t/" + returnCup : "/");
 }
 $("#home").onclick = $("#exitRoom").onclick = leave;
 window.addEventListener("pagehide", () => socket.disconnect());
@@ -200,6 +202,7 @@ socket.on("joined", (data) => {
   setIcons(data.icons, catalog.specials, catalog.rounds);
   side = data.side;
   code = data.code;
+  returnCup = data.cup;
   sessionStorage["duck:" + code] = data.token;
 
   history.replaceState(null, "", "/?room=" + code);
@@ -337,7 +340,7 @@ socket.on("state", (s) => {
             ? "Wygrana"
             : "Przegrana") + (s.forfeit ? " walkowerem" : "!"),
         s.score.join(" : ") + change,
-        s.bot ? (result ? "Rewanż" : "") : "Wróć do lobby",
+        s.cup ? "" : s.bot ? (result ? "Rewanż" : "") : "Wróć do lobby",
         () => {
           until = 0;
           socket.emit(s.bot ? "again" : "back");
@@ -348,6 +351,22 @@ socket.on("state", (s) => {
       summary(report, s);
     } else message("");
   }
+  if (s.phase === "cupWait") {
+    const pause = s.cup.readyAt > s.serverNow;
+    message(
+      pause ? "Przerwa w serii" : "Czekamy na rywala",
+      s.cup.label +
+        " · " +
+        Math.max(
+          0,
+          Math.ceil(
+            ((pause ? s.cup.readyAt : s.cup.deadline) - s.serverNow) / 1000,
+          ),
+        ) +
+        " s",
+    );
+  }
+  if (s.cup && s.phase === "over") $("p").textContent = s.cup.label;
   if (s.deadline)
     $("article h2").textContent =
       s.disconnected +

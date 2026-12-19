@@ -226,6 +226,7 @@ function duel(s) {
     "white",
     138,
   );
+  if (s.cup) label(s.cup.label, 240, 35, 8, "white", 450);
   if (beat >= 0) {
     const zoom = Math.round(18 * Math.sin(Math.min(1, beat * 3) * Math.PI));
     label("VS", 240 + dx, 94 + dy, 32 + zoom, "#ff815e", 132);
@@ -677,6 +678,8 @@ export function draw(s, t) {
     }
     c.drawImage(mask.canvas, 0, 0);
   }
+  if (s.cup && s.phase === "play")
+    label(s.cup.label, 240, 244, 8, "white", 420);
   if (s.phase === "play" && !s.replaying) {
     const [a, b] = matchPoints(s);
     if (a || b) {

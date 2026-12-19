@@ -102,3 +102,84 @@ test("zapisy, wypisanie, usunięcie, start i odwołanie", () => {
   assert.throws(() => act(owner, "start"));
   assert.equal(act(owner, "cancel").status, "cancelled");
 });
+import { cupRoom, restoreCup } from "../server/tournament/room.js";
+import { CUP } from "../public/shared/config.js";
+test("przypisanie, nieobecność i ponowny start serii", () => {
+  let t = fixture(4, "single_elim");
+  const [a, b] = t.matches;
+  const r = cupRoom(t, a);
+  assert.deepEqual(
+    r.players.map((p) => p.id),
+    sides(a),
+  );
+  assert.equal(r.state.phase, "cupWait");
+  t = update(t, a.id, { present: [false, false] }, CUP.wait);
+  assert.ok(t.matches[0].extended);
+  t = update(t, a.id, { present: [false, false] }, 2 * CUP.wait);
+  t = update(t, b.id, { present: [false, true] }, CUP.wait);
+  assert.equal(
+    t.matches.find((m) => m.stage === "final").winner_id,
+    b.player2_id,
+  );
+  t = fixture(4, "single_elim");
+  t = update(t, a.id, { present: [true, true] }, 0);
+  t = update(t, a.id, { type: "game", winner: 0, score: [7, 0] }, 1);
+  t = update(t, a.id, { present: [true, true] }, 20000);
+  t = restoreCup(t, 30000);
+  assert.equal(t.matches[0].deadline, 30000 + CUP.wait);
+  assert.equal(t.matches[0].wins1, 1);
+  t = update(t, a.id, { present: [true, true] }, 30001);
+  t = update(t, a.id, { type: "game", winner: 0, score: [7, 5] }, 30002);
+  assert.equal(t.matches[0].winner_id, a.player1_id);
+  assert.equal(t.matches[0].games.length, 2);
+});
+import { randomUUID } from "node:crypto";
+import { postgres } from "../server/postgres.js";
+import { memory } from "../server/memory.js";
+import pg from "pg";
+import { game } from "../server/game.js";
+for (const mode of ["memory", "postgres"])
+  test(
+    "BO3 · zapis gry, Elo i odtworzenie " + mode,
+    { skip: mode === "postgres" && !process.env.TEST_DATABASE_URL },
+    async (ctx) => {
+      const db =
+        mode === "memory"
+          ? memory()
+          : await postgres(
+              new pg.Pool({ connectionString: process.env.TEST_DATABASE_URL }),
+            );
+      ctx.after(() => db.close());
+      const ps = [];
+      for (let i = 0; i < 3; i++)
+        ps.push(await db.register("Duck" + i, randomUUID(), "x"));
+      let t = create(ps[0], options, 0);
+      for (const p of ps) t = registration(t, p, "join", null, 0);
+      t = start(t, 0, () => 0.2);
+      const m = t.matches.find((q) => q.status === "ready");
+      t = update(t, m.id, { present: [true, true] }, 1);
+      await db.saveCup(t);
+      t = update(t, m.id, { type: "game", winner: 0, score: [7, 3] }, 2);
+      const record = {
+        id: randomUUID(),
+        mode: "pvp",
+        player1_id: m.player1_id,
+        player2_id: m.player2_id,
+        tournament_match_id: m.id,
+        score1: 7,
+        score2: 3,
+        winner: 0,
+        settings: { ...t.settings, stats: game().stats },
+      };
+      assert.equal(await db.record(record, t), 16);
+      assert.equal(await db.record(record, t), 16);
+      const stored = (await db.cups()).find((c) => c.id === t.id);
+      assert.equal(stored.matches.find((q) => q.id === m.id).wins1, 1);
+      assert.equal((await db.history(m.player1_id)).length, 1);
+      assert.equal(
+        (await db.find(ps.find((p) => p.id === m.player1_id).nick_lower)).wins,
+        1,
+      );
+      assert.ok(await db.statistics(m.player1_id));
+    },
+  );
