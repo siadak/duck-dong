@@ -16,19 +16,17 @@ Bez `DATABASE_URL` serwer ostrzega o użyciu pamięci. Restart usuwa wtedy takż
 ## Profil i mecz
 - Załóż profil z nickiem długości 3–16 znaków i czterocyfrowym PIN-em albo wybierz **Graj jako gość**. Nie używaj PIN-u do banku. Nie ma odzyskiwania PIN-u przez e-mail. Pięć nieudanych prób logowania blokuje następne na dany nick w oknie 10 minut.
 - Na innym urządzeniu użyj tego samego nicku i PIN-u. Na współdzielonym komputerze wyloguj się z menu po grze. W profilu możesz zmienić kaczkę, dodatek i emblemat.
-- **Jak grać?** w menu i poczekalni pokazuje sterowanie i opisy z rejestrów. Pasek zyskuje 5–15% za odbicie, 10% po stracie punktu i 25% za gwiazdkę, także bez bonusów.
+- **Jak grać?** w menu i poczekalni pokazuje skille, ulti, bonusy i rundy. Za odbicie dostajesz 2,5–7,5% paska ulti, po stracie punktu 5%, za gwiazdkę 12,5%, za Ładowarkę 25%.
 - Co 3 punkty rozbijaj cegły i celuj w otwory. Ściana znika po punkcie. Na dole widać szybkość najszybszej piłki w km/h. Smash i dash łączą się do 163 km/h.
-- **Graj ze znajomym** otwiera ustawienia. Wybierz limit 5, 7 lub 11 punktów, bonusy, ścianę, rundy specjalne i wspólny specjal meczu (domyślnie losowy). Utwórz pokój i skopiuj link lub podaj sześcioznakowy kod. Rywal dołącza przez link albo **Dołącz kodem**, sprawdza ustawienia i klika **Graj**.
+- **Graj ze znajomym** otwiera ustawienia. Wybierz limit 5, 7 lub 11 punktów, bonusy, ścianę, rundy specjalne i wspólne ulti (domyślnie Bany). Utwórz pokój i skopiuj link lub podaj sześcioznakowy kod. Rywal dołącza przez link albo **Dołącz kodem**, sprawdza ustawienia i klika **Graj**.
 - Do testu lokalnego użyj dwóch kart jako goście lub dwóch oddzielnych profili przeglądarki, np. okna zwykłego i prywatnego. Adres localhost działa na jednym komputerze. Do gry na odległość użyj adresu HTTPS usługi.
 - **Graj z botem** pozwala wybrać łatwy, średni lub trudny poziom i te same reguły. Rewanż zachowuje ustawienia.
 - Po rozłączeniu wróć przez ten sam link w tym samym profilu przeglądarki przed upływem 30 s. Później tracisz mecz walkowerem. Mecze dwóch zalogowanych graczy zmieniają Elo. Bot trafia tylko do historii. Mecze z gościem są poza statystykami.
 
-## Draft i pojedynek w wersji 0.4.0
-Gospodarz wybiera tryb bonusów. **Banowanie** domyślnie usuwa 4 z 15 bonusów, **Wybieranie** pozostawia tylko 4 wskazane. **Losowe** losuje cztery bez draftu, a **Wyłączone** wyłącza bonusy. Gwiazdki pozostają dostępne.
+## Skille i ulti w wersji 0.5.0
+Gospodarz wybiera bonusy **Wszystkie**, **Losowe 4** lub **Wyłączone**. Niezależnie od tego co 25–40 s pojawia się Smash lub Podkręt. Zbierz go piłką w ciągu 15 s. Ostatni odbijający dostaje 3 użycia zamiast dotychczasowych. Tylko trafienie z aktywnym skillem zużywa użycie.
 
-W drafcie zaczyna gospodarz. Każdy wykonuje po dwa ruchy na zmianę. Najedź na bonus, kliknij kafelek i zatwierdź przyciskiem **Zbanuj** lub **Wybierz**. Po 20 s serwer losuje ruch. Bot odpowiada po 1–2 s. Rozłączenie zatrzymuje zegar. Rewanż rozpoczyna nowy draft lub losowanie.
-
-Przed odliczaniem przez 4 s zobaczysz pojedynek awatarów, supermoc meczu i podsumowanie bonusów. Plansza skaluje się całkowicie, gdy mieści się co najmniej 960 × 540 px wraz z interfejsem. Osobna warstwa napisów uwzględnia gęstość pikseli ekranu.
+W trybie **Bany** gospodarz i rywal wykluczają kolejno po jednym ulti. Kliknij kartę i **Zbanuj**. Po 20 s serwer banuje losowo. Bot robi to po 1–2 s. Z pozostałej szóstki serwer losuje wspólne ulti. **Losowe** i konkretne ulti pomijają bany. Przed odliczaniem zobaczysz wynik przez 4 s. Rewanż powtarza wybór.
 
 ## Sterowanie
 Kliknij planszę, aby przejąć mysz. Pierwsze kliknięcie nie wywołuje ataku. Czułość 0,5–2,0 ustawisz w profilu albo przed utworzeniem pokoju. Przeglądarka zapamiętuje czułość i niezależne przełączniki muzyki oraz dźwięków. Muzyka rusza po interakcji ze stroną.
@@ -36,9 +34,9 @@ Kliknij planszę, aby przejąć mysz. Pierwsze kliknięcie nie wywołuje ataku. 
 | Sterowanie | Działanie |
 | --- | --- |
 | Mysz | Steruj paletką we własnej strefie. Ruch pionowy podkręca piłkę, ruch do przodu wzmacnia odbicie. |
-| Lewy przycisk | Przytrzymaj przez 0,25–1 s do odbicia, by wykonać smash do 2,2×. Przy kleju puść przycisk, żeby wystrzelić piłkę. |
+| Lewy przycisk | Bez skilla nic nie robi. Smash ładuj przez 0,25–1 s do odbicia ×2,2. Przy Podkręcie trzymaj LPM w chwili odbicia i nadaj kierunek ruchem w pionie. |
 | Prawy przycisk | Dash do środka o maks. 140 jednostek w 120 ms. Trafienie podczas zrywu lub do 80 ms później daje ×1,7. Odnowienie 1,5 s. |
-| Spacja | Przy pełnym pasku uzbrój Superstrzał, Potrójny strzał lub Mur obronny. Traf w ciągu 3 s albo odzyskaj pasek. |
+| Spacja | Przy pełnym pasku Magnes, Gigant i Huragan działają od razu. Superstrzał, Potrójny strzał, Mur obronny, Teleport i Cień wymagają odbicia w ciągu 3 s. |
 | Esc | Zwolnij mysz. Bot zaczeka, mecz PvP trwa dalej. Kliknij ponownie, żeby wrócić. |
 
 Bez Pointer Lock gra korzysta z pozycji kursora nad planszą. Jeśli po Esc przeglądarka odrzuci natychmiastową próbę przejęcia myszy, odczekaj chwilę i kliknij ponownie.
