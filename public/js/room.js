@@ -1,3 +1,4 @@
+import { spectatorOnly } from "./device.js";
 import { pingColor } from "./ping.js";
 import { portrait } from "./avatar.js";
 import { WATCHERS } from "../shared/config.js";
@@ -75,6 +76,7 @@ export function roomUI(socket, rules, copy, catalog) {
       b.textContent = name;
       b.onclick = fn;
       controls.append(b);
+      return b;
     }
     $("#loot summary").textContent =
       "Znajdźki w grze · " +
@@ -112,7 +114,9 @@ export function roomUI(socket, rules, copy, catalog) {
           person(p),
           p?.ready ? "✓ Gotowy" : p ? "Czeka" : "",
         );
-        if (!p) action("Dołącz do " + letter, () => socket.emit("seat", i));
+        if (!p)
+          action("Dołącz do " + letter, () => socket.emit("seat", i)).disabled =
+            spectatorOnly;
         return el;
       }),
     );

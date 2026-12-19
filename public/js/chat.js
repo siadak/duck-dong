@@ -114,3 +114,12 @@ function stands(socket) {
     refresh();
   };
 }
+if (!matchMedia("(pointer: fine)").matches) {
+  const input = document.querySelector("#chat input");
+  function fitKeyboard() {
+    if (document.activeElement === input)
+      input.scrollIntoView({ block: "nearest" });
+  }
+  window.visualViewport?.addEventListener("resize", fitKeyboard);
+  input.addEventListener("focus", () => requestAnimationFrame(fitKeyboard));
+}

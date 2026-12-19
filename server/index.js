@@ -90,6 +90,9 @@ export function createApp(db = memory()) {
       let code = data?.code;
       const nick = user?.nick || normalize(data?.nick);
       if (!nick) return reject("Podaj nick");
+      const spectatorOnly = data?.spectatorOnly === true;
+      if (spectatorOnly && !code)
+        return reject("Na tym urządzeniu możesz oglądać mecze");
       const creator = !code;
       if (!code) {
         do {
@@ -122,7 +125,9 @@ export function createApp(db = memory()) {
           (room.blocked.has(data.token) || room.blocked.has("guest:" + guest)))
       )
         return reject("Usunięto Cię z pokoju");
-      let side = ps.findIndex((p) => p && !p.online && p.token === data.token);
+      let side = spectatorOnly
+        ? -1
+        : ps.findIndex((p) => p && !p.online && p.token === data.token);
       if (side >= 0 && ps[side].id !== user?.id) side = -1;
       if (
         side < 0 &&
@@ -223,7 +228,7 @@ export function createApp(db = memory()) {
         }
       });
       socket.on("seat", (to) => {
-        if (seat(room, player, to)) {
+        if (!spectatorOnly && seat(room, player, to)) {
           side = to;
           spectators();
           say(player.nick + " → " + ["poczekalnia", "A", "B"][to + 1]);

@@ -30,6 +30,9 @@ import {
   soundtrack,
 } from "./audio.js";
 const $ = (q) => document.querySelector(q);
+import { spectatorOnly } from "./device.js";
+$("#mobileInfo").hidden = !spectatorOnly;
+for (const id of ["#friend", "#bot", "#go"]) $(id).disabled = spectatorOnly;
 const canvas = $("#board"),
   form = $("#setup"),
   panel = $("article"),
@@ -169,6 +172,7 @@ socket.on("connect", () =>
     code,
 
     botLevel,
+    spectatorOnly,
     settings: readOptions(),
     guest: (localStorage.guestId ??= Array.from(
       crypto.getRandomValues(new Uint32Array(4)),

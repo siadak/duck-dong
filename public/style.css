@@ -918,3 +918,115 @@ article:has(#summary:not([hidden])) {
     height: 14px;
   }
 }
+#mobileInfo {
+  color: #50ecd7;
+  line-height: 1.45;
+  margin: 12px 0;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+@media not (pointer: fine) {
+  body {
+    place-items: start center;
+    min-height: 0;
+  }
+  #legend {
+    display: none;
+  }
+  header strong {
+    font-size: 8px;
+  }
+  header .row {
+    font-size: 11px;
+  }
+  section:has(
+    > #menu:not([hidden]),
+    > #auth:not([hidden]),
+    > #editor:not([hidden]),
+    > #room:not([hidden]),
+    > #records:not([hidden])
+  ) {
+    min-height: 480px;
+    background: #151330;
+  }
+  section:has(
+      > #menu:not([hidden]),
+      > #auth:not([hidden]),
+      > #editor:not([hidden]),
+      > #room:not([hidden]),
+      > #records:not([hidden])
+    )
+    > canvas {
+    display: none;
+  }
+  #menu,
+  #auth,
+  #editor {
+    left: 5%;
+    width: 90%;
+    font-size: 15px;
+  }
+  #room,
+  #room span,
+  #teams span,
+  #records,
+  article,
+  #summary {
+    font-size: 13px;
+  }
+  #teams {
+    grid-template-columns: 1fr;
+  }
+  #bench {
+    grid-template-columns: 1fr 1fr;
+  }
+  button,
+  input,
+  select {
+    min-height: 34px;
+  }
+  #social {
+    flex-direction: column;
+    align-items: stretch;
+    font-size: 14px;
+  }
+  #stands {
+    flex: auto;
+    padding-top: 1.5em;
+  }
+  #stands canvas {
+    width: 7cqw;
+  }
+  #messages {
+    height: 6em;
+  }
+  #chat input {
+    font-size: 16px;
+    min-width: 0;
+  }
+  #chat summary {
+    padding: 7px;
+  }
+  #chat {
+    flex: auto;
+  }
+  #chat:focus-within #messages {
+    height: 2.8em;
+  }
+  #chat:focus-within {
+    scroll-margin-bottom: 8px;
+  }
+  #guide {
+    font-size: 15px;
+    padding: 12px;
+  }
+  #guide h2,
+  #guide h3 {
+    font-size: 12px;
+  }
+  #setup.editing {
+    font-size: 14px;
+  }
+}

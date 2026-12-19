@@ -1,3 +1,4 @@
+import { spectatorOnly } from "./device.js";
 import { WIDTH, HEIGHT } from "../shared/config.js";
 export const hud = document.querySelector("#hud").getContext("2d");
 const board = document.querySelector("#board");
@@ -8,6 +9,11 @@ function resize() {
   const available = innerWidth - 16;
   const setWidth = (w) =>
     main.style.setProperty("--board-width", Math.max(1, Math.floor(w)) + "px");
+  if (spectatorOnly) {
+    setWidth(available);
+    syncCanvas();
+    return;
+  }
   let scale = Math.floor(Math.min(available / WIDTH, innerHeight / HEIGHT));
   while (scale >= 2) {
     setWidth(scale * WIDTH);
