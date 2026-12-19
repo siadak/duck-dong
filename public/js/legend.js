@@ -43,7 +43,7 @@ export function legend(root) {
   );
   const esc = document.createElement("span");
   esc.textContent = "ESC: zwolnij mysz";
-  root.append(esc);
+  root.append(esc, "F: pełny ekran");
   const chat = document.createElement("span");
   chat.textContent = "ENTER · Czat";
   root.append(chat);
