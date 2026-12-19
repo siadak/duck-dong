@@ -2,19 +2,25 @@
 <html lang="pl">
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Duck Dong · Pong online</title>
+  <link rel="icon" href="/duck.svg" /><title>Duck Dong · Pong online</title>
   <link rel="stylesheet" href="/style.css" />
   <main>
     <header>
       <output id="notice" aria-live="polite"></output>
       <strong>DUCK<span>DONG</span></strong>
       <div class="row">
-        <button id="music"></button><button id="sound"></button>
+        <button id="fullscreen" title="Pełny ekran (F)">⛶</button
+        ><button id="music"></button><button id="sound"></button>
       </div>
     </header>
     <section>
       <canvas id="board" width="480" height="270"></canvas
       ><canvas id="hud" aria-hidden="true"></canvas>
+      <div id="replay" hidden>
+        <div>POWTÓRKA <time></time></div>
+        <strong></strong>
+        <div><span></span> <button>Pomiń · SPACJA</button></div>
+      </div>
       <div id="capture" hidden></div>
       <form id="auth" hidden>
         <h1>DUCK<br /><span>DONG</span></h1>
@@ -56,6 +62,13 @@
       </form>
       <div class="screen" id="menu" hidden>
         <h2 id="who"></h2>
+        <label id="emoteSetting"
+          ><input type="checkbox" />Pokazuj emotki innych</label
+        >
+        <div id="mobileInfo" hidden>
+          Duck Dong działa na komputerze z myszką. Na telefonie możesz oglądać
+          mecze jako widz.
+        </div>
         <button id="friend">Graj ze znajomym</button>
         <form id="joinCode" class="row">
           <input
@@ -116,6 +129,12 @@
             >Czułość myszy
             <input type="range" class="sensitivity" /><output></output
           ></label>
+          <label
+            >Przewaga 2 punktów<select id="advantage">
+              <option value="off">Wył.</option>
+              <option value="on">Wł.</option>
+            </select></label
+          >
           <div id="selection" hidden></div>
         </div>
         <div class="setupActions">

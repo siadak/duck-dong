@@ -1,3 +1,4 @@
+import { spectatorOnly } from "./device.js";
 import { WIDTH, HEIGHT } from "../shared/config.js";
 export const hud = document.querySelector("#hud").getContext("2d");
 const board = document.querySelector("#board");
@@ -8,6 +9,11 @@ function resize() {
   const available = innerWidth - 16;
   const setWidth = (w) =>
     main.style.setProperty("--board-width", Math.max(1, Math.floor(w)) + "px");
+  if (spectatorOnly) {
+    setWidth(available);
+    syncCanvas();
+    return;
+  }
   let scale = Math.floor(Math.min(available / WIDTH, innerHeight / HEIGHT));
   while (scale >= 2) {
     setWidth(scale * WIDTH);
@@ -65,3 +71,33 @@ export function label(value, x, y, size, color, max = 185) {
     Math.round(y * k),
   );
 }
+const full = document.querySelector("#fullscreen");
+full.hidden = !document.fullscreenEnabled;
+async function toggleScreen() {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+  } catch {
+    full.title = "Pełny ekran niedostępny";
+  }
+}
+document.addEventListener("fullscreenchange", () => {
+  full.title = document.fullscreenElement
+    ? "Opuść pełny ekran (F)"
+    : "Pełny ekran (F)";
+  full.setAttribute("aria-pressed", String(!!document.fullscreenElement));
+  requestAnimationFrame(resize);
+});
+full.onclick = toggleScreen;
+document.addEventListener("keydown", (event) => {
+  if (
+    event.code === "KeyF" &&
+    !event.ctrlKey &&
+    !event.altKey &&
+    !event.metaKey &&
+    !event.repeat &&
+    !event.target.matches("input,textarea,select,[contenteditable]") &&
+    !full.hidden
+  )
+    toggleScreen();
+});

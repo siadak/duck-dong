@@ -1,3 +1,4 @@
+import { project, transitions, remember, safeEffect } from "./visibility.js";
 import { connectionError, unavailable } from "./connection.js";
 import { finish, forfeit } from "./results.js";
 import { specials } from "../public/shared/specials/index.js";
@@ -14,18 +15,43 @@ const { version } = JSON.parse(
 import { rounds } from "./rounds/index.js";
 import { bonuses, icons } from "../public/shared/bonuses/index.js";
 import { dash } from "../public/shared/physics.js";
+import helmet from "helmet";
 import express from "express";
 import { createServer } from "node:http";
 import { randomBytes, randomUUID } from "node:crypto";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { Server } from "socket.io";
 import { HZ, SEND, RETURN, MAX_STEPS } from "../public/shared/config.js";
-import { post, inherit, configure, manage, back } from "./lobby.js";
+import { emote, post, inherit, configure, manage, back } from "./lobby.js";
 import { pick } from "./draft.js";
-import { arm, game, tick, playersConnected } from "./game.js";
+import { skipReplay, arm, game, tick, playersConnected } from "./game.js";
 
 export function createApp(db = memory()) {
   const app = express();
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        useDefaults: false,
+        directives: {
+          defaultSrc: ["'self'"],
+          imgSrc: ["'self'", "data:"],
+          fontSrc: ["'self'"],
+          frameAncestors: ["'none'"],
+          objectSrc: ["'none'"],
+          baseUri: ["'self'"],
+          connectSrc: [
+            "'self'",
+            (req) => {
+              const host = req.headers.host;
+              return /^[a-z0-9.\-:[\]]+$/i.test(host) && host
+                ? "wss://" + host + " ws://" + host
+                : "'self'";
+            },
+          ],
+        },
+      },
+    }),
+  );
   app.use(express.json({ limit: "4kb" }));
   const auth = authRoutes(app, db);
   app.use((err, req, res, next) => {
@@ -90,6 +116,9 @@ export function createApp(db = memory()) {
       let code = data?.code;
       const nick = user?.nick || normalize(data?.nick);
       if (!nick) return reject("Podaj nick");
+      const spectatorOnly = data?.spectatorOnly === true;
+      if (spectatorOnly && !code)
+        return reject("Na tym urządzeniu możesz oglądać mecze");
       const creator = !code;
       if (!code) {
         do {
@@ -122,7 +151,9 @@ export function createApp(db = memory()) {
           (room.blocked.has(data.token) || room.blocked.has("guest:" + guest)))
       )
         return reject("Usunięto Cię z pokoju");
-      let side = ps.findIndex((p) => p && !p.online && p.token === data.token);
+      let side = spectatorOnly
+        ? -1
+        : ps.findIndex((p) => p && !p.online && p.token === data.token);
       if (side >= 0 && ps[side].id !== user?.id) side = -1;
       if (
         side < 0 &&
@@ -150,6 +181,7 @@ export function createApp(db = memory()) {
       if (side < 0) room.viewers.add(player);
       else ps[side] = player;
       clearTimeout(player.timer);
+      delete player.deadline;
       player.online = true;
       player.socket = socket;
       if (side >= 0) room.state.mousePaused = false;
@@ -172,6 +204,13 @@ export function createApp(db = memory()) {
       }
       socket.emit("history", room.chat);
       say(player.nick + " dołącza do pokoju");
+      socket.on("emote", (index) => {
+        if (
+          ["play", "count", "break"].includes(room.state.phase) &&
+          emote(player, index)
+        )
+          io.to(code).emit("emote", { index, uid: player.uid, side });
+      });
       socket.on("chat", (text) => say(text, player));
       function probe() {
         const start = performance.now();
@@ -222,7 +261,7 @@ export function createApp(db = memory()) {
         }
       });
       socket.on("seat", (to) => {
-        if (seat(room, player, to)) {
+        if (!spectatorOnly && seat(room, player, to)) {
           side = to;
           spectators();
           say(player.nick + " → " + ["poczekalnia", "A", "B"][to + 1]);
@@ -280,6 +319,7 @@ export function createApp(db = memory()) {
       socket.on("input", (v) => {
         if (
           side < 0 ||
+          room.state.replay ||
           !["count", "play", "break"].includes(room.state.phase) ||
           !Number.isFinite(v?.x) ||
           !Number.isFinite(v.y) ||
@@ -306,7 +346,8 @@ export function createApp(db = memory()) {
         pendingDash = seq;
         tryDash();
       });
-      socket.on("back", () => back(room, player));
+      socket.on("skipReplay", () => skipReplay(room.state, side));
+      socket.on("back", () => !room.state.replay && back(room, player));
       socket.on("again", () => {
         if (
           side === 0 &&
@@ -341,6 +382,7 @@ export function createApp(db = memory()) {
           if (!ps.some(Boolean) && !room.viewers.size) closeRoom(code);
           return;
         }
+        player.deadline = Date.now() + RETURN;
         player.timer = setTimeout(() => {
           if (!rooms.has(code) || player.online) return;
           if (forfeit(room.state, side)) void finish(db, ps, room.state);
@@ -375,23 +417,47 @@ export function createApp(db = memory()) {
         state.phase !== "over" &&
         (!!state.mousePaused || players.some((p) => p && !p.online));
       if (!paused) {
-        const emit = (type, b) => io.to(code).emit("fx", { type, ...b });
-        if (players[1]?.bot) runBot(state, players[1], emit);
+        const emit = (type, b) =>
+          io.to(code).emit("fx", {
+            ...safeEffect(type, b, state),
+            at: Date.now(),
+            reveals: b.replay
+              ? Object.fromEntries(room.samples ?? [])
+              : undefined,
+          });
+        if (!state.replay && players[1]?.bot) runBot(state, players[1], emit);
         tick(
           state,
           players.map((p, i) => p?.input ?? state.paddles[i]),
           emit,
           players[1]?.bot,
         );
+        const { active, events } = transitions(state, room.veiled);
+        room.veiled = active;
+        for (const e of events) io.to(code).emit("veil", e);
       }
-      if (state.phase === "over" && !state.result && !state.saving)
+      if (
+        !state.replay &&
+        state.phase === "over" &&
+        !state.result &&
+        !state.saving
+      )
         void finish(db, players, state);
       const final = state.phase === "over" && state.result && !room.reportSent;
       if (final || frame % (HZ / SEND) === 0) {
+        const missing =
+          paused &&
+          players
+            .filter((p) => p?.deadline)
+            .sort((a, b) => a.deadline - b.deadline)[0];
         const target = io.to(code);
         if (final) room.reportSent = true;
-        (final ? target : target.volatile).emit("state", {
+        const packet = {
           ...state,
+          phase: state.replay ? "replay" : state.phase,
+          deadline: missing?.deadline,
+          disconnected: missing?.nick,
+          serverNow: Date.now(),
           stats: state.phase === "over" ? state.stats : undefined,
           bot: !!players[1]?.bot,
           lobby: state.phase === "waiting" ? roster(room) : undefined,
@@ -403,7 +469,18 @@ export function createApp(db = memory()) {
           names: players.map((p) => p?.nick),
           acks: players.map((p) => p?.ack ?? 0),
           ready: players.map((p) => p?.ready),
-        });
+        };
+        if (remember(room, packet)) {
+          function send(p, side) {
+            if (p?.socket)
+              (final ? p.socket : p.socket.volatile).emit(
+                "state",
+                project(packet, side),
+              );
+          }
+          players.forEach(send);
+          for (const v of room.viewers) send(v, -1);
+        } else (final ? target : target.volatile).emit("state", packet);
       }
     }
     tickMs = +(performance.now() - start).toFixed(2);

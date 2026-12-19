@@ -5,7 +5,7 @@ Duck Dong to Pong 1 na 1 online w przeglądarce, nastawiony na umiejętności. G
 ## Plansza
 - Pozioma, jednostki logiczne 800 x 450, skalowana do okna z zachowaniem proporcji.
 - Gracz lewy i prawy. Punkt zdobywa się, gdy piłka minie krawędź za przeciwnikiem.
-- Mecz do 5, 7 (domyślnie) lub 11 punktów. Wygrywa gracz, który osiągnie lub przekroczy limit.
+- Mecz do 5, 7 (domyślnie) lub 11 punktów. Domyślnie wystarczy osiągnąć lub przekroczyć limit. Opcjonalnie trzeba także prowadzić dwoma punktami.
 
 ## Paletka
 - Cienka pionowa linia: grubość 6, długość bazowa 80.
@@ -60,7 +60,7 @@ Czat przechowuje 50 ostatnich wpisów wraz z komunikatami systemowymi. Możesz w
 
 ### Przywracanie ustawień
 
-W dwukolumnowym panelu wybierz **Przywróć domyślne (CLASSIC)**. Włącza to znajdźki i ścianę, ustawia wszystkie rundy z częstotliwością CLASSIC (25%), limit 7 punktów i bany ulti. Czułość myszy i poziom bota pozostają bez zmian. Przy tworzeniu gry zatwierdź ustawienia dolnym przyciskiem. W lobby reset działa natychmiast dla Właściciela, Admina i Moderatora. Faktyczna zmiana usuwa gotowość i trafia do czatu.
+W dwukolumnowym panelu wybierz **Przywróć domyślne (CLASSIC)**. Włącza to znajdźki i ścianę, ustawia wszystkie rundy z częstotliwością CLASSIC (25%), limit 7 punktów bez wymogu przewagi i bany ulti. Czułość myszy i poziom bota pozostają bez zmian. Przy tworzeniu gry zatwierdź ustawienia dolnym przyciskiem. W lobby reset działa natychmiast dla Właściciela, Admina i Moderatora. Faktyczna zmiana usuwa gotowość i trafia do czatu.
 
 ### Pula rund
 
@@ -150,3 +150,14 @@ Szansa zależy od częstotliwości wybranej w lobby. Przez 2 s widać zapowiedź
 Kliknięcie podczas odliczania lub gry przejmuje mysz bez ataku. Pointer Lock najpierw prosi o ruch bez akceleracji, potem próbuje standardowego trybu. Wirtualny kursor startuje na paletce. Każdy ruch jest przeliczany ze skali canvasa na jednostki planszy, mnożony przez czułość i przycinany do strefy. Esc zwalnia mysz i pauzuje tylko mecz z botem. Po zakończeniu meczu blokada znika. Przy braku API działa sterowanie absolutne z ukrytym kursorem.
 
 Czułość 0,5–2,0 (krok 0,1, start 1,0) jest wspólna dla profilu i ustawień na urządzeniu. Legenda pokazuje gotowość ulti i odnowienie dasha. Web Audio generuje oddzielne zapętlone motywy menu i gry. Przeglądarka pamięta przełączniki muzyki i efektów oraz czułość. Stopka pobiera wersję i skrót wdrożenia z GET /version.
+
+## Końcówka meczu i oglądanie w wersji 0.9.0
+
+- **Przewaga 2 punktów** jest domyślnie wyłączona. Po jej włączeniu trzeba osiągnąć limit i prowadzić co najmniej dwoma punktami. Przy grze do 7 wynik 7–6 nie kończy meczu, 8–6 kończy. Nie ma górnej granicy. Złota piłka daje 2 punkty.
+- Przy serwisie napis **PIŁKA MECZOWA** trwa 1,5 s. Ramka pulsuje do końca wymiany w kolorze gracza, który może wygrać, lub na biało przy szansie obu. Muzyka wyrównanej końcówki korzysta z tej samej reguły. Wysokość dźwięku odbicia rośnie o oktawę od serwisu do 220 km/h. Ściany i cegły brzmią ciszej.
+- Po rozłączeniu widać nick i licznik do walkowera po 30 s. Po powrocie do wymiany obowiązuje odliczanie 3 s. **F** przełącza pełny ekran. Urządzenia bez precyzyjnego wskaźnika pozwalają oglądać z linku, korzystać z konta i pisać na czacie.
+- **1–4** wysyła emotkę nad paletką lub na ławce na 1,5 s, najwyżej raz na 3 s. W menu można ukryć emotki innych osób.
+- **Niewidzialność** pokazuje rywalowi dym, kolor całej strefy i upływ czasu zamiast pozycji paletki. **Znikająca piłka** po 1,5 s znika na 2 s. Widać dym, winietę, przekreślone oko z licznikiem i błysk powrotu. Właściciel widzi półprzezroczysty obiekt, widz pełny.
+- Po golu z ulti lub zwycięskim punkcie serwer wstrzymuje grę. Klient odtwarza ostatnie 1,5 s akcji w tempie 0,5× i zatrzymuje kadr na 0,3 s. **Spacja** lub **Pomiń** oddaje głos za zakończeniem powtórki. Potrzebne są oba głosy, bot głosuje automatycznie. Widzowie nie głosują.
+
+Klient przechowuje 3 s stanów. Podczas gry serwer usuwa ukryte współrzędne z pakietów rywala. Dopiero zdarzenie gola z powtórką uzupełnia próbki według czasu serwera. Opóźnienie obejmuje również podsumowanie, a serwer ignoruje sterowanie w czasie powtórki. Helmet ustawia CSP z zasobami lokalnymi, obrazami data: i połączeniami Socket.IO do tego samego hosta. Osadzanie strony w ramkach jest wyłączone.

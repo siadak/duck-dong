@@ -67,6 +67,7 @@ import { CLASSIC } from "../public/shared/config.js";
 import { configure } from "../server/lobby.js";
 test("wspólne CLASSIC przy tworzeniu i resecie, role i gotowość", () => {
   assert.deepEqual(CLASSIC, {
+    advantage: false,
     wall: true,
     pickups: true,
     rounds: "all",
@@ -81,6 +82,7 @@ test("wspólne CLASSIC przy tworzeniu i resecie, role i gotowość", () => {
       q = { online: true, ready: true };
     const room = {
       state: game({
+        advantage: true,
         rounds: "selected",
         selected: ["gold"],
         special: "super",

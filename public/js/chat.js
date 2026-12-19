@@ -90,13 +90,14 @@ function stands(socket) {
     }
     refresh();
   });
-  socket.on("chat", (m) => {
+  socket.on("chat", (m) => bubble(m, BUBBLE));
+  function bubble(m, duration) {
     const seat = seats.get(m.uid);
     if (!seat) return;
     seat.firstChild.textContent = m.text.slice(0, 18);
     clearTimeout(seat.timer);
-    seat.timer = setTimeout(() => (seat.firstChild.textContent = ""), BUBBLE);
-  });
+    seat.timer = setTimeout(() => (seat.firstChild.textContent = ""), duration);
+  }
   socket.on("fx", (e) => {
     if (e.type === "point")
       for (const seat of seats.values())
@@ -109,8 +110,46 @@ function stands(socket) {
           480,
         );
   });
+  let uid;
+  socket.on("joined", (data) => (uid = data.uid));
+  const setting = document.querySelector("#emoteSetting input");
+  setting.checked = localStorage.emotes !== "off";
+  setting.onchange = () =>
+    (localStorage.emotes = setting.checked ? "on" : "off");
+  socket.on("emote", (m) => {
+    if (m.uid !== uid && !setting.checked) return;
+    const text = EMOTES[m.index];
+    if (m.side < 0) bubble({ ...m, text }, EMOTE_MS);
+    else showEmote(m.side, text);
+    play(m.index === 0 ? "quack" : "emote");
+  });
+  document.addEventListener("keydown", (e) => {
+    if (
+      e.repeat ||
+      !socket.connected ||
+      e.target.matches("input,textarea,select,[contenteditable]") ||
+      e.ctrlKey ||
+      e.altKey ||
+      e.metaKey
+    )
+      return;
+    const index = Number(e.key) - 1;
+    if (EMOTES[index]) socket.emit("emote", index);
+  });
   return (value) => {
     waiting = value;
     refresh();
   };
 }
+if (!matchMedia("(pointer: fine)").matches) {
+  const input = document.querySelector("#chat input");
+  function fitKeyboard() {
+    if (document.activeElement === input)
+      input.scrollIntoView({ block: "nearest" });
+  }
+  window.visualViewport?.addEventListener("resize", fitKeyboard);
+  input.addEventListener("focus", () => requestAnimationFrame(fitKeyboard));
+}
+import { EMOTES, EMOTE_MS } from "../shared/config.js";
+import { showEmote } from "./render.js";
+import { play } from "./audio.js";

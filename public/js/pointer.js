@@ -102,6 +102,10 @@ export function pointer(canvas, socket, getPaddle, setTarget) {
     update(next) {
       if (next !== "start") started = false;
       phase = next;
+      if (next === "replay") {
+        refresh();
+        return;
+      }
       if (!active()) {
         if (locked()) document.exitPointerLock();
         position = null;

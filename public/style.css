@@ -918,3 +918,201 @@ article:has(#summary:not([hidden])) {
     height: 14px;
   }
 }
+#mobileInfo {
+  color: #50ecd7;
+  line-height: 1.45;
+  margin: 12px 0;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+@media not (pointer: fine) {
+  body {
+    place-items: start center;
+    min-height: 0;
+  }
+  #legend {
+    display: none;
+  }
+  header strong {
+    font-size: 8px;
+  }
+  header .row {
+    font-size: 11px;
+  }
+  section:has(
+    > #menu:not([hidden]),
+    > #auth:not([hidden]),
+    > #editor:not([hidden]),
+    > #room:not([hidden]),
+    > #records:not([hidden])
+  ) {
+    min-height: 480px;
+    background: #151330;
+  }
+  section:has(
+      > #menu:not([hidden]),
+      > #auth:not([hidden]),
+      > #editor:not([hidden]),
+      > #room:not([hidden]),
+      > #records:not([hidden])
+    )
+    > canvas {
+    display: none;
+  }
+  #menu,
+  #auth,
+  #editor {
+    left: 5%;
+    width: 90%;
+    font-size: 15px;
+  }
+  #room,
+  #room span,
+  #teams span,
+  #records,
+  article,
+  #summary {
+    font-size: 13px;
+  }
+  #teams {
+    grid-template-columns: 1fr;
+  }
+  #bench {
+    grid-template-columns: 1fr 1fr;
+  }
+  button,
+  input,
+  select {
+    min-height: 34px;
+  }
+  #social {
+    flex-direction: column;
+    align-items: stretch;
+    font-size: 14px;
+  }
+  #stands {
+    flex: auto;
+    padding-top: 1.5em;
+  }
+  #stands canvas {
+    width: 7cqw;
+  }
+  #messages {
+    height: 6em;
+  }
+  #chat input {
+    font-size: 16px;
+    min-width: 0;
+  }
+  #chat summary {
+    padding: 7px;
+  }
+  #chat {
+    flex: auto;
+  }
+  #chat:focus-within #messages {
+    height: 2.8em;
+  }
+  #chat:focus-within {
+    scroll-margin-bottom: 8px;
+  }
+  #guide {
+    font-size: 15px;
+    padding: 12px;
+  }
+  #guide h2,
+  #guide h3 {
+    font-size: 12px;
+  }
+  #setup.editing {
+    font-size: 14px;
+  }
+}
+#fullscreen {
+  width: auto;
+  font-size: 1.2em;
+  line-height: 1;
+}
+#emoteSetting {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  margin: 0.55em 0;
+  color: #50ecd7;
+}
+#emoteSetting input {
+  margin: 0;
+  width: auto;
+  accent-color: #50ecd7;
+}
+#legend {
+  gap: 0.4em;
+  flex-wrap: wrap;
+}
+#replay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  color: white;
+  font: bold clamp(10px, 1.3vw, 20px) monospace;
+  background:
+    radial-gradient(ellipse, transparent 50%, #000a),
+    repeating-linear-gradient(#0002 0 1px, transparent 1px 4px);
+  overflow: hidden;
+}
+#replay:before {
+  content: "";
+  position: absolute;
+  inset: -10%;
+  background: repeating-radial-gradient(#fff1, transparent 2px, #0001 3px);
+  background-size: 7px 11px;
+  animation: noise 0.18s steps(5) infinite;
+}
+@keyframes noise {
+  to {
+    transform: translate(11px, -23px);
+  }
+}
+#replay div {
+  position: absolute;
+  width: 100%;
+  background: black;
+  padding: 0.45em 1em;
+  text-align: left;
+  box-sizing: border-box;
+}
+#replay div:first-child:before {
+  content: "● ";
+  color: #f33;
+  animation: noiseBlink 0.6s steps(2) infinite alternate;
+}
+@keyframes noiseBlink {
+  to {
+    opacity: 0.15;
+  }
+}
+#replay div:last-child {
+  bottom: 0;
+  text-align: right;
+}
+#replay button {
+  pointer-events: auto;
+  font: inherit;
+  padding: 0.25em;
+}
+#replay strong {
+  position: absolute;
+  top: 65%;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  background: #141124eb;
+  color: #ffdb58;
+  font-size: 1.55em;
+}
+#replay strong:not(:empty) {
+  padding: 0.55em;
+}

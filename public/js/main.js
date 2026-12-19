@@ -30,6 +30,9 @@ import {
   soundtrack,
 } from "./audio.js";
 const $ = (q) => document.querySelector(q);
+import { spectatorOnly } from "./device.js";
+$("#mobileInfo").hidden = !spectatorOnly;
+for (const id of ["#friend", "#bot"]) $(id).disabled = spectatorOnly;
 const canvas = $("#board"),
   form = $("#setup"),
   panel = $("article"),
@@ -88,7 +91,10 @@ function rules(settings) {
     "Ulti · " +
       (catalog.specials.find((d) => d.id === settings.special)?.name ??
         (settings.special === "ban" ? "Bany" : "Losowe")),
-    "Do " + settings.limit + " pkt",
+    "Do " +
+      settings.limit +
+      " pkt · przewaga 2 pkt " +
+      (settings.advantage ? "wł." : "wył."),
     "Znajdźki " + (settings.pickups ? "wł." : "wył."),
     "Ściana " + (settings.wall ? "wł." : "wył."),
   ].join(" · ");
@@ -108,6 +114,7 @@ function message(title, detail = "", action = "", handler = null) {
 }
 function readOptions() {
   return {
+    advantage: $("#advantage").value === "on",
     special: $("#special").value,
     rounds: $("#rounds").value,
     frequency: $("#frequency").value,
@@ -132,6 +139,7 @@ function setOptions(opts) {
   for (const el of document.querySelectorAll("#selection input"))
     el.checked = opts.selected.includes(el.value);
   $("#special").value = opts.special;
+  $("#advantage").value = opts.advantage ? "on" : "off";
   $("#limit").value = opts.limit;
   form.querySelector(".fields").scrollTop = 0;
 }
@@ -169,6 +177,7 @@ socket.on("connect", () =>
     code,
 
     botLevel,
+    spectatorOnly,
     settings: readOptions(),
     guest: (localStorage.guestId ??= Array.from(
       crypto.getRandomValues(new Uint32Array(4)),
@@ -230,15 +239,35 @@ async function copy() {
     window.prompt("Skopiuj link", location.href);
   }
 }
+import { record, startReplay, playback } from "./replay.js";
+function skip() {
+  if (side >= 0) socket.emit("skipReplay");
+}
+socket.on("veil", (e) => {
+  effect({ ...e, type: "veil" });
+  if (!e.flash) play("puff");
+});
 socket.on("fx", (e) => {
+  if (e.replay) {
+    effect(e);
+    startReplay(e);
+    play("rewind");
+    return;
+  }
   if (e.type === "bonus") {
     notice(e.name + " · " + e.description, NOTICE);
     $("#notice").style.color = e.side ? "#50ecd7" : "#ffdb58";
   }
-  effect(e);
-  play(e.type);
+  if (e.speed == null) effect(e);
+  play(
+    e.type,
+    ["wall", "hit", "dashHit", "super"].includes(e.type)
+      ? (e.speed ?? Math.hypot(e.vx || 0, e.vy || 0))
+      : 0,
+  );
 });
 socket.on("state", (s) => {
+  record(s, side, skip);
   if (s.phase === "waiting" && performance.now() < until) return;
   if (s.phase !== "waiting" && s.phase !== "over") until = 0;
   if (s.phase !== "waiting") {
@@ -252,7 +281,7 @@ socket.on("state", (s) => {
   $("#room").hidden = s.phase !== "waiting";
   updateChat(s, side);
   draft(s, side);
-  updateLegend(own ?? {}, s.bot);
+  updateLegend({ ...own, replaying: !!s.replay }, s.bot);
   if (s.phase === "waiting") {
     showLobby(s, side);
     if ($("#settings").hidden && form.classList.contains("editing"))
@@ -264,7 +293,13 @@ socket.on("state", (s) => {
     side < 0 ? null : s.paused && !s.mousePaused ? "paused" : s.phase,
   );
   predicted =
-    side < 0 || !prev || s.paused || s.phase === "over" || prev.phase === "over"
+    side < 0 ||
+    !prev ||
+    s.replay ||
+    prev.replay ||
+    s.paused ||
+    s.phase === "over" ||
+    prev.phase === "over"
       ? { ...own }
       : inputs.correct(predicted, own, s.acks[side], performance.now(), input);
   if (s.phase === "over" || (s.paused && !s.mousePaused)) {
@@ -273,6 +308,7 @@ socket.on("state", (s) => {
   if (s.phase === "waiting") input = null;
   if (s.phase === "break") predicted.dash = 0;
   if (
+    prev?.deadline !== s.deadline ||
     prev?.phase !== s.phase ||
     prev?.paused !== s.paused ||
     !!prev?.result !== !!s.result ||
@@ -281,11 +317,7 @@ socket.on("state", (s) => {
     frames = [];
     if (s.phase === "count" && prev?.phase === "waiting") notice("");
     if (s.mousePaused) message("");
-    else if (s.paused)
-      message(
-        "Gracz rozłączony",
-        "Czekamy na powrót do " + RETURN / 1000 + " s",
-      );
+    else if (s.paused) message("Gracz rozłączony");
     else if (s.phase === "waiting") {
       message("");
     } else if (s.phase === "over") {
@@ -315,6 +347,12 @@ socket.on("state", (s) => {
       summary(report, s);
     } else message("");
   }
+  if (s.deadline)
+    $("article h2").textContent =
+      s.disconnected +
+      " rozłączony · czekamy: " +
+      Math.max(0, Math.ceil((s.deadline - s.serverNow) / 1000)) +
+      " s";
   const count = s.phase === "count" ? Math.ceil(s.ticks / HZ) : 0;
   percussion(s, prev, count && count !== lastCount);
   lastCount = count;
@@ -322,6 +360,15 @@ socket.on("state", (s) => {
   if (frames.length > 30) frames.shift();
 });
 document.addEventListener("keydown", (e) => {
+  if (
+    e.code === "Space" &&
+    frames.at(-1)?.s.replay &&
+    !e.target.matches("input,textarea")
+  ) {
+    e.preventDefault();
+    if (!e.repeat) skip();
+    return;
+  }
   if (side >= 0 && e.code === "Space" && frames.at(-1)?.s.phase === "play") {
     e.preventDefault();
     if (!e.repeat && socket.connected) socket.emit("special");
@@ -349,6 +396,7 @@ canvas.onmousedown = (e) => {
   e.preventDefault();
   if (side < 0) return;
   if (e.button === 0) {
+    if (frames.at(-1)?.s.replay) return skip();
     mouse.capture();
     return;
   }
@@ -379,6 +427,7 @@ function sendInput(reliable = false) {
     !input ||
     !socket.connected ||
     !state ||
+    state.replay ||
     state.paused ||
     state.phase === "over"
   )
@@ -420,6 +469,11 @@ function paint(t) {
     }
     const newest = frames.at(-1);
     const s = newest.s;
+    if (s.replay) {
+      draw(playback(s, t - newest.t), t);
+      requestAnimationFrame(paint);
+      return;
+    }
     if (side >= 0 && !s.paused && s.phase === "play")
       advanceCooldown(predicted, dt);
     if (
@@ -461,7 +515,11 @@ function paint(t) {
         (side < 0 ? "—" : inputs.error.toFixed(1)) +
         " jedn.";
     const paddles = s.paddles.map((p, i) =>
-      i === side ? predicted : mix(a.s.paddles[i], b?.s.paddles[i]),
+      i === side
+        ? predicted
+        : p.invisible || a.s.paddles[i].invisible || b?.s.paddles[i].invisible
+          ? p
+          : mix(a.s.paddles[i], b?.s.paddles[i]),
     );
     draw(
       {

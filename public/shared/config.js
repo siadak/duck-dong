@@ -180,6 +180,7 @@ export const CHAT_LIMIT = 200,
   BUBBLE = 3000;
 export const CLICK_WAIT = 10 * HZ;
 export const CLASSIC = Object.freeze({
+  advantage: false,
   wall: true,
   pickups: true,
   rounds: "all",
@@ -188,3 +189,12 @@ export const CLASSIC = Object.freeze({
   limit: WIN,
   special: "ban",
 });
+export const MATCH_NOTICE = 1.5 * HZ;
+export const EMOTES = ["KWAK!", "GG", "TY KURWO!", "🔥"],
+  EMOTE_MS = 1500,
+  EMOTE_DELAY = 3000;
+export const REPLAY_MS = 1500,
+  FREEZE_MS = 300,
+  HISTORY_MS = 3000;
+export const PLAYER_COLORS = ["#ffdb58", "#50ecd7"],
+  VEIL = { zone: 0.105, edge: 0.32, smoke: 400, flash: 180 };

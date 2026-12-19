@@ -57,8 +57,36 @@ export function guide(data) {
   }
   section("Sterowanie", [
     [
+      "F",
+      "Włącz lub wyłącz pełny ekran. Esc zwalnia mysz. Na urządzeniach bez precyzyjnego wskaźnika możesz kibicować z linku i pisać na czacie.",
+    ],
+    [
+      "1–4",
+      "Wyślij emotkę na 1,5 s nad paletką lub na ławce. Kolejna po 3 s. Emotki innych wyłączysz w menu.",
+    ],
+    [
+      "Przewaga",
+      "Opcjonalnie po osiągnięciu limitu trzeba prowadzić dwoma punktami. Gramy bez górnej granicy. Złota piłka nadal daje dwa punkty.",
+    ],
+    [
+      "Piłka meczowa",
+      "Ramka wskazuje, kto może wygrać tę wymianę i cały mecz. Biała oznacza szansę obu graczy.",
+    ],
+    [
+      "Powtórka",
+      "Po golu z ulti i po zwycięskim punkcie zobaczysz 1,5 s akcji w zwolnieniu, także ukryte obiekty. Spacja lub Pomiń oddaje głos. Potrzeba obu graczy, bot zgadza się od razu.",
+    ],
+    [
+      "Rozłączenie",
+      "Licznik pokazuje pozostały czas na powrót. Po 30 s rywal wygrywa walkowerem.",
+    ],
+    [
+      "Dźwięk",
+      "Szybsze piłki brzmią wyżej, do oktawy przy 220 km/h. Ściany i cegły słychać ciszej.",
+    ],
+    [
       "CLASSIC",
-      "Przywraca znajdźki, ścianę, wszystkie rundy z szansą 25%, mecz do 7 i bany ulti. Poziom bota i czułość zostają. W lobby reset działa od razu i zmiana zeruje gotowość.",
+      "Przywraca znajdźki, ścianę, wszystkie rundy z szansą 25%, mecz do 7 bez wymogu przewagi i bany ulti. Poziom bota i czułość zostają. W lobby reset działa od razu i zmiana zeruje gotowość.",
     ],
     [
       "Statystyki",
