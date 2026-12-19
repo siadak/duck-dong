@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { arm, game, onHit, tick } from "../server/game.js";
 import { specials } from "../public/shared/specials/index.js";
-import { HZ, THICK, W, ZONE, SUPER_MAX } from "../public/shared/config.js";
+import { HZ, THICK, W, ZONE, POWER_MAX } from "../public/shared/config.js";
 import { fly, revealed } from "../public/shared/physics.js";
 function activate(id) {
   const s = game(),
@@ -71,9 +71,9 @@ test("Huragan ma limit, przeciwny wiatr znosi się", () => {
   assert.equal(p.hurricane, 4 * HZ);
   fly(b, 0.1, 1, s.paddles);
   assert.ok(b.vx > 400);
-  b.vx = SUPER_MAX - 1;
+  b.vx = POWER_MAX - 1;
   fly(b, 0.1, 1, s.paddles);
-  assert.equal(b.vx, SUPER_MAX);
+  assert.equal(b.vx, POWER_MAX);
   q.hurricane = 4 * HZ;
   b.vx = -400;
   fly(b, 0.1, 1, s.paddles);

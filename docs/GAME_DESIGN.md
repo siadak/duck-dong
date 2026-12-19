@@ -13,19 +13,19 @@ Duck Dong to Pong 1 na 1 online w przeglądarce, nastawiony na umiejętności. G
 - Paletka podąża za kursorem, ale serwer ogranicza jej maksymalną prędkość.
 
 ## Piłka
-- Średnica 10. Każde odbicie od paletki zwiększa prędkość o 6%, z górnym limitem.
+- Średnica 10. Przyrost zależy od prędkości i użytych mocy.
 - Kąt odbicia zależy od miejsca uderzenia w paletkę: środek = prosto, krawędź = ostro (maks. 60 stopni).
-- Hitstop: po odbiciu piłka zatrzymuje się na chwilę, 30–120 ms, dłużej przy większej prędkości.
+- Hitstop: po odbiciu piłka zatrzymuje się na chwilę, 30–200 ms, dłużej przy większej prędkości.
 - Cień tworzy najwyżej jedną kopię piłki.
 
-- Licznik pokazuje największą szybkość spośród piłek po przeliczeniu ×130/MAX. Start to 40 km/h, MAX to 130 km/h, limit specjalny to 163 km/h. Im większa szybkość, tym dłuższa smuga i cieplejszy kolor od białego przez żółty i pomarańczowy do czerwonego. Mocne uderzenia powiększają licznik.
+- Licznik pokazuje największą szybkość spośród piłek po przeliczeniu ×130/MAX. Start to 40 km/h, MAX to 130 km/h, limit ULTRA to 220 km/h. Im większa szybkość, tym dłuższa smuga i cieplejszy kolor od białego przez żółty i pomarańczowy do czerwonego. Mocne uderzenia powiększają licznik.
 
 ## Sterowanie
 Mysz przesuwa paletkę. LPM tylko przejmuje mysz, PPM uruchamia dash, spacja używa ulti, Esc zwalnia mysz.
 
 ## Dash (etap 2)
 - Zryw w stronę środka do 140 jednostek w 120 ms w granicach strefy. W pionie paletka nadal śledzi mysz, po zrywie wraca do kursora z normalnym ograniczeniem prędkości. Odnowienie trwa 1,5 s.
-- W trakcie zrywu i przez kolejne 80 ms odbicie daje mnożnik ×1,7 zamiast zwykłej premii za ruch w przód. Mnożnik łączy się z Super uderzeniem do 1,25 × MAX. Hitstop trwa 140 ms, a napis DASH!, wstrząs, dźwięk i ognista smuga sygnalizują trafienie.
+- W trakcie zrywu i przez kolejne 80 ms odbicie daje mnożnik ×1,7 zamiast zwykłej premii za ruch w przód. Mnożnik łączy się z Super uderzeniem do 180 km/h lub 220 km/h w kombinacji. Hitstop trwa od 140 do 200 ms, a napis DASH!, wstrząs, dźwięk i ognista smuga sygnalizują trafienie.
 
 ## Podkręt
 Zbierz Podkręt. Piłka skręca zgodnie z ruchem pionowym paletki, a przy bezruchu ku środkowi planszy. Smuga ma kolor gracza. Spin zaczyna się od 6 rad/s i słabnie o połowę co 0,6 s. Przy obrocie pozioma składowa prędkości zachowuje minimum 35%. Poniżej progu machnięcia ruch nie nadaje rotacji. Ruch do przodu poza dashem wzmacnia odbicie do 15%.
@@ -34,13 +34,13 @@ Zbierz Podkręt. Piłka skręca zgodnie z ruchem pionowym paletki, a przy bezruc
 - Każdy ładuje własny pasek. Odbicie daje od 2,5% na środku do 7,5% na krawędzi, liniowo względem odległości od środka. Po stracie punktu przybywa 5%.
 - Co 6–10 s niezależnie od znajdźek pojawia się gwiazdka, do dwóch naraz. Znika po 12 s i miga przez ostatnie 2 s. Trafienie piłką daje ostatniemu odbijającemu 12,5%, iskry, dźwięk i informację przy pasku.
 - Przy pełnym pasku spacja uruchamia Giganta, Magnes lub Huragan od razu. Pozostałe ulti uzbraja na 3 s. Bez odbicia w tym czasie pasek wraca do pełna.
-- **Superstrzał** mnoży prędkość wejściową przez 1,5 w przedziale 0,9–1,25 × MAX, dodaje spin 6 rad/s i hitstop 220 ms.
+- **Superstrzał** mnoży prędkość wejściową przez 1,5 z minimum 0,9 × MAX przed zastosowaniem innych mocy i dodaje spin 6 rad/s.
 - **Mur obronny** chroni własną krawędź przez 4 s od odbicia.
 - **Magnes** przez 3 s odpycha rywala od piłki w pionie.
 - **Gigant** mnoży aktualną długość paletki przez 2,5 na 5 s i współdziała z pozostałymi mnożnikami.
 - **Teleport** przenosi piłkę do X = W − X przy stałym Y, z ograniczeniem do 120 jednostek przed przednią krawędzią rywala. Błysk i zatrzymanie trwają 250 ms.
 - **Cień** dodaje fałszywą piłkę pod kątem różniącym się o 12°. Obaj widzą nieco przygaszoną kopię z migoczącym obrysem. Cień nie zbiera przedmiotów, nie niszczy cegieł, przenika przez paletkę i znika za planszą bez punktu.
-- **Huragan** przez 4 s przyspiesza piłki poziomo w stronę rywala o 260 jednostek/s². Limit wynosi 1,25 × MAX. Przeciwne wiatry znoszą się.
+- **Huragan** przez 4 s przyspiesza piłki poziomo w stronę rywala o 260 jednostek/s². Obowiązują limity mocy i ULTRA. Przeciwne wiatry znoszą się.
 
 ## Ściana z cegieł
 - Co 3 punkty łącznie, poza rundami specjalnymi, ściana miga przez sekundę, a potem stoi do końca wymiany. Ma grubość 6 i 23 pełne segmenty o wysokości ok. 19,6 jednostki.
@@ -62,6 +62,12 @@ Czat przechowuje 50 ostatnich wpisów wraz z komunikatami systemowymi. Możesz w
 
 Wybierz Wszystkie (domyślnie), Wyłączone, Losowe (3 różne na każdy mecz) lub Wybrane. Pusta lista wyłącza rundy. Lobby pokazuje dostępne ikony, a pojedynek faktyczną pulę zapisaną w ustawieniach meczu. Po punkcie RZADKO daje 12%, CLASSIC 25% (domyślnie), CZĘSTO 40%, CHAOS 60%. Tylko CHAOS pozwala na kolejne rundy specjalne bez przerwy i przy piłce meczowej.
 
+### Prędkość w wersji 0.8.0
+
+Zwykłe odbicie zwiększa szybkość o 6% do 130 km/h. Szybsza piłka przy zwykłym odbiciu zachowuje 90% prędkości, co najmniej 130 km/h. Dash, Super uderzenie, Superstrzał i Huragan mają pojedynczo limit 180 km/h. Przy dwóch lub więcej mocach w chwili odbicia mnożniki działają razem przed ograniczeniem do 220 km/h. Huragan liczy się, gdy pcha piłkę w kierunku strzału. Jego przyspieszenie działa podczas lotu.
+
+Powyżej 130 km/h zatrzymanie po trafieniu rośnie liniowo od 120 ms (140 ms dla dasha) do 200 ms przy 220 km/h. Teleport zachowuje własną zapowiedź. Powyżej 180 km/h fioletowy licznik ULTRA i silniejszy wstrząs sygnalizują szybki strzał.
+
 ### Technika uderzenia
 
 Pionowe machnięcie powyżej 60% prędkości paletki (900 jednostek/s) nadaje rotację rosnącą liniowo do 2 rad/s przy 1500 jednostkach/s. Podkręt ma pierwszeństwo i daje 6 rad/s. Magnes odpycha paletkę rywala pionowo od najbliższej nadlatującej piłki przez 3 s z prędkością 500 jednostek/s. Klient i serwer stosują tę samą regułę. Na boisku mogą być tylko piłka i jej Cień.
@@ -77,7 +83,7 @@ Domyślnie włączone. Każda wymiana, także specjalna, ma 50% szans na jedną 
 - Deska daje na 10 s +50% długości Tobie lub −35% rywalowi z równą szansą.
 - Zamrożenie unieruchamia rywala na 1 s.
 - Znikająca piłka po 1,5 s znika rywalowi na 2 s. Zbierający widzi blady zarys.
-- Super uderzenie wzmacnia następne odbicie ×1,8 do 1,25 × MAX. Pojawia się SUPER! i czerwona smuga.
+- Super uderzenie wzmacnia następne odbicie ×1,8 do 180 km/h lub 220 km/h w kombinacji. Pojawia się SUPER! i czerwona smuga.
 - Podkręt nadaje następnemu odbiciu spin 6 rad/s zgodnie z ruchem pionowym, przy bezruchu ku środkowi planszy.
 
 - Niewidzialność ukrywa Twoją paletkę przed rywalem na 4 s. Ty widzisz półprzezroczystą paletkę, widzowie i bot widzą ją normalnie. Kolizje pozostają aktywne.

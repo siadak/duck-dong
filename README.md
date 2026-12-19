@@ -39,6 +39,12 @@ Czat przechowuje 50 ostatnich wpisów wraz z komunikatami systemowymi. Możesz w
 
 Wybierz Wszystkie (domyślnie), Wyłączone, Losowe (3 różne na każdy mecz) lub Wybrane. Pusta lista wyłącza rundy. Lobby pokazuje dostępne ikony, a pojedynek faktyczną pulę zapisaną w ustawieniach meczu. Po punkcie RZADKO daje 12%, CLASSIC 25% (domyślnie), CZĘSTO 40%, CHAOS 60%. Tylko CHAOS pozwala na kolejne rundy specjalne bez przerwy i przy piłce meczowej.
 
+### Prędkość w wersji 0.8.0
+
+Zwykłe odbicie zwiększa szybkość o 6% do 130 km/h. Szybsza piłka przy zwykłym odbiciu zachowuje 90% prędkości, co najmniej 130 km/h. Dash, Super uderzenie, Superstrzał i Huragan mają pojedynczo limit 180 km/h. Przy dwóch lub więcej mocach w chwili odbicia mnożniki działają razem przed ograniczeniem do 220 km/h. Huragan liczy się, gdy pcha piłkę w kierunku strzału. Jego przyspieszenie działa podczas lotu.
+
+Powyżej 130 km/h zatrzymanie po trafieniu rośnie liniowo od 120 ms (140 ms dla dasha) do 200 ms przy 220 km/h. Teleport zachowuje własną zapowiedź. Powyżej 180 km/h fioletowy licznik ULTRA i silniejszy wstrząs sygnalizują szybki strzał.
+
 ### Technika uderzenia
 
 Pionowe machnięcie powyżej 60% prędkości paletki (900 jednostek/s) nadaje rotację rosnącą liniowo do 2 rad/s przy 1500 jednostkach/s. Podkręt ma pierwszeństwo i daje 6 rad/s. Magnes odpycha paletkę rywala pionowo od najbliższej nadlatującej piłki przez 3 s z prędkością 500 jednostek/s. Klient i serwer stosują tę samą regułę. Na boisku mogą być tylko piłka i jej Cień.
@@ -54,7 +60,7 @@ Domyślnie włączone. Każda wymiana, także specjalna, ma 50% szans na jedną 
 - Deska daje na 10 s +50% długości Tobie lub −35% rywalowi z równą szansą.
 - Zamrożenie unieruchamia rywala na 1 s.
 - Znikająca piłka po 1,5 s znika rywalowi na 2 s. Zbierający widzi blady zarys.
-- Super uderzenie wzmacnia następne odbicie ×1,8 do 1,25 × MAX. Pojawia się SUPER! i czerwona smuga.
+- Super uderzenie wzmacnia następne odbicie ×1,8 do 180 km/h lub 220 km/h w kombinacji. Pojawia się SUPER! i czerwona smuga.
 - Podkręt nadaje następnemu odbiciu spin 6 rad/s zgodnie z ruchem pionowym, przy bezruchu ku środkowi planszy.
 
 - Niewidzialność ukrywa Twoją paletkę przed rywalem na 4 s. Ty widzisz półprzezroczystą paletkę, widzowie i bot widzą ją normalnie. Kolizje pozostają aktywne.

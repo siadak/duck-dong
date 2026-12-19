@@ -61,7 +61,7 @@ test("szybka piłka i ruchoma paletka, zatrzymanie po kontakcie", () => {
   b.vx = -5000;
   const inputs = [{ x: 200, y: H / 2 }, s.paddles[1]];
   simulate(s, inputs, 1 / HZ, () => {});
-  assert.equal(b.vx, MAX);
+  assert.equal(b.vx, 5000 * 0.9);
   const x = b.x;
   simulate(s, inputs, 1 / HZ, () => {});
   assert.equal(b.x, x);

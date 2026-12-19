@@ -101,6 +101,14 @@ export function guide(data) {
   ]);
   section("Uderzenia i pasek", [
     [
+      "Prędkość",
+      "Zwykłe odbicie dodaje 6% do 130 km/h. Powyżej tego progu zwykłe odbicie zachowuje 90% prędkości, co najmniej 130 km/h.",
+    ],
+    [
+      "ULTRA",
+      "Dash, Super uderzenie, Superstrzał lub Huragan dają limit 180 km/h. Połącz moce przy odbiciu, aby osiągnąć 220 km/h. Mnożniki działają razem. Powyżej 180 km/h licznik świeci na fioletowo. Pauza po trafieniu rośnie do 200 ms.",
+    ],
+    [
       "Machnięcie",
       "Pionowy ruch powyżej 60% prędkości nadaje do 2 rad/s rotacji. Podkręt daje 6 rad/s.",
     ],
