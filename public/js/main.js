@@ -227,7 +227,7 @@ socket.on("state", (s) => {
     $("#manage").close();
   }
   if (s.phase !== "waiting" && help.open) help.close();
-  soundtrack(["waiting", "over"].includes(s.phase) ? "menu" : "match");
+  soundtrack(musicMode(s));
   const prev = frames.at(-1)?.s;
   const own = s.paddles[side];
   $("#room").hidden = s.phase !== "waiting";
@@ -515,3 +515,4 @@ account(() => {
     form.requestSubmit();
   } else showMenu();
 });
+import { musicMode } from "./music-mode.js";

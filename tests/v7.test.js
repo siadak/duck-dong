@@ -230,3 +230,15 @@ test("progi i wyjątki CHAOS", () => {
     }
   }
 });
+import { musicMode } from "../public/js/music-mode.js";
+for (const limit of [5, 7, 11])
+  test("muzyka do " + limit, () => {
+    const mode = (phase, a, b) =>
+      musicMode({ phase, score: [a, b], settings: { limit } });
+    assert.equal(mode("waiting", 0, 0), "lobby");
+    assert.equal(mode("play", 0, 0), "normal");
+    assert.equal(mode("play", limit - 2, limit - 3), "close");
+    assert.equal(mode("break", limit - 2, limit - 1), "point");
+    assert.equal(mode("play", limit - 1, limit - 3), "normal");
+    assert.equal(mode("over", limit, limit - 1), "menu");
+  });
