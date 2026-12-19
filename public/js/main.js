@@ -303,6 +303,7 @@ socket.on("fx", (e) => {
   );
 });
 socket.on("state", (s) => {
+  walker.hidden = s.phase !== "waiting";
   record(s, side, skip);
   if (s.phase === "waiting" && performance.now() < until) return;
   if (s.phase !== "waiting" && s.phase !== "over") until = 0;
@@ -661,6 +662,8 @@ const createCup = cupUI({
 });
 import { initUI, hint } from "./ui.js";
 initUI();
+import { creditDuck } from "./credit.js";
+const walker = creditDuck();
 account(() => {
   if (createCup.init(code)) return;
   if (code) {
