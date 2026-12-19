@@ -28,6 +28,8 @@ import {
   DASH_SPEED,
   DASH_CD,
   CURVE_SPIN,
+  MAGNET_PULL,
+  WIND_FORCE,
   HALF_LIFE,
   MIN_X,
   PUSH,
@@ -112,7 +114,26 @@ export function rotate(b, angle) {
   b.vx = dir * speed * Math.cos(a);
   b.vy = speed * Math.sin(a);
 }
-export function fly(b, dt, speedFactor = 1) {
+export function revealed(b, viewer) {
+  return (
+    b.fake &&
+    (viewer === b.last || (viewer ? b.x >= W - ZONE / 2 : b.x <= ZONE / 2))
+  );
+}
+export function fly(b, dt, speedFactor = 1, paddles = []) {
+  const receiver = paddles[Number(b.vx > 0)];
+  const wind =
+    Number(!!paddles[0]?.hurricane) - Number(!!paddles[1]?.hurricane);
+  if (wind || receiver?.magnet) {
+    if (receiver?.magnet)
+      b.vy += MAGNET_PULL * clamp((receiver.y - b.y) / LENGTH, -1, 1) * dt;
+    b.vx += wind * WIND_FORCE * dt;
+    const speed = Math.hypot(b.vx, b.vy);
+    if (speed > SUPER_MAX) {
+      b.vx *= SUPER_MAX / speed;
+      b.vy *= SUPER_MAX / speed;
+    }
+  }
   if (b.duck != null) {
     b.duck -= dt;
     if (b.duck <= 0) {
@@ -215,6 +236,7 @@ export function simulate(s, inputs, dt, emit, onHit = () => false, hooks = {}) {
       );
     });
     for (const b of s.balls) {
+      if (b.gone) continue;
       const r = b.radius ?? R;
       if (b.held != null) {
         const owner = s.paddles[b.held],
@@ -234,9 +256,10 @@ export function simulate(s, inputs, dt, emit, onHit = () => false, hooks = {}) {
         b.stop = Math.max(0, b.stop - h * 1000);
         continue;
       }
+      delete b.origin;
       const oldX = b.x;
-      fly(b, h, s.paddles[Number(b.vx > 0)].slow ? SLOW : 1);
-      if (wallBounce(b, oldX, s.wall, true)) {
+      fly(b, h, s.paddles[Number(b.vx > 0)].slow ? SLOW : 1, s.paddles);
+      if (wallBounce(b, oldX, s.wall, !b.fake)) {
         hooks.endFlight?.(s, b);
         emit("wall", b);
       }
@@ -244,6 +267,10 @@ export function simulate(s, inputs, dt, emit, onHit = () => false, hooks = {}) {
         b.y = clamp(b.y, r, H - r);
         b.vy *= -1;
         emit("wall", b);
+      }
+      if (b.fake) {
+        if (b.x < -r || b.x > W + r) b.gone = true;
+        continue;
       }
       if (s.pickup || s.items?.length || s.stars?.length)
         hooks.collect?.(s, b, emit);
@@ -256,7 +283,8 @@ export function simulate(s, inputs, dt, emit, onHit = () => false, hooks = {}) {
         const incoming = Math.hypot(b.vx, b.vy);
         const smashed = reflect(b, p);
         b.last = p.side;
-        if (p.glue) hooks.consume?.(s, "glue", p, b, inputs[p.side]);
+        if (p.glue && !p.armed)
+          hooks.consume?.(s, "glue", p, b, inputs[p.side]);
         const special = onHit(b, p, incoming, s);
         emit(
           special ? "super" : b.fire ? "dashHit" : smashed ? "smash" : "hit",
@@ -275,6 +303,7 @@ export function simulate(s, inputs, dt, emit, onHit = () => false, hooks = {}) {
       if (b.x < -r || b.x > W + r) return Number(b.x < 0);
     }
   }
+  if (s.balls.some((b) => b.gone)) s.balls = s.balls.filter((b) => !b.gone);
 }
 
 // Keep the local dash clock even when an older snapshot still shows a dash.
@@ -310,14 +339,14 @@ export function extrapolateBall(ball, elapsedMs, paddles = [], wall) {
       : Math.ceil((Math.hypot(b.vx, b.vy) * dt) / STEP);
   for (let i = 0; i < n; i++) {
     const before = b.x;
-    fly(b, dt / n, paddles[Number(b.vx > 0)]?.slow ? SLOW : 1);
+    fly(b, dt / n, paddles[Number(b.vx > 0)]?.slow ? SLOW : 1, paddles);
     wallBounce(b, before, wall);
     if (b.y < r || b.y > H - r) {
       b.y = 2 * (b.y < r ? r : H - r) - b.y;
       b.vy *= -1;
     }
     const p = paddles[Number(b.vx > 0)];
-    if (!p) continue;
+    if (!p || b.fake) continue;
     const dir = Math.sign(b.vx),
       face = p.x - dir * (THICK / 2 + (b.radius ?? R));
     if (

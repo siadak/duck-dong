@@ -59,7 +59,10 @@ export function guide(data) {
       "Zbierz skill piłką, aby odblokować trzy uderzenia. Bez skilla LPM nic nie robi.",
     ],
     ["PPM", "Kliknij, aby wykonać dash do środka."],
-    ["Spacja", "Przy pełnym pasku uzbrój specjal na 3 s."],
+    [
+      "Spacja",
+      "Przy pełnym pasku uruchom ulti. Gigant, Magnes i Huragan działają od razu. Pozostałe wymagają odbicia w ciągu 3 s.",
+    ],
     ["Esc", "Zwolnij mysz, w meczu z botem włączysz też pauzę."],
   ]);
   section("Uderzenia i pasek", [
@@ -81,8 +84,20 @@ export function guide(data) {
       "Traf piłką, aby dostać 25% jako ostatni odbijający. Gwiazdy znikają po 12 s.",
     ],
   ]);
-  section("Specjale meczu", data.specials);
-  section("Bonusy", data.bonuses);
+  section("Ulti meczu", [
+    [
+      "Bany",
+      "Gospodarz i rywal banują po jednym ulti. Po 20 s serwer banuje losowo. Z pozostałych losuje wspólne ulti.",
+    ],
+    ...data.specials,
+  ]);
+  section("Bonusy", [
+    [
+      "Pula",
+      "Wszystkie, losowe cztery albo wyłączone. Skille i gwiazdki pojawiają się zawsze.",
+    ],
+    ...data.bonuses,
+  ]);
   section("Rundy specjalne", data.rounds);
   section("Ściana z cegieł", [
     [

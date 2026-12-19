@@ -94,7 +94,9 @@ export function countdown(s) {
 }
 export function arm(p) {
   if (p.meter === FULL && !p.armed) {
-    p.armed = ARM;
+    const def = specials.get(p.special);
+    if (def.instant) def.apply(null, 0, p);
+    else p.armed = ARM;
     p.meter = 0;
   }
 }
@@ -129,6 +131,10 @@ export function tick(s, inputs, emit, bot) {
   bonuses.advanceBonuses(s);
   for (const p of s.paddles) if (p.defense) p.defense--;
   const winner = simulate(s, inputs, 1 / HZ, emit, onHit, bonuses);
+  for (const p of s.paddles) {
+    const def = specials.get(p.special);
+    if (def.instant && p[def.id] && !--p[def.id]) def.expire?.(p);
+  }
   if (s.wall?.warn) s.wall.warn--;
   for (const p of s.paddles) if (p.armed && !--p.armed) p.meter = FULL;
   if (winner === undefined) return;

@@ -1,6 +1,6 @@
 import { skills } from "../shared/skills.js";
-import { SKILL_BLINK } from "../shared/config.js";
-import { kmh } from "../shared/physics.js";
+import { SHADOW_ALPHA, TELEPORT_STOP, SKILL_BLINK } from "../shared/config.js";
+import { revealed, kmh } from "../shared/physics.js";
 import {
   SLOW,
   SPEED_COLORS,
@@ -275,6 +275,19 @@ export function draw(s, t) {
     rect(x - 9, y - 9, 18, 18, "#26143c");
     glyph(skills[pickup.id].sprite, x - 7, y - 7, "white", 2);
   }
+  for (const p of s.paddles)
+    if (p.hurricane) {
+      for (let j = 0; j < 28; j++) {
+        const x = ((t * 0.35 + j * 71) % 540) - 30;
+        rect(
+          p.side ? WIDTH - x : x,
+          (j * 83) % HEIGHT,
+          16 + (j % 18),
+          1,
+          colors[p.side] + "55",
+        );
+      }
+    }
   for (const star of s.stars)
     if (star.expires - s.time > STAR_BLINK || Math.floor(t / BLINK) % 2)
       glyph(
@@ -362,6 +375,15 @@ export function draw(s, t) {
       rect(left, top + HUD.icon + 2, HUD.icon * ratio, 2, frame);
     });
     layer = c;
+    if (p[p.special] && registry.get(p.special).instant)
+      label(
+        def.name + " " + Math.ceil(p[p.special] / HZ) + " s",
+        x + 78,
+        17,
+        6,
+        colors[i],
+        92,
+      );
     if (p.defense) rect(i ? WIDTH - 4 : 0, 0, 4, HEIGHT, "#be91ff");
     if (p.shield)
       rect(i ? WIDTH - HUD.barWidth : 0, 0, HUD.barWidth, HEIGHT, colors[i]);
@@ -442,10 +464,25 @@ export function draw(s, t) {
   for (const b of s.balls) {
     const speed =
       Math.hypot(b.vx, b.vy) * (s.paddles[Number(b.vx > 0)].slow ? SLOW : 1);
-    fastest = Math.max(fastest, speed);
+    if (!b.fake) fastest = Math.max(fastest, speed);
     if (!visible(b, s.viewer)) {
       trails.delete(b.id);
       continue;
+    }
+    const alpha = revealed(b, s.viewer) ? SHADOW_ALPHA : 1;
+    if (b.origin != null && b.stop > 0) {
+      trails.delete(b.id);
+      for (const pos of [b.origin, b.x]) {
+        const radius = 6 + 14 * (1 - b.stop / TELEPORT_STOP);
+        c.strokeStyle = "white";
+        c.lineWidth = 2;
+        c.strokeRect(
+          Math.round(pos * scale - radius),
+          Math.round(b.y * scale - radius),
+          Math.round(2 * radius),
+          Math.round(2 * radius),
+        );
+      }
     }
     const r = b.radius ?? R,
       ratio = Math.min(1, Math.max(0, (speed - START) / (MAX - START)));
@@ -467,7 +504,7 @@ export function draw(s, t) {
       if (path.length > limit) path.splice(0, path.length - limit);
       trails.set(b.id, path);
       path.forEach(({ x, y }, i) => {
-        c.globalAlpha = (0.7 * i) / path.length;
+        c.globalAlpha = (alpha * (0.7 * i)) / path.length;
         rect(
           x * scale - 2,
           y * scale - 2,
@@ -484,6 +521,7 @@ export function draw(s, t) {
       });
       c.globalAlpha = 1;
     }
+    c.globalAlpha = alpha;
     if (s.round?.id === "gold")
       rect(
         (b.x - r) * scale - 2,
@@ -509,6 +547,7 @@ export function draw(s, t) {
         2 * r * scale,
         color,
       );
+    c.globalAlpha = 1;
   }
   if (fogged(s.paddles, s.viewer)) {
     c.globalAlpha = FOG_ALPHA;
