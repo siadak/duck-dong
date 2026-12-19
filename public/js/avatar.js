@@ -121,7 +121,7 @@ export function editAvatar(done) {
     if (!player.id) return done();
     try {
       player.avatar = await api("/avatar", { ...values, field: field() });
-      player.field = field();
+      Object.assign(player, await api("/me"));
       form.hidden = true;
       done();
     } catch (err) {

@@ -10,6 +10,7 @@ import { memory } from "./memory.js";
 export async function database(url = process.env.DATABASE_URL) {
   if (!url) {
     console.warn("Brak DATABASE_URL. Profile i mecze znikną po restarcie.");
+    console.log("UNLOCK_ALL_FIELDS_FOR: odblokowano boiska dla 0 kont");
     return memory();
   }
   const uri = new URL(url);
@@ -47,11 +48,17 @@ export async function postgres(pool) {
  CREATE INDEX IF NOT EXISTS matches_left ON matches(player1_id,created_at DESC);
  CREATE INDEX IF NOT EXISTS matches_right ON matches(player2_id,created_at DESC);
  `);
-  if (recipients().length)
-    await query(
-      "update players set unlocked_fields=$1 where nick_lower=any($2::text[])",
-      [JSON.stringify(allIds), recipients()],
-    );
+  const count = recipients().length
+    ? (
+        await query(
+          "update players set unlocked_fields=$1 where nick_lower=any($2::text[])",
+          [JSON.stringify(allIds), recipients()],
+        )
+      ).rowCount
+    : 0;
+  console.log(
+    "UNLOCK_ALL_FIELDS_FOR: odblokowano boiska dla " + count + " kont",
+  );
   const one = async (sql, ...values) => (await query(sql, values)).rows[0];
   return {
     saveCup: (t) => retryConnection(() => save(pool, t)),
