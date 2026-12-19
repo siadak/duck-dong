@@ -56,7 +56,15 @@ Duck Dong to Pong 1 na 1 online w przeglądarce, nastawiony na umiejętności. G
 - Pojawiają się w losowych miejscach środkowej części planszy (poza strefami paletek), co 8–15 s, maks. 2 naraz.
 - Zbiera się je, trafiając piłką. Bonus dostaje gracz, który ostatni odbił tę piłkę.
 - Każdy bonus to osobny plik w rejestrze: id, nazwa, ikona pixel art, czas działania, cel (ja/rywal), funkcje apply i remove. Dodanie bonusu = jeden nowy plik.
-- Gospodarz wybiera niezależnie bonusy, ścianę i rundy specjalne. Domyślnie wszystkie trzy ustawienia są włączone, gość widzi je przed dołączeniem. Rewanż zachowuje wybór i resetuje stan gry.
+- Gospodarz ustawia tryb bonusów niezależnie od ściany i rund specjalnych. Przed potwierdzeniem gry gość widzi reguły pokoju.
+
+### Draft i pula meczu
+- Domyślne **Banowanie** wyklucza cztery bonusy, więc w grze zostaje 11 z 15. **Wybieranie** ogranicza pulę do czterech wskazanych bonusów. **Losowe** losuje cztery różne bonusy bez draftu. **Wyłączone** pomija draft i pozostawia pustą pulę. Gwiazdki działają w każdym trybie.
+- W fazie `draft` zaczyna gospodarz. Gracze na zmianę wykonują po dwa ruchy. Najedź na kafelek, aby przeczytać opis, czas i cel. Kliknięcie przypina wybór do zatwierdzenia. U góry widać historię z awatarami i zegar. Przekreślenie oznacza ban, kolor ramki wskazuje wybierającego.
+- Serwer przyjmuje `draftPick` z polem `id` tylko od aktywnego gracza i odrzuca błędne lub powtórzone identyfikatory. Po 20 s gry sam losuje dostępny ruch. Rozłączenie wstrzymuje zegar i możliwość wyboru. Bot wykonuje ruch po 1–2 s. Trudny bot w Banowaniu w pierwszej kolejności usuwa Zamrożenie i Odwrócone sterowanie.
+- Serwer zapisuje tryb w `settings.bonuses`, ruchy lub wynik losowania w `settings.draft` i dopuszczone bonusy w `settings.pool`. Z tej puli powstają przedmioty podczas meczu. Ustawienia trafiają do historii zapisanych meczów. Rewanż zachowuje tryb i powtarza wybór lub losowanie.
+
+### Rejestr
 - Lista bonusów:
   1. Długa paletka: +50% długości, 10 s
   2. Krótka paletka rywala: -35% długości, 10 s
@@ -84,6 +92,7 @@ Duck Dong to Pong 1 na 1 online w przeglądarce, nastawiony na umiejętności. G
 
 ## Wygląd i dźwięk
 - Pixel art: gra rysowana na niskiej rozdzielczości wewnętrznej (480 x 270) i skalowana bez wygładzania (imageSmoothingEnabled = false, image-rendering: pixelated). Fizyka liczy się w jednostkach 800 x 450, niezależnie od rysowania.
+- Plansza zajmuje największą całkowitą wielokrotność 480 × 270 mieszczącą się wraz z interfejsem. Poniżej skali 2× gra dopuszcza skalę ułamkową. Nałożony canvas HUD ma rozmiar planszy w CSS pomnożony przez devicePixelRatio. Po zmianie rozmiaru okna lub gęstości ekranu przelicza rozdzielczość. Napisy trafiają na pełne piksele. Press Start 2P używa wielokrotności 8 px. Długi tekst zmniejszamy lub skracamy.
 - Sprite'y zapisane w kodzie jako tablice znaków z paletą kolorów.
 - Kaczka-maskotka na ekranie startowym, mała kaczka cieszy się po zdobytym punkcie.
 - Kolory graczy: lewy żółty, prawy turkusowy. Ciemne tło.
@@ -93,7 +102,7 @@ Duck Dong to Pong 1 na 1 online w przeglądarce, nastawiony na umiejętności. G
 
 ## Online
 - Pokój przez link (/?room=KOD), kod 6 znaków. Zaproszenie przechodzi przez profil lub tryb gościa prosto do poczekalni. Drugi gracz widzi ustawienia i potwierdza start.
-- Gra startuje po odliczaniu 3, 2, 1, gdy jest dwóch graczy. Trzecia osoba widzi „Pokój jest pełny”.
+- Po potwierdzeniu przez obu graczy pokój przechodzi z `waiting` przez opcjonalny `draft`, następnie `intro`, `count` i `play`. Podczas 4 s zapowiedzi wjeżdżają awatary z emblematami i nickami. Profile mają Elo, bot ma poziom. Na dole widać wspólną supermoc i wynik draftu lub losowania. Po sekundzie pojawia się VS z błyskiem i wstrząsem. Werbel, bęben i talerz korzystają z przełącznika efektów, muzyka z osobnego ustawienia. Przez 3 s odliczania pozostaje widoczna supermoc. Każda cyfra ma uderzenie bębna, a start akcent. Trzecia osoba widzi „Pokój jest pełny”.
 - Rozłączenie: gra pauzuje, drugi gracz widzi komunikat. Powrót tym samym linkiem w ciągu 30 s przywraca gracza na jego miejsce; potem aktywny mecz kończy się walkowerem. Po powrocie podczas wymiany lub przerwy po punkcie gra wznawia się po 3 s odliczania z zachowaniem wyniku i pozycji piłki.
 - Po meczu ekran wyniku i „Rewanż”, nowa gra startuje, gdy obaj klikną.
 
