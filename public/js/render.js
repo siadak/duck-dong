@@ -24,7 +24,14 @@ export function setIcons(items, defs, roundDefs) {
   for (const icon of icons) registry.set(icon.id, icon);
 }
 
-import { BLINK, FULL, SUPER_STOP } from "../shared/config.js";
+import {
+  BLINK,
+  FULL,
+  SUPER_FLASH,
+  POWER_MAX,
+  ULTRA_COLOR,
+  ULTRA_SHAKE,
+} from "../shared/config.js";
 import { DASH_CD } from "../shared/config.js";
 import {
   HUD,
@@ -289,6 +296,7 @@ export function draw(s, t) {
   const age = t - hit?.t;
   if (age < 150) {
     const force =
+      (Math.hypot(hit.vx, hit.vy) > POWER_MAX + 1e-8 ? ULTRA_SHAKE : 1) *
       (hit.type !== "hit" ? FX.shake * HUD.superShake : FX.shake) *
       Math.max(
         hit.fire ? 1 : 0,
@@ -645,13 +653,14 @@ export function draw(s, t) {
   if (s.phase === "play") {
     layer = hud;
     const pop = age < HIT_FX && hit.type !== "hit";
-    rect(192, 250, 96, 20, "#12132ed9");
+    const ultra = fastest > POWER_MAX + 1e-8;
+    rect(148, 250, 184, 20, "#12132ed9");
     label(
-      kmh(fastest) + " km/h",
+      (ultra ? "ULTRA " : "") + kmh(fastest) + " km/h",
       240,
       265,
       pop ? 11 : 8,
-      pop ? "#ffdb58" : "white",
+      ultra ? ULTRA_COLOR : pop ? "#ffdb58" : "white",
     );
   }
   if (t - bonus?.t < NOTICE) {
@@ -694,7 +703,7 @@ export function draw(s, t) {
       3,
       point.side,
     );
-  if (hit?.type === "super" && age < SUPER_STOP)
+  if (hit?.type === "super" && age < SUPER_FLASH)
     rect(0, 0, WIDTH, HEIGHT, "#ff77e955");
   if (elapsed < FX.flash) rect(0, 0, WIDTH, HEIGHT, "#ffffff42");
   c.restore();

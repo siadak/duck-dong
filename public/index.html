@@ -77,45 +77,53 @@
       </div>
       <form id="setup" hidden>
         <h2>Ustawienia gry</h2>
-        <label id="levelLabel"
-          >Poziom bota<select id="level">
-            <option value="easy">Łatwy</option>
-            <option value="medium">Średni</option>
-            <option value="hard">Trudny</option>
-          </select></label
-        >
-        <div id="options">
-          <label><input id="pickups" type="checkbox" checked /> Znajdźki</label>
-          <label><input type="checkbox" checked id="wall" /> Ściana</label>
+        <div class="fields">
+          <label id="levelLabel"
+            >Poziom bota<select id="level">
+              <option value="easy">Łatwy</option>
+              <option value="medium">Średni</option>
+              <option value="hard">Trudny</option>
+            </select></label
+          >
+          <div id="options">
+            <label><input id="pickups" type="checkbox" /> Znajdźki</label>
+            <label><input type="checkbox" id="wall" /> Ściana</label>
+          </div>
+          <label
+            >Rundy specjalne<select id="rounds">
+              <option value="all">Wszystkie</option>
+              <option value="off">Wyłączone</option>
+              <option value="random">Losowe</option>
+              <option value="selected">Wybrane</option>
+            </select></label
+          >
+
+          <label>Częstotliwość rund<select id="frequency"></select></label>
+          <label
+            >Mecz do<select id="limit">
+              <option>5</option>
+              <option>7</option>
+              <option>11</option>
+            </select></label
+          >
+          <label
+            >Ulti<select id="special">
+              <option value="ban">Bany</option>
+              <option value="random">Losowe</option>
+            </select></label
+          >
+          <label class="speed"
+            >Czułość myszy
+            <input type="range" class="sensitivity" /><output></output
+          ></label>
+          <div id="selection" hidden></div>
         </div>
-        <label
-          >Rundy specjalne<select id="rounds">
-            <option value="all">Wszystkie</option>
-            <option value="off">Wyłączone</option>
-            <option value="random">Losowe</option>
-            <option value="selected">Wybrane</option>
-          </select></label
-        >
-        <div id="selection" hidden></div>
-        <label>Częstotliwość rund<select id="frequency"></select></label>
-        <label
-          >Mecz do<select id="limit">
-            <option>5</option>
-            <option selected>7</option>
-            <option>11</option>
-          </select></label
-        >
-        <label
-          >Ulti<select id="special">
-            <option value="ban">Bany</option>
-            <option value="random">Losowe</option>
-          </select></label
-        >
-        <label class="speed"
-          >Czułość myszy
-          <input type="range" class="sensitivity" /><output></output></label
-        ><button id="go">Utwórz pokój</button
-        ><button class="back alt" type="button">Wróć</button>
+        <div class="setupActions">
+          <button id="classic" type="button" class="alt">
+            Przywróć domyślne (CLASSIC)</button
+          ><button id="go">Utwórz pokój</button
+          ><button class="back alt" type="button">Wróć</button>
+        </div>
       </form>
       <div id="records" hidden>
         <h2></h2>

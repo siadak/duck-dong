@@ -23,7 +23,7 @@ Bez `DATABASE_URL` serwer ostrzega o użyciu pamięci. Restart usuwa wtedy takż
 - **Graj z botem** pozwala wybrać łatwy, średni lub trudny poziom i te same reguły. Rewanż zachowuje ustawienia.
 - Po rozłączeniu wróć przez ten sam link w tej samej karcie przed upływem 30 s. Później tracisz mecz walkowerem. Mecze dwóch zalogowanych graczy zmieniają Elo. Mecze z botem są w historii i statystykach. Mecze z gościem są poza statystykami.
 
-## Pokój i losowanie w wersji 0.7.0
+## Pokój i losowanie w wersji 0.8.0
 
 Gospodarz zajmuje A. Link lub kod prowadzi do poczekalni dla 8 widzów. Wybierz wolną drużynę A lub B i kliknij **Gotowy**. Zmiana miejsca zeruje gotowość. Gdy obaj gracze są gotowi, zaczyna się mecz. Widzowie oglądają wszystkie fazy bez sterowania. Ich rozłączenie nie pauzuje gry. Po meczu gracz może od razu wybrać **Wróć do lobby**. Pozostali oglądają wynik do własnego kliknięcia lub przez 15 s. Menu i zamknięcie karty w lobby zwalniają miejsce. Rewanż wymaga ponownej gotowości. Bot pomija lobby.
 
@@ -35,9 +35,19 @@ W lobby Właściciel, Admin i Moderator zmieniają wszystkie reguły gry. Zmiana
 
 Czat przechowuje 50 ostatnich wpisów wraz z komunikatami systemowymi. Możesz wysłać do 200 znaków raz na sekundę. W meczu Enter otwiera czat gracza i zwalnia mysz. Widzowie mają otwarty czat przy ławce. Kaczki podskakują po golu i pokazują początki wiadomości przez 3 s.
 
+### Przywracanie ustawień
+
+W dwukolumnowym panelu wybierz **Przywróć domyślne (CLASSIC)**. Włącza to znajdźki i ścianę, ustawia wszystkie rundy z częstotliwością CLASSIC (25%), limit 7 punktów i bany ulti. Czułość myszy i poziom bota pozostają bez zmian. Przy tworzeniu gry zatwierdź ustawienia dolnym przyciskiem. W lobby reset działa natychmiast dla Właściciela, Admina i Moderatora. Faktyczna zmiana usuwa gotowość i trafia do czatu.
+
 ### Pula rund
 
 Wybierz Wszystkie (domyślnie), Wyłączone, Losowe (3 różne na każdy mecz) lub Wybrane. Pusta lista wyłącza rundy. Lobby pokazuje dostępne ikony, a pojedynek faktyczną pulę zapisaną w ustawieniach meczu. Po punkcie RZADKO daje 12%, CLASSIC 25% (domyślnie), CZĘSTO 40%, CHAOS 60%. Tylko CHAOS pozwala na kolejne rundy specjalne bez przerwy i przy piłce meczowej.
+
+### Prędkość w wersji 0.8.0
+
+Zwykłe odbicie zwiększa szybkość o 6% do 130 km/h. Szybsza piłka przy zwykłym odbiciu zachowuje 90% prędkości, co najmniej 130 km/h. Dash, Super uderzenie, Superstrzał i Huragan mają pojedynczo limit 180 km/h. Przy dwóch lub więcej mocach w chwili odbicia mnożniki działają razem przed ograniczeniem do 220 km/h. Huragan liczy się, gdy pcha piłkę w kierunku strzału. Jego przyspieszenie działa podczas lotu.
+
+Powyżej 130 km/h zatrzymanie po trafieniu rośnie liniowo od 120 ms (140 ms dla dasha) do 200 ms przy 220 km/h. Teleport zachowuje własną zapowiedź. Powyżej 180 km/h fioletowy licznik ULTRA i silniejszy wstrząs sygnalizują szybki strzał.
 
 ### Technika uderzenia
 
@@ -54,7 +64,7 @@ Domyślnie włączone. Każda wymiana, także specjalna, ma 50% szans na jedną 
 - Deska daje na 10 s +50% długości Tobie lub −35% rywalowi z równą szansą.
 - Zamrożenie unieruchamia rywala na 1 s.
 - Znikająca piłka po 1,5 s znika rywalowi na 2 s. Zbierający widzi blady zarys.
-- Super uderzenie wzmacnia następne odbicie ×1,8 do 1,25 × MAX. Pojawia się SUPER! i czerwona smuga.
+- Super uderzenie wzmacnia następne odbicie ×1,8 do 180 km/h lub 220 km/h w kombinacji. Pojawia się SUPER! i czerwona smuga.
 - Podkręt nadaje następnemu odbiciu spin 6 rad/s zgodnie z ruchem pionowym, przy bezruchu ku środkowi planszy.
 
 - Niewidzialność ukrywa Twoją paletkę przed rywalem na 4 s. Ty widzisz półprzezroczystą paletkę, widzowie i bot widzą ją normalnie. Kolizje pozostają aktywne.

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { game, tick, arm, onHit } from "../server/game.js";
 import { wallBounce } from "../public/shared/physics.js";
-import { HZ, MAX, W, H } from "../public/shared/config.js";
+import { HZ, POWER_MAX, MAX, W, H } from "../public/shared/config.js";
 function score(s) {
   s.phase = "play";
   s.balls[0].stop = 0;
@@ -25,12 +25,12 @@ test("pasek, Superstrzał i zwrot po trzech sekundach", () => {
   assert.ok(onHit(b, p, 300));
   assert.equal(b.vx, 0.9 * MAX);
   assert.equal(p.meter, 0);
-  assert.equal(b.stop, 220);
+  assert.ok(b.stop > 0 && b.stop < 120);
   assert.ok(b.spin);
   p.meter = 100;
   arm(p);
   onHit(b, p, MAX);
-  assert.equal(b.vx, 1.25 * MAX);
+  assert.equal(b.vx, POWER_MAX);
   s.phase = "play";
   s.balls[0].stop = 4000;
   p.meter = 100;

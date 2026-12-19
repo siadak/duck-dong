@@ -28,7 +28,7 @@ import {
   COUNT,
   BREAK,
   LIMITS,
-  WIN,
+  CLASSIC,
 } from "../public/shared/config.js";
 import { simulate, move } from "../public/shared/physics.js";
 const serve = (side) => [
@@ -59,11 +59,14 @@ export function game(options = {}) {
       special:
         specials.has(options?.special) || options?.special === "random"
           ? options.special
-          : "ban",
+          : CLASSIC.special,
       ...roundSettings(options ?? {}),
-      limit: LIMITS.includes(options?.limit) ? options.limit : WIN,
-      wall: options?.wall !== false,
-      pickups: options?.pickups !== false,
+      limit: LIMITS.includes(options?.limit) ? options.limit : CLASSIC.limit,
+      wall: typeof options?.wall === "boolean" ? options.wall : CLASSIC.wall,
+      pickups:
+        typeof options?.pickups === "boolean"
+          ? options.pickups
+          : CLASSIC.pickups,
     },
     effects: [],
     items: [],

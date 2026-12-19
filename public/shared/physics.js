@@ -11,7 +11,12 @@ import {
   MOVE,
   HZ,
   WALL_WIDTH,
-  SUPER_MAX,
+  POWER_MAX,
+  ULTRA_MAX,
+  FAST_RETURN,
+  ULTRA_STOP,
+  SUPER_GAIN,
+  SUPER_MIN,
   DASH_TIME,
   DASH_GAIN,
   DASH_WINDOW,
@@ -131,11 +136,14 @@ export function fly(b, dt, speedFactor = 1, paddles = []) {
   const wind =
     Number(!!paddles[0]?.hurricane) - Number(!!paddles[1]?.hurricane);
   if (wind) {
+    const before = Math.hypot(b.vx, b.vy);
     b.vx += wind * WIND_FORCE * dt;
     const speed = Math.hypot(b.vx, b.vy);
-    if (speed > SUPER_MAX) {
-      b.vx *= SUPER_MAX / speed;
-      b.vy *= SUPER_MAX / speed;
+    // Wind must not truncate an already faster shot.
+    const cap = Math.max(before, b.combo ? ULTRA_MAX : POWER_MAX);
+    if (speed > cap) {
+      b.vx *= cap / speed;
+      b.vy *= cap / speed;
     }
   }
   if (b.spin) {
@@ -145,13 +153,41 @@ export function fly(b, dt, speedFactor = 1, paddles = []) {
   b.x += b.vx * dt * speedFactor;
   b.y += b.vy * dt * speedFactor;
 }
-export function reflect(b, p) {
+export function strikeSpeed(b, incoming, superShot = false, push = 1) {
+  const powers =
+    Number(!!b.fire) +
+    Number(!!b.boost) +
+    Number(superShot) +
+    Number(!!b.tailwind);
+  b.combo = powers >= 2;
+  if (!powers && incoming > MAX) return Math.max(MAX, incoming * FAST_RETURN);
+  const cap = b.combo ? ULTRA_MAX : powers ? POWER_MAX : MAX;
+  const base = superShot
+    ? Math.max(SUPER_MIN, incoming * SUPER_GAIN)
+    : incoming * GAIN * push;
+  return Math.min(
+    cap,
+    base * (b.fire ? DASH_GAIN : 1) * (b.boost ? POWER_HIT : 1),
+  );
+}
+export function hitstop(speed, dash) {
+  const base = dash ? DASH_STOP : MAX_STOP;
+  if (speed > MAX)
+    return (
+      base +
+      (ULTRA_STOP - base) * clamp((speed - MAX) / (ULTRA_MAX - MAX), 0, 1)
+    );
+  return dash
+    ? base
+    : MIN_STOP +
+        (MAX_STOP - MIN_STOP) * clamp((speed - START) / (MAX - START), 0, 1);
+}
+export function reflect(b, p, rival) {
+  b.tailwind = !!p.hurricane && !rival?.hurricane;
   const dir = p.side ? -1 : 1;
   const burst = p.dashHit > 0;
   b.fire = burst;
-  const push = burst
-    ? DASH_GAIN
-    : 1 + PUSH * clamp((dir * (p.vx || 0)) / MOVE, 0, 1);
+  const push = burst ? 1 : 1 + PUSH * clamp((dir * (p.vx || 0)) / MOVE, 0, 1);
   b.boost = !!p.boost;
   b.curve = !!p.curve;
   b.spin = b.curve
@@ -163,19 +199,13 @@ export function reflect(b, p) {
         0,
         1,
       );
-  const speed = Math.min(
-    burst || b.boost ? SUPER_MAX : MAX,
-    Math.hypot(b.vx, b.vy) * GAIN * (b.boost ? POWER_HIT : 1) * push,
-  );
+  const speed = strikeSpeed(b, Math.hypot(b.vx, b.vy), false, push);
   const angle = ANGLE * clamp((b.y - p.y) / ((LENGTH * p.length) / 2), -1, 1);
 
   b.x = p.x + dir * (THICK / 2 + (b.radius ?? R));
   b.vx = dir * speed * Math.cos(angle);
   b.vy = speed * Math.sin(angle);
-  b.stop =
-    MIN_STOP +
-    (MAX_STOP - MIN_STOP) * clamp((speed - START) / (MAX - START), 0, 1);
-  if (burst) b.stop = DASH_STOP;
+  b.stop = hitstop(speed, burst);
 }
 export function wallBounce(b, oldX, wall, damage = false) {
   if (!wall || wall.warn) return false;
@@ -202,7 +232,7 @@ export function wallBounce(b, oldX, wall, damage = false) {
 // Limit relative travel per substep, including a paddle moving toward the ball.
 export function simulate(s, inputs, dt, emit, onHit = () => false, hooks = {}) {
   const fastest = Math.max(
-    SUPER_MAX,
+    ULTRA_MAX,
     ...s.balls.map((b) => Math.hypot(b.vx, b.vy)),
   );
   const n = Math.ceil(
@@ -253,7 +283,7 @@ export function simulate(s, inputs, dt, emit, onHit = () => false, hooks = {}) {
       ) {
         hooks.endFlight?.(s, b);
         const incoming = Math.hypot(b.vx, b.vy);
-        reflect(b, p);
+        reflect(b, p, s.paddles[1 - p.side]);
         b.last = p.side;
         hooks.consume?.(s, p);
         const special = onHit(b, p, incoming, s);
@@ -299,9 +329,9 @@ export function extrapolateBall(ball, elapsedMs, paddles = [], wall) {
   const dt = Math.max(0, elapsed - ball.stop) / 1000;
   const b = { ...ball, stop: Math.max(0, ball.stop - elapsed) };
   const n =
-    !paddles.length && !b.spin
+    !wall && !paddles.length && !b.spin
       ? 1
-      : Math.ceil((Math.hypot(b.vx, b.vy) * dt) / STEP);
+      : Math.ceil((Math.max(ULTRA_MAX, Math.hypot(b.vx, b.vy)) * dt) / STEP);
   for (let i = 0; i < n; i++) {
     const before = b.x;
     fly(b, dt / n, 1, paddles);
