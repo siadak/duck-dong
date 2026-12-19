@@ -123,6 +123,8 @@
       </div>
       <form id="setup" hidden>
         <h2>Ustawienia gry</h2>
+        <nav id="tabs" hidden></nav>
+        <div id="catalogue" hidden></div>
         <div class="fields">
           <fieldset hidden disabled id="cupOptions">
             <label>Nazwa<input name="cupName" maxlength="50" required /></label
@@ -215,18 +217,15 @@
       </dialog>
       <div id="room" hidden>
         <div class="row">
-          <button id="settings" hidden>Ustawienia</button
+          <button id="settings">Ustawienia pokoju</button
           ><button id="copy">Kopiuj link</button
           ><button class="help alt">Jak grać?</button
-          ><button class="alt" id="exitRoom">Menu</button>
+          ><button class="alt" id="exitRoom" hidden>Menu</button>
         </div>
         <div id="rules"></div>
-        <div id="pool"></div>
+
         <div id="teams"></div>
-        <details id="loot">
-          <summary>Znajdźki w grze</summary>
-          <div></div>
-        </details>
+        <h3 id="waiting"></h3>
         <div id="bench"></div>
         <div class="row" id="controls"></div>
       </div>

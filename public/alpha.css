@@ -533,3 +533,100 @@ article h2 {
 #setup:has(#cupOptions:not([hidden])) #selection label {
   font-size: 8px;
 }
+
+#room {
+  z-index: 1;
+  padding: 2cqw 5cqw;
+  display: flex;
+  flex-direction: column;
+  gap: 1cqw;
+}
+#room .row {
+  flex: none;
+}
+#room #rules,
+#tabs,
+#catalogue div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1em;
+}
+#rules i:not(:first-child) {
+  margin-left: 2em;
+}
+#room i {
+  font-style: normal;
+}
+#room #waiting {
+  color: #bfaef8;
+  font-size: inherit;
+  margin: 1em 0 0;
+}
+#bench {
+  align-content: start;
+  flex: 1;
+  gap: 0.6cqw;
+}
+#bench span {
+  background: #242040;
+  font-size: clamp(8px, 0.86cqw, 12px);
+  padding: 0.5em;
+}
+#room span b {
+  color: #fff;
+}
+#room #teams span {
+  font-size: clamp(9px, 1.15cqw, 16px);
+}
+#manage {
+  margin: 0;
+  width: min(244px, 94vw);
+  padding: 16px;
+}
+#manage button {
+  font-size: 10px;
+  padding: 10px;
+}
+#tabs {
+  margin: 1em 0;
+}
+#catalogue {
+  overflow: auto;
+  max-height: 28cqw;
+}
+#catalogue div {
+  justify-content: start;
+  padding: 1em;
+  background: #222040;
+  line-height: 1.75;
+  margin-bottom: 4px;
+}
+#catalogue canvas {
+  width: 32px;
+  flex: none;
+}
+#editor .identity output canvas {
+  width: 312px;
+  height: 252px;
+}
+#editor .identity .question canvas {
+  width: 14px;
+  height: 14px;
+}
+#editor .identity .question {
+  overflow: hidden;
+}
+#setup .fields input:disabled,
+#setup select:disabled {
+  opacity: 1;
+  color: #cdc6ef;
+}
+@media (pointer: coarse) {
+  #bench {
+    grid-template-columns: 1fr;
+  }
+  #room {
+    display: block;
+  }
+}

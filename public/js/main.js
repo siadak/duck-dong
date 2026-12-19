@@ -79,7 +79,8 @@ for (const d of catalog.rounds) {
     check = document.createElement("input");
   check.type = "checkbox";
   check.value = d.id;
-  label.append(check, pixel(d.sprite), d.name + " · " + d.description);
+  label.append(check, pixel(d.sprite), d.name);
+  hint(label, d.description);
   $("#selection").append(label);
 }
 $("#rounds").onchange = () =>
@@ -140,7 +141,18 @@ function readOptions() {
     wall: $("#wall").checked,
   };
 }
+function readOnly(value) {
+  form.dataset.readonly = value;
+  for (const el of form.querySelectorAll(".fields input,.fields select"))
+    el.disabled = value;
+  $("#go").hidden = $("#classic").hidden = value;
+}
 function closeSettings() {
+  if (form.classList.contains("editing")) {
+    $("#tabs").hidden = true;
+    $("#tabs button").click();
+    readOnly(false);
+  }
   form.hidden = true;
   form.classList.remove("editing");
 }
@@ -165,6 +177,10 @@ $("#classic").onclick = () => {
   }
 };
 $("#settings").onclick = () => {
+  $("#setup h2").textContent = "Ustawienia pokoju";
+  $("#tabs").hidden = false;
+  $("#tabs button").click();
+  readOnly($("#settings").dataset.edit !== "true");
   setOptions(frames.at(-1).s.settings);
   $("#levelLabel").hidden = true;
   $("#go").textContent = "Zapisz ustawienia";
@@ -173,6 +189,7 @@ $("#settings").onclick = () => {
 };
 form.onsubmit = (e) => {
   e.preventDefault();
+  if (form.dataset.readonly === "true") return;
   if (!$("#cupOptions").disabled) return createCup(form, readOptions());
   if (form.classList.contains("editing")) {
     socket.emit("configure", readOptions());
@@ -221,7 +238,7 @@ socket.on("joined", (data) => {
   setSide(side);
 });
 import { roomUI } from "./room.js";
-const showLobby = roomUI(socket, rules, copy, catalog);
+const showLobby = roomUI(socket, copy, catalog);
 function setSide(value) {
   side = value;
   frames = [];
@@ -301,7 +318,11 @@ socket.on("state", (s) => {
   updateLegend({ ...own, replaying: !!s.replay }, s.bot);
   if (s.phase === "waiting") {
     showLobby(s, side);
-    if ($("#settings").hidden && form.classList.contains("editing"))
+    if (
+      form.classList.contains("editing") &&
+      (form.dataset.readonly === $("#settings").dataset.edit ||
+        JSON.stringify(prev?.settings) !== JSON.stringify(s.settings))
+    )
       closeSettings();
   }
 
@@ -636,7 +657,7 @@ const createCup = cupUI({
     $("#go").textContent = "Utwórz turniej";
   },
 });
-import { initUI } from "./ui.js";
+import { initUI, hint } from "./ui.js";
 initUI();
 account(() => {
   if (createCup.init(code)) return;
