@@ -208,22 +208,18 @@ function duel(s) {
   rect(0, 157, 480, 2, "#615593");
   const def = registry.get(s.paddles[0].special);
   glyph(def.sprite, 233, 165, "#ffdb58", 2);
-  label("Supermoc meczu: " + def.name, 240, 195, 10, "#ffdb58", 462);
+  label("Ulti meczu: " + def.name, 240, 195, 10, "#ffdb58", 462);
   label(def.description, 240, 210, 8, "white", 460);
-  const { draft, bonuses } = s.settings;
-  label(
-    {
-      ban: "Zbanowane",
-      pick: "W grze",
-      random: "Wylosowane",
-      off: "Bonusy wyłączone",
-    }[bonuses],
-    240,
-    230,
-    8,
-    "#b8b2e9",
-  );
-  draft.forEach((id, j) => icon(id, 180 + j * 32, 238));
+  if (s.settings.draft.length) {
+    label("Zbanowane", 240, 230, 8, "#b8b2e9");
+    s.settings.draft.forEach((id, j) => {
+      const x = 140 + 200 * j,
+        d = registry.get(id);
+      glyph(d.sprite, x - 86, 241, "#afa7bc", 2);
+      label(d.name, x + 10, 253, 9, "#afa7bc", 158);
+      rect(x - 68, 248, 156, 2, "#ff5876");
+    });
+  }
   if (shake) {
     c.globalAlpha = 0.5 * shake;
     rect(-5, -5, 490, 280, "white");
@@ -583,7 +579,7 @@ export function draw(s, t) {
     const def = registry.get(s.paddles[0].special);
     rect(40, 79, 400, 114, "#25234b");
     glyph(def.sprite, 230, 88, "#ffdb58", 3);
-    label("Supermoc meczu: " + def.name, 240, 129, 12, "#ffdb58", 390);
+    label("Ulti meczu: " + def.name, 240, 129, 12, "#ffdb58", 390);
     label(def.description, 240, 146, 8, "white", 384);
     label(Math.ceil(s.ticks / HZ), 240, 182, 26, "white");
   }

@@ -26,7 +26,7 @@ export function legend(root) {
     "Ruch paletki",
     "LPM: brak skilla",
     "Dash",
-    "SPACJA · specjal",
+    "SPACJA · ulti",
   ].map((name, i) => {
     const el = document.createElement("span"),
       icon = document.createElement("canvas");

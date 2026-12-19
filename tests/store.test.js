@@ -34,6 +34,7 @@ for (const mode of ["memory", "postgres"])
       assert.equal(await db.resolve(key), undefined);
     },
   );
+import { pick } from "../server/draft.js";
 import { game, playersConnected } from "../server/game.js";
 import { finish, forfeit, elo } from "../server/results.js";
 for (const mode of ["memory", "postgres"])
@@ -52,6 +53,8 @@ for (const mode of ["memory", "postgres"])
         b = await db.register("Ola", randomUUID(), "x");
       const s = game({ bonuses: "random" });
       playersConnected(s);
+      pick(s, 0, "triple");
+      pick(s, 1, "defense");
       s.score = [7, 3];
       s.phase = "over";
       await Promise.all([finish(db, [a, b], s), finish(db, [a, b], s)]);

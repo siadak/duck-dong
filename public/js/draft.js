@@ -1,6 +1,6 @@
-import { pixel, duration } from "./guide.js";
+import { pixel } from "./guide.js";
 import { portrait } from "./avatar.js";
-import { HZ, MODES, DRAFT_SIZE } from "../shared/config.js";
+import { HZ, DRAFT_SIZE } from "../shared/config.js";
 export function draftScreen(root, defs, socket) {
   const grid = root.querySelector(".choices"),
     detail = root.querySelector(".detail div"),
@@ -16,12 +16,7 @@ export function draftScreen(root, defs, socket) {
     for (const [i, b] of buttons.entries())
       b.setAttribute("aria-pressed", String(defs[i] === def));
     const title = document.createElement("b");
-    title.textContent =
-      def.name +
-      " · " +
-      duration(def) +
-      " · " +
-      (def.target === "ja" ? "Ty" : "Rywal");
+    title.textContent = def.name;
     detail.replaceChildren(
       title,
       document.createElement("br"),
@@ -36,7 +31,9 @@ export function draftScreen(root, defs, socket) {
   };
   const buttons = defs.map((def) => {
     const el = document.createElement("button");
-    el.append(pixel(def.sprite), def.name);
+    const desc = document.createElement("small");
+    desc.textContent = def.description;
+    el.append(pixel(def.sprite), def.name, desc);
     el.onclick = () => {
       pinned = true;
       show(def);
@@ -57,21 +54,20 @@ export function draftScreen(root, defs, socket) {
     state = s;
     viewer = side;
     root.querySelector("time").textContent = Math.ceil(s.ticks / HZ) + " s";
-    const { draft, bonuses } = s.settings;
+    const { draft } = s.settings;
     if (previous === draft.length) return;
     pinned = false;
     previous = draft.length;
-    const turn = draft.length % 2,
-      ban = bonuses === "ban";
+    const turn = draft.length % 2;
     root.querySelector("b").textContent =
-      MODES[bonuses] +
+      "Bany ulti" +
       " · " +
       (draft.length + 1) +
       "/" +
       DRAFT_SIZE +
       " · " +
-      (turn === side ? "Twój ruch" : s.names[turn] + " wybiera");
-    submit.textContent = ban ? "Zbanuj" : "Wybierz";
+      (turn === side ? "Twój ruch" : s.names[turn] + " banuje");
+    submit.textContent = "Zbanuj";
     moves.replaceChildren();
     for (let i = 0; i < DRAFT_SIZE; i++) {
       const item = document.createElement("span"),
@@ -82,7 +78,7 @@ export function draftScreen(root, defs, socket) {
     }
     buttons.forEach((b, i) => {
       const j = draft.indexOf(defs[i].id);
-      b.className = j < 0 ? "" : ban ? "banned" : j % 2 ? "right" : "left";
+      b.className = j < 0 ? "" : "banned";
       b.setAttribute("aria-disabled", String(j >= 0));
     });
     show(defs.find((d) => !draft.includes(d.id)));

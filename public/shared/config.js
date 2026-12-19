@@ -152,12 +152,12 @@ export const ELO_K = 32,
   RECENT = 30;
 export const SENSITIVITY = { min: 0.5, max: 2, step: 0.1, default: 1 };
 export const MODES = {
-    ban: "Banowanie",
-    pick: "Wybieranie",
-    random: "Losowe",
+    all: "Wszystkie",
+    random: "Losowe 4",
     off: "Wyłączone",
   },
-  DRAFT_SIZE = 4,
+  DRAFT_SIZE = 2,
+  RANDOM_BONUSES = 4,
   TURN = 20 * HZ,
   BOT_MIN = HZ,
   BOT_MAX = 2 * HZ,

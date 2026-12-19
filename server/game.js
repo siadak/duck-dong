@@ -54,7 +54,10 @@ export function game(options = {}) {
     starSpawn: bonuses.starDelay(),
     stars: [],
     settings: {
-      special: specials.has(options?.special) ? options.special : "random",
+      special:
+        specials.has(options?.special) || options?.special === "random"
+          ? options.special
+          : "ban",
       rounds: options?.rounds !== false,
       limit: LIMITS.includes(options?.limit) ? options.limit : WIN,
       wall: options?.wall !== false,
@@ -64,7 +67,7 @@ export function game(options = {}) {
           : typeof options?.bonuses === "string" &&
               Object.hasOwn(MODES, options.bonuses)
             ? options.bonuses
-            : "ban",
+            : "all",
     },
     effects: [],
     items: [],

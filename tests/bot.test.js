@@ -60,7 +60,7 @@ test(
     c.emit("join", {
       nick: "Duck",
       botLevel: "hard",
-      settings: { bonuses: "off" },
+      settings: { bonuses: "off", special: "random" },
     });
     await once(c, "joined");
 

@@ -2,6 +2,7 @@ import { registry } from "../public/shared/bonuses/index.js";
 import { specials } from "../public/shared/specials/index.js";
 import {
   DRAFT_SIZE,
+  RANDOM_BONUSES,
   TURN,
   BOT_MIN,
   BOT_MAX,
@@ -9,16 +10,15 @@ import {
 } from "../public/shared/config.js";
 const random = (list) => list[Math.floor(Math.random() * list.length)];
 const available = (s) =>
-  [...registry.keys()].filter((id) => !s.settings.draft.includes(id));
+  [...specials.keys()].filter((id) => !s.settings.draft.includes(id));
 function turn(s) {
   s.ticks = TURN;
   s.botAt =
     TURN - BOT_MIN - Math.floor(Math.random() * (BOT_MAX - BOT_MIN + 1));
 }
 function intro(s) {
-  const { bonuses, draft, special } = s.settings;
-  s.settings.pool = bonuses === "ban" ? available(s) : [...draft];
-  const id = special === "random" ? random([...specials.keys()]) : special;
+  const { special } = s.settings;
+  const id = specials.has(special) ? special : random(available(s));
   for (const p of s.paddles) p.special = id;
   s.phase = "intro";
   s.ticks = INTRO;
@@ -27,14 +27,19 @@ function intro(s) {
 export function begin(s) {
   const mode = s.settings.bonuses;
   s.settings.draft = [];
-  if (mode === "ban" || mode === "pick") {
+  const all = [...registry.keys()];
+  s.settings.pool = mode === "all" ? all : [];
+  if (mode === "random")
+    while (s.settings.pool.length < RANDOM_BONUSES) {
+      const id = random(all);
+      all.splice(all.indexOf(id), 1);
+      s.settings.pool.push(id);
+    }
+  if (s.settings.special === "ban") {
     s.phase = "draft";
     turn(s);
     return;
   }
-  if (mode === "random")
-    for (let i = 0; i < DRAFT_SIZE; i++)
-      s.settings.draft.push(random(available(s)));
   intro(s);
 }
 export function pick(s, side, id) {
@@ -42,7 +47,7 @@ export function pick(s, side, id) {
   if (
     s.phase !== "draft" ||
     side !== moves.length % 2 ||
-    !registry.has(id) ||
+    !specials.has(id) ||
     moves.includes(id)
   )
     return false;
@@ -56,9 +61,5 @@ export function advanceDraft(s, bot) {
   s.ticks--;
   if (s.ticks > 0 && !(side === 1 && bot && s.ticks <= s.botAt)) return;
   const options = available(s);
-  const priority =
-    side === 1 && bot === "hard" && s.settings.bonuses === "ban"
-      ? ["freeze", "reverse", "fog", "short"].find((id) => options.includes(id))
-      : null;
-  pick(s, side, priority ?? random(options));
+  pick(s, side, random(options));
 }

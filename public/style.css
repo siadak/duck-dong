@@ -433,10 +433,10 @@ canvas.absolute {
 }
 .choices {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 0.8cqw;
   overflow: auto;
-  grid-auto-rows: 31%;
+  grid-auto-rows: 48%;
 }
 #draft button {
   padding: 0.35cqw;
@@ -524,4 +524,14 @@ header strong {
   #info {
     font-size: 16px;
   }
+}
+.choices small {
+  display: block;
+  color: #ddd8ff;
+  font: 500 1.22cqw/1.2 system-ui;
+  margin: 0.45cqw auto 0;
+  max-width: 95%;
+}
+.choices .banned small {
+  text-decoration: none;
 }
