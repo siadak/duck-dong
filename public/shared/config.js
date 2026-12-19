@@ -204,5 +204,6 @@ export const CUP = {
   wait: 120000,
   intermission: 10000,
   returnDelay: 3500,
+  poll: 500,
 };
 export const FIELD_GOAL_MS = 1000;

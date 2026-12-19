@@ -186,6 +186,7 @@ export function createApp(db = memory()) {
       if (
         side < 0 &&
         user &&
+        !(room.cup && spectatorOnly) &&
         [...ps, ...room.viewers].some((p) => p?.id === user.id)
       )
         return reject("Ten profil już gra");

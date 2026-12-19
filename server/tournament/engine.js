@@ -100,26 +100,27 @@ function qualify(t, tables) {
     seconds = tables.map((r) => r[1]);
   const g = first.length;
   if (g === 1) return bracket(t, [[first[0].player_id, seconds[0].player_id]]);
-  const byes = 2 ** Math.ceil(Math.log2(g)) - g;
-  // Pair neighboring groups; rotate the last three for odd group counts.
-  const rivals = seconds.map((_, i) =>
-    g % 2 && i >= g - 3 ? (i === g - 1 ? g - 3 : i + 1) : i ^ 1,
-  );
-  const pairs = first.map((p, i) => [
-    p.player_id,
-    i < byes
-      ? null
-      : seconds[rivals[tables.findIndex((r) => r[0].group === p.group)]]
-          .player_id,
-  ]);
-  const spare = seconds.filter(
-    (p) => !pairs.some((pair) => pair.includes(p.player_id)),
-  );
-  // Distribute byes across halves and keep the two best seeds apart.
-  const ordered = [];
-  for (let i = 0; i < byes; i++)
-    ordered.push(pairs[i], [spare[i].player_id, null]);
-  ordered.push(...pairs.slice(byes));
+  const byes = 2 ** Math.ceil(Math.log2(2 * g)) - 2 * g;
+  // A bye consumes a whole opening slot. Rank all group winners before runners-up.
+  const seeded = [...first, ...seconds.slice().sort(compare)].slice(0, byes);
+  const free = seeded.map((p) => [p.player_id, null]);
+  const remaining = seconds.filter((p) => !seeded.includes(p));
+  const contests = [];
+  for (const p of first.slice(byes)) {
+    const i = tables.findIndex((r) => r[0] === p);
+    const rival = g % 2 && i >= g - 3 ? (i === g - 1 ? g - 3 : i + 1) : i ^ 1;
+    const q = seconds[rival];
+    remaining.splice(remaining.indexOf(q), 1);
+    contests.push([p.player_id, q.player_id]);
+  }
+  while (remaining.length)
+    contests.push(remaining.splice(0, 2).map((p) => p.player_id));
+  // Mirror the seeds so that 1 and 2 start in opposite halves.
+  const slots = [...free, ...contests];
+  let order = [1, 2];
+  while (order.length < slots.length)
+    order = order.flatMap((i) => [i, order.length * 2 + 1 - i]);
+  const ordered = order.map((i) => slots[i - 1]);
   bracket(t, ordered);
 }
 function tablesOf(t) {
@@ -178,7 +179,14 @@ function place(t) {
   else {
     const rest = tables
       .flatMap((rows) => rows.slice(2).map((p, i) => ({ ...p, rank: i })))
-      .sort((a, b) => a.rank - b.rank || compare(a, b) || a.seed - b.seed);
+      .sort(
+        (a, b) =>
+          a.rank - b.rank ||
+          b.diff - a.diff ||
+          b.goals - a.goals ||
+          compare(a, b) ||
+          a.seed - b.seed,
+      );
     rest.forEach((p, i) => set(p.player_id, tables.length * 2 + i + 1));
     const last = t.matches.find((m) => m.stage === "final").round;
     for (const m of t.matches.filter((m) => m.stage !== "group")) {
@@ -214,8 +222,8 @@ function progress(t, now) {
     const feeders = t.matches.filter(
       (q) => q.next_match_id === m.id || q.loser_next_match_id === m.id,
     );
-    if (!feeders.every(done)) continue;
-    for (const q of feeders) {
+
+    for (const q of feeders.filter(done)) {
       const loser = q.loser_next_match_id === m.id;
       m["player" + (loser ? q.loser_next_slot : q.next_slot) + "_id"] = loser
         ? q.winner_id
@@ -223,6 +231,7 @@ function progress(t, now) {
           : null
         : q.winner_id;
     }
+    if (!feeders.every(done)) continue;
     if (sides(m).every(Boolean)) ready(m, now);
     else {
       m.status = "done";

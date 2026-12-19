@@ -1,8 +1,9 @@
 import { create, registration } from "./registration.js";
 import { selectField } from "../fields.js";
-import { CUP } from "../../public/shared/config.js";
+import { forfeit } from "../results.js";
+import { RETURN, CUP } from "../../public/shared/config.js";
 import { cupRoom, restoreCup, syncRoom } from "./room.js";
-import { randomUUID } from "node:crypto";
+
 import { stageName } from "../../public/shared/cup.js";
 import { sides, update, done, standings } from "./engine.js";
 import { post } from "../lobby.js";
@@ -150,6 +151,12 @@ export function tournaments(io, db, auth, rooms) {
               }))
               .sort((a, b) => b.created_at - a.created_at),
           };
+        if (
+          !["view", "chat"].includes(action) &&
+          p &&
+          (await auth.resolve(socket.handshake.auth.session))?.id !== p.id
+        )
+          throw Error("Zaloguj się ponownie");
         if (action === "create" && !socket.data.mobile) {
           let t = create(p, data, now);
           while (cups.has(t.code)) t = create(p, data, now);
@@ -237,6 +244,17 @@ export function tournaments(io, db, auth, rooms) {
               changed = next.matches.find((q) => q.id === m.id);
             if (changed.status !== "ready") announce(next, changed);
             await save(next);
+            // A player can leave while Postgres commits the live transition.
+            if (changed.status === "live")
+              for (const [i, p] of r.players.entries())
+                if (!p.online) {
+                  p.deadline = Date.now() + RETURN;
+                  p.timer = setTimeout(() => {
+                    if (!p.online && rooms.get(m.room_code) === r)
+                      forfeit(r.state, i);
+                  }, RETURN);
+                  p.timer.unref();
+                }
           }
         }
       });
@@ -246,7 +264,7 @@ export function tournaments(io, db, auth, rooms) {
       busy = false;
     }
   }
-  const timer = setInterval(check, 500);
+  const timer = setInterval(check, CUP.poll);
   timer.unref();
   io.httpServer.once("close", () => clearInterval(timer));
   check();

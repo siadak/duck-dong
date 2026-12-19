@@ -34,14 +34,19 @@ export function cupUI({ setup, rules }) {
   const modal = el("dialog");
   modal.id = "cupCall";
   document.body.append(modal);
-  let flash, lastCall;
+  let flash, lastCall, callCode;
   const title = document.title;
   modal.onclose = () => {
     clearInterval(flash);
     document.title = title;
   };
   socket.on("readyMatch", (m) => {
-    if (lastCall === m.deadline + m.room) return;
+    if (
+      new URLSearchParams(location.search).get("room") === m.room ||
+      lastCall === m.deadline + m.room
+    )
+      return;
+    callCode = m.code;
     lastCall = m.deadline + m.room;
     const timer = el("div"),
       end = Date.now() + m.deadline - m.serverNow;
@@ -145,6 +150,7 @@ export function cupUI({ setup, rules }) {
     }[t.format];
     if (
       modal.open &&
+      callCode === t.code &&
       !t.matches.some(
         (m) => m.status === "ready" && m.deadline + m.room_code === lastCall,
       )
@@ -209,6 +215,10 @@ export function cupUI({ setup, rules }) {
         );
       else
         body.append(el("div", "Zapisy wymagają konta i komputera z myszką."));
+      if (!player.id && !spectatorOnly)
+        body.append(
+          button("Zarejestruj się lub zaloguj", () => location.reload()),
+        );
       if (owner && canPlay())
         body.append(
           button("Start", () => send("start"), t.players.length < 3),
@@ -246,7 +256,7 @@ export function cupUI({ setup, rules }) {
     );
   }
   create.init = (room) => {
-    if (room) return false;
+    if (room && !player.id) return false;
     socket.auth = {
       session: player.id ? localStorage.session : null,
       mobile: spectatorOnly,
@@ -269,7 +279,7 @@ function drawCup(t, root, playable) {
   const champion = t.players.find((p) => p.final_place === 1);
   const sides = (m) => [m.player1_id, m.player2_id],
     finished = (m) => ["done", "walkover"].includes(m.status);
-  const mine = (m) => sides(m).includes(player.id);
+  const mine = (m) => !!player.id && sides(m).includes(player.id);
   const enter = (m) => location.assign("/?room=" + m.room_code);
   const names = (m) =>
     sides(m)

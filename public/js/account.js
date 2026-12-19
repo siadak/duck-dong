@@ -53,7 +53,9 @@ export async function account(ready) {
   $("#logout").onclick = async () => {
     if (player.id) await api("/logout", {});
     localStorage.removeItem("session");
-    location.assign("/");
+    location.assign(
+      location.pathname.startsWith("/t/") ? location.pathname : "/",
+    );
   };
   auth.onsubmit = async (e) => {
     e.preventDefault();

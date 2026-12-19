@@ -40,6 +40,23 @@ test("3–32 graczy, kolejki, krzyżowanie, wolne losy, finał i brąz", () => {
         t = update(t, m.id, { type: "game", winner: 0, score: [7, 3] }, 0);
       }
       assert.ok(t.matches.every(done));
+      if (format === "auto" && n >= 6) {
+        const first = sizes(n).map(
+          (_, i) => standings(t, String.fromCharCode(65 + i))[0],
+        );
+        const byes = t.matches.filter(
+          (m) => m.stage === "playoff" && m.round === 1 && !m.player2_id,
+        );
+        assert.equal(
+          byes.length,
+          2 ** Math.ceil(Math.log2(2 * first.length)) - 2 * first.length,
+        );
+        assert.equal(
+          first.filter((p) => byes.some((m) => m.player1_id === p.player_id))
+            .length,
+          Math.min(first.length, byes.length),
+        );
+      }
       assert.ok(t.players.every((p) => p.final_place));
       for (const m of t.matches.filter(
         (m) => m.stage === "playoff" && m.round === 1,
@@ -183,3 +200,70 @@ for (const mode of ["memory", "postgres"])
       assert.ok(await db.statistics(m.player1_id));
     },
   );
+import { io } from "socket.io-client";
+import { once } from "node:events";
+import { createApp } from "../server/index.js";
+test(
+  "po restarcie pokój ma zarezerwowane miejsca, nowy zegar i 0:0",
+  { timeout: 8000 },
+  async (ctx) => {
+    const db = memory(),
+      app = createApp(db);
+    app.http.listen(0, "127.0.0.1");
+    await once(app.http, "listening");
+    const url = "http://127.0.0.1:" + app.http.address().port;
+    const users = [];
+    for (let i = 0; i < 3; i++) {
+      const response = await fetch(url + "/register", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ nick: "Gracz" + i, pin: "0987" }),
+      });
+      users.push(await response.json());
+    }
+    await new Promise((resolve) => app.io.close(resolve));
+    let t = create(users[0].player, options, 0);
+    for (const u of users) t = registration(t, u.player, "join", null, 0);
+    t = start(t, 0, () => 0.5);
+    const m = t.matches.find((q) => q.status === "ready");
+    t = update(t, m.id, { present: [true, true] }, 1);
+    t = update(t, m.id, { type: "game", winner: 1, score: [1, 7] }, 2);
+    t = update(t, m.id, { present: [true, true] }, 20000);
+    await db.saveCup(t);
+    const restarted = createApp(db);
+    ctx.after(() => restarted.io.close());
+    restarted.http.listen(0, "127.0.0.1");
+    await once(restarted.http, "listening");
+    async function join(id, side) {
+      const client = io("http://127.0.0.1:" + restarted.http.address().port, {
+        forceNew: true,
+      });
+      ctx.after(() => client.disconnect());
+      client.on("pingCheck", (ack) => ack());
+      client.emit("join", {
+        code: m.room_code,
+        nick: "Widz",
+        session: users.find((u) => u.player.id === id)?.token,
+      });
+      const [joined] = await once(client, "joined");
+      assert.equal(joined.side, side);
+      return client;
+    }
+    const watcher = await join(null, -1);
+    watcher.emit("seat", 0);
+    const a = await join(m.player1_id, 0);
+    const [s] = await once(a, "state");
+    assert.equal(s.phase, "cupWait");
+    assert.deepEqual(s.score, [0, 0]);
+    assert.match(s.cup.label, /gra 2 · 0:1/);
+    assert.ok(s.cup.deadline > Date.now());
+    await join(m.player2_id, 1);
+    let packet;
+    do {
+      [packet] = await once(watcher, "state");
+    } while (packet.phase === "cupWait");
+    assert.equal(packet.phase, "draft");
+    const [saved] = await db.cups();
+    assert.equal(saved.matches.find((q) => q.id === m.id).status, "live");
+  },
+);
