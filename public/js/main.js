@@ -273,6 +273,7 @@ socket.on("state", (s) => {
   if (s.phase === "waiting") input = null;
   if (s.phase === "break") predicted.dash = 0;
   if (
+    prev?.deadline !== s.deadline ||
     prev?.phase !== s.phase ||
     prev?.paused !== s.paused ||
     !!prev?.result !== !!s.result ||
@@ -281,11 +282,7 @@ socket.on("state", (s) => {
     frames = [];
     if (s.phase === "count" && prev?.phase === "waiting") notice("");
     if (s.mousePaused) message("");
-    else if (s.paused)
-      message(
-        "Gracz rozłączony",
-        "Czekamy na powrót do " + RETURN / 1000 + " s",
-      );
+    else if (s.paused) message("Gracz rozłączony");
     else if (s.phase === "waiting") {
       message("");
     } else if (s.phase === "over") {
@@ -315,6 +312,12 @@ socket.on("state", (s) => {
       summary(report, s);
     } else message("");
   }
+  if (s.deadline)
+    $("article h2").textContent =
+      s.disconnected +
+      " rozłączony · czekamy: " +
+      Math.max(0, Math.ceil((s.deadline - s.serverNow) / 1000)) +
+      " s";
   const count = s.phase === "count" ? Math.ceil(s.ticks / HZ) : 0;
   percussion(s, prev, count && count !== lastCount);
   lastCount = count;

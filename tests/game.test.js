@@ -160,9 +160,15 @@ test("pokój, odmowa, pauza i powrót", { timeout: 18000 }, async (t) => {
   assert.equal(confirmed.paddles[0].dirX, 1);
   b.disconnect();
   const frozen = await state(a, (s) => s.paused);
+  assert.equal(frozen.disconnected, "Duck");
+  assert.ok(
+    frozen.deadline > frozen.serverNow &&
+      frozen.deadline <= frozen.serverNow + 30000,
+  );
   const back = join({ code, token });
   assert.equal((await once(back, "joined"))[0].side, 1);
   const resumed = await state(a, (s) => !s.paused);
+  assert.equal(resumed.deadline, undefined);
   assert.equal(resumed.acks[1], 0);
   assert.equal(resumed.phase, "count");
   assert.equal(Math.ceil(resumed.ticks / HZ), 3);

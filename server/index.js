@@ -150,6 +150,7 @@ export function createApp(db = memory()) {
       if (side < 0) room.viewers.add(player);
       else ps[side] = player;
       clearTimeout(player.timer);
+      delete player.deadline;
       player.online = true;
       player.socket = socket;
       if (side >= 0) room.state.mousePaused = false;
@@ -341,6 +342,7 @@ export function createApp(db = memory()) {
           if (!ps.some(Boolean) && !room.viewers.size) closeRoom(code);
           return;
         }
+        player.deadline = Date.now() + RETURN;
         player.timer = setTimeout(() => {
           if (!rooms.has(code) || player.online) return;
           if (forfeit(room.state, side)) void finish(db, ps, room.state);
@@ -388,10 +390,18 @@ export function createApp(db = memory()) {
         void finish(db, players, state);
       const final = state.phase === "over" && state.result && !room.reportSent;
       if (final || frame % (HZ / SEND) === 0) {
+        const missing =
+          paused &&
+          players
+            .filter((p) => p?.deadline)
+            .sort((a, b) => a.deadline - b.deadline)[0];
         const target = io.to(code);
         if (final) room.reportSent = true;
         (final ? target : target.volatile).emit("state", {
           ...state,
+          deadline: missing?.deadline,
+          disconnected: missing?.nick,
+          serverNow: Date.now(),
           stats: state.phase === "over" ? state.stats : undefined,
           bot: !!players[1]?.bot,
           lobby: state.phase === "waiting" ? roster(room) : undefined,
