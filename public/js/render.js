@@ -1,3 +1,5 @@
+import { skills } from "../shared/skills.js";
+import { SKILL_BLINK } from "../shared/config.js";
 import { kmh } from "../shared/physics.js";
 import {
   SLOW,
@@ -266,6 +268,17 @@ export function draw(s, t) {
         );
     });
   }
+  const pickup = s.pickup;
+  if (
+    pickup &&
+    (pickup.expires - s.time > SKILL_BLINK || Math.floor(t / BLINK) % 2)
+  ) {
+    const x = pickup.x * scale,
+      y = pickup.y * scale;
+    rect(x - 10, y - 10, 20, 20, "#ff80e8");
+    rect(x - 9, y - 9, 18, 18, "#26143c");
+    glyph(skills[pickup.id].sprite, x - 7, y - 7, "white", 2);
+  }
   for (const star of s.stars)
     if (star.expires - s.time > STAR_BLINK || Math.floor(t / BLINK) % 2)
       glyph(
@@ -300,6 +313,10 @@ export function draw(s, t) {
     }
     label(s.names[i] || "…", x, 16, 8, colors[i]);
     label(s.score[i], x, 42, 18, colors[i]);
+    if (p.skill) {
+      glyph(skills[p.skill].sprite, x + 32, 24, "#ff80e8", 2);
+      label("×" + p.uses, x + 58, 36, 8, colors[i]);
+    }
     const meterX = x - HUD.meterWidth / 2;
     rect(meterX, HUD.meterY, HUD.meterWidth, HUD.meterHeight, "#444567");
     rect(
@@ -448,7 +465,9 @@ export function draw(s, t) {
     if (s.phase === "play") {
       const path = trails.get(b.id) ?? [];
       path.push({ x: b.x, y: b.y });
-      const limit = Math.round(FX.trail * (0.4 + ratio + (b.fire ? 0.8 : 0)));
+      const limit = Math.round(
+        FX.trail * (0.4 + ratio + (b.fire || b.curve ? 0.8 : 0)),
+      );
       if (path.length > limit) path.splice(0, path.length - limit);
       trails.set(b.id, path);
       path.forEach(({ x, y }, i) => {
@@ -458,7 +477,13 @@ export function draw(s, t) {
           y * scale - 2,
           4,
           4,
-          b.fire ? (i < path.length / 2 ? "#ff4521" : "#ffb833") : color,
+          b.curve
+            ? colors[b.last]
+            : b.fire
+              ? i < path.length / 2
+                ? "#ff4521"
+                : "#ffb833"
+              : color,
         );
       });
       c.globalAlpha = 1;

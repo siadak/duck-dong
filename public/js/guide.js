@@ -1,3 +1,4 @@
+import { skills } from "../shared/skills.js";
 import { HZ } from "../shared/config.js";
 const symbols = [
   "..##.../.####../#.#..#./######./#....#./#....#./.####..",
@@ -53,16 +54,20 @@ export function guide(data) {
   }
   section("Sterowanie", [
     ["Mysz", "Kliknij planszę, potem poruszaj paletką w swojej strefie."],
-    ["LPM", "Przytrzymaj, aby ładować smash."],
+    [
+      "LPM",
+      "Zbierz skill piłką, aby odblokować trzy uderzenia. Bez skilla LPM nic nie robi.",
+    ],
     ["PPM", "Kliknij, aby wykonać dash do środka."],
     ["Spacja", "Przy pełnym pasku uzbrój specjal na 3 s."],
     ["Esc", "Zwolnij mysz, w meczu z botem włączysz też pauzę."],
   ]);
   section("Uderzenia i pasek", [
     [
-      "Smash",
-      "Ładuj od 0,25 do 1 s, aby wzmocnić odbicie do ×2,2. Kolejne smashe słabną do końca wymiany.",
+      "Skille",
+      "Co 25–40 s pojawia się skill na 15 s. Ostatni odbijający otrzymuje 3 użycia zamiast poprzednich. Tylko udane uderzenie zużywa skill.",
     ],
+    ...Object.values(skills),
     [
       "Dash",
       "Do 140 jednostek w 120 ms. Traf w trakcie lub do 80 ms później, aby uderzyć ×1,7. Łączy się ze smashem. Odnowienie trwa 1,5 s.",

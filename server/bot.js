@@ -74,7 +74,8 @@ export function decide(s, level, random = Math.random) {
   }
   const distance = Math.abs(y - p.y);
   input.y = y;
-  input.charging = random() < cfg.smash && distance < MOVE * hit.time;
+  input.charging =
+    !!p.skill && random() < cfg.smash && distance < MOVE * hit.time;
   input.dash =
     random() < cfg.dash &&
     hit.time <= BOT_DASH_RANGE &&

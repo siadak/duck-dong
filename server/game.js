@@ -41,12 +41,16 @@ export function game(options = {}) {
     armed: 0,
     charge: 0,
     smashes: 0,
+    skill: null,
+    uses: 0,
     dash: 0,
     cooldown: 0,
     vx: 0,
     vy: 0,
   }));
   return {
+    skillSpawn: bonuses.skillDelay(),
+    pickup: null,
     starSpawn: bonuses.starDelay(),
     stars: [],
     settings: {

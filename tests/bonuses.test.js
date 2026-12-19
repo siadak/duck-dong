@@ -124,6 +124,10 @@ test("tarcza działa raz, ładowarka ma limit", () => {
 test("klej puszcza po zwolnieniu przycisku lub automatycznie", () => {
   for (const release of [false, true]) {
     const { s, b, p, q, step } = rally();
+    if (release) {
+      p.skill = "curve";
+      p.uses = 3;
+    }
     grant(s, b, "glue");
     Object.assign(b, { x: p.x + 9, vx: -300 });
     step([{ ...p, charging: true }, q]);

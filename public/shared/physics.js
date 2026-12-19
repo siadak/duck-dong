@@ -27,7 +27,7 @@ import {
   DASH_STOP,
   DASH_SPEED,
   DASH_CD,
-  SPIN,
+  CURVE_SPIN,
   HALF_LIFE,
   MIN_X,
   PUSH,
@@ -72,7 +72,8 @@ export function move(p, input, dt) {
     if (dt > burst) move(p, input, dt - burst);
     return;
   }
-  const speed = MOVE * (input.charging ? CHARGE_MOVE : 1);
+  const speed =
+    MOVE * (input.charging && p.skill === "smash" ? CHARGE_MOVE : 1);
   const f = Math.min(1, (speed * dt) / (Math.hypot(dx, dy) || 1));
   p.x += dx * f;
   p.y += dy * f;
@@ -96,7 +97,9 @@ export function paddleStep(p, input, dt) {
   const { x, y } = p;
   advanceCooldown(p, dt);
   p.dashHit = Math.max(0, (p.dashHit || 0) - dt);
-  p.charge = input.charging ? Math.min(CHARGE, p.charge + dt) : 0;
+  p.curving = p.skill === "curve" && !!input.charging;
+  p.charge =
+    input.charging && p.skill === "smash" ? Math.min(CHARGE, p.charge + dt) : 0;
   move(p, input, dt);
   p.vx = (p.x - x) / dt;
   p.vy = (p.y - y) / dt;
@@ -129,7 +132,7 @@ export function fly(b, dt, speedFactor = 1) {
 export function reflect(b, p) {
   const dir = p.side ? -1 : 1;
   const smash =
-    p.charge + Number.EPSILON >= MIN_CHARGE
+    p.skill === "smash" && p.uses > 0 && p.charge + Number.EPSILON >= MIN_CHARGE
       ? 1 + ((SMASH_GAIN * p.charge) / CHARGE) * DIMINISH ** p.smashes
       : 1;
   b.smash = smash;
@@ -142,7 +145,14 @@ export function reflect(b, p) {
   const push = burst
     ? DASH_GAIN
     : 1 + PUSH * clamp((dir * (p.vx || 0)) / MOVE, 0, 1);
-  b.spin = SPIN * clamp((p.vy || 0) / MOVE, -1, 1);
+  b.curve = p.skill === "curve" && p.uses > 0 && p.curving;
+  b.spin = b.curve
+    ? CURVE_SPIN * (Math.sign(p.vy) || Math.sign(H / 2 - b.y) || 1)
+    : 0;
+  if ((smash > 1 || b.curve) && !--p.uses) {
+    p.skill = null;
+    p.curving = false;
+  }
   const speed = Math.min(
     burst ? SUPER_MAX : MAX,
     Math.hypot(b.vx, b.vy) * GAIN * p.power * smash * push,
@@ -208,7 +218,7 @@ export function simulate(s, inputs, dt, emit, onHit = () => false, hooks = {}) {
       const r = b.radius ?? R;
       if (b.held != null) {
         const owner = s.paddles[b.held],
-          pressed = inputs[b.held].charging;
+          pressed = !!owner.skill && inputs[b.held].charging;
         b.x = owner.x + (owner.side ? -1 : 1) * (THICK / 2 + r);
         b.y = owner.y;
         b.hold -= h;
@@ -235,7 +245,8 @@ export function simulate(s, inputs, dt, emit, onHit = () => false, hooks = {}) {
         b.vy *= -1;
         emit("wall", b);
       }
-      if (s.items?.length || s.stars?.length) hooks.collect?.(s, b, emit);
+      if (s.pickup || s.items?.length || s.stars?.length)
+        hooks.collect?.(s, b, emit);
       const p = s.paddles[Number(b.vx > 0)];
       if (
         Math.abs(b.x - p.x) <= THICK / 2 + r &&

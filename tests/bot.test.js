@@ -35,6 +35,8 @@ test("trudny bot trafia większość prostych piłek", () => {
 test("trudny bot celuje w bonus i używa pełnego paska", () => {
   const s = game();
   s.balls[0].vx = 350;
+  s.paddles[1].skill = "smash";
+  s.paddles[1].uses = 3;
   s.paddles[1].meter = 100;
   s.items = [{ x: 400, y: 100 }];
   const input = decide(s, "hard", () => 0.5);
