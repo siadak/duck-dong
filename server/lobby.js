@@ -32,6 +32,7 @@ export function resetRoom(room) {
   const { players, state } = room;
   room.state = game(state.settings);
   players.forEach((p, i) => {
+    if (!p) return;
     clearTimeout(p.timer);
     if (!p.online) {
       players[i] = null;
@@ -46,9 +47,27 @@ export function resetRoom(room) {
 }
 export function roster(room) {
   const info = (p) =>
-    p && { nick: p.nick, avatar: p.avatar, ready: p.ready, ping: p.ping };
+    p && {
+      elo: p.elo ?? null,
+      role: p.role,
+      uid: p.uid,
+      nick: p.nick,
+      avatar: p.avatar,
+      ready: p.ready,
+      ping: p.ping,
+    };
   return {
     teams: room.players.map(info),
     viewers: Array.from(room.viewers, info),
   };
+}
+export function back(room, player) {
+  if (
+    room.state.phase !== "over" ||
+    room.players[1]?.bot ||
+    !room.players.includes(player)
+  )
+    return false;
+  room.returning = true;
+  return true;
 }

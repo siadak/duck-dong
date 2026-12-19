@@ -4,7 +4,7 @@ import { WATCHERS } from "../shared/config.js";
 export function roomUI(socket, rules, copy) {
   const $ = (q) => document.querySelector(q);
   $("#copy").onclick = copy;
-  $("#exitRoom").onclick = () => location.assign("/");
+
   let previous;
   function person(p) {
     const el = document.createElement("span");
@@ -12,7 +12,18 @@ export function roomUI(socket, rules, copy) {
       const ping = document.createElement("small");
       ping.style.color = pingColor(p.ping);
       ping.textContent = p.ping == null ? "—" : p.ping + " ms";
-      el.append(portrait(p.avatar), p.nick, ping);
+      el.append(
+        portrait(p.avatar),
+        p.nick,
+        p.elo == null ? "gość" : "Elo " + p.elo,
+        ping,
+        {
+          owner: "Właściciel",
+          admin: "Admin",
+          mod: "Moderator",
+          member: "Osoba",
+        }[p.role],
+      );
     } else el.textContent = "Wolne miejsce";
     return el;
   }

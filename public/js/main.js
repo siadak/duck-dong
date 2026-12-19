@@ -5,7 +5,7 @@ import { editAvatar, portrait } from "./avatar.js";
 import { account, player } from "./account.js";
 import { NOTICE } from "../shared/config.js";
 import { InputHistory } from "./input-history.js";
-import { W, H, BUFFER, HZ, RETURN, WIN } from "../shared/config.js";
+import { SUMMARY, W, H, BUFFER, HZ, RETURN, WIN } from "../shared/config.js";
 import {
   move,
   dash,
@@ -48,7 +48,13 @@ const draft = draftScreen($("#draft"), catalog.specials, socket);
 const help = guide(catalog);
 for (const def of catalog.specials)
   $("#special").add(new Option(def.name, def.id));
-$("#home").onclick = () => location.assign("/");
+function leave() {
+  socket.disconnect();
+  location.assign("/");
+}
+$("#home").onclick = $("#exitRoom").onclick = leave;
+window.addEventListener("pagehide", () => socket.disconnect());
+let until = 0;
 function rules(settings) {
   return [
     "Ulti · " +
@@ -161,6 +167,8 @@ socket.on("fx", (e) => {
   play(e.type);
 });
 socket.on("state", (s) => {
+  if (s.phase === "waiting" && performance.now() < until) return;
+  if (s.phase !== "waiting" && s.phase !== "over") until = 0;
   if (s.phase !== "waiting" && help.open) help.close();
   soundtrack(["waiting", "over"].includes(s.phase) ? "menu" : "match");
   const prev = frames.at(-1)?.s;
@@ -216,9 +224,14 @@ socket.on("state", (s) => {
         s.score.join(" : ") +
           change +
           (s.ready[side] ? " · Czekamy na rywala" : ""),
-        s.bot && result ? "Rewanż" : "",
-        () => socket.emit("again"),
+        s.bot ? (result ? "Rewanż" : "") : "Wróć do lobby",
+        () => {
+          until = 0;
+          socket.emit(s.bot ? "again" : "back");
+        },
       );
+      if (!s.bot && prev?.phase !== "over")
+        until = performance.now() + (SUMMARY * 1000) / HZ;
       summary(report, s);
     } else message("");
   }

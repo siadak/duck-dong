@@ -615,3 +615,11 @@ article:has(#summary:not([hidden])) {
   font: 14px monospace;
   pointer-events: none;
 }
+#room span {
+  flex-wrap: wrap;
+  font-size: 1.35cqw;
+  gap: 0.65cqw;
+}
+#teams span {
+  font-size: 1.55cqw;
+}

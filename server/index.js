@@ -20,6 +20,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { Server } from "socket.io";
 import { HZ, SEND, RETURN, MAX_STEPS } from "../public/shared/config.js";
+import { back } from "./lobby.js";
 import { pick } from "./draft.js";
 import { arm, game, tick, playersConnected } from "./game.js";
 
@@ -128,6 +129,8 @@ export function createApp(db = memory()) {
         avatar: user?.avatar || {},
         id: user?.id,
         elo: user?.elo,
+        uid: randomUUID(),
+        role: creator ? "owner" : "member",
         token: randomUUID(),
         input: { ...room.state.paddles[0] },
         ready: false,
@@ -150,6 +153,7 @@ export function createApp(db = memory()) {
       probe();
       socket.once("disconnect", () => clearInterval(pingTimer));
       socket.emit("joined", {
+        uid: player.uid,
         side,
         code,
         token: player.token,
@@ -230,6 +234,7 @@ export function createApp(db = memory()) {
         pendingDash = seq;
         tryDash();
       });
+      socket.on("back", () => back(room, player));
       socket.on("again", () => {
         if (
           side === 0 &&
@@ -272,8 +277,9 @@ export function createApp(db = memory()) {
         state.phase === "over" &&
         state.result &&
         !players[1]?.bot &&
-        ++room.elapsed >= SUMMARY
+        (room.returning || ++room.elapsed >= SUMMARY)
       ) {
+        room.returning = false;
         resetRoom(room);
         room.elapsed = 0;
         if (!players.some(Boolean) && !room.viewers.size) closeRoom(code);
