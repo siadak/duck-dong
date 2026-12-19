@@ -630,3 +630,47 @@ article h2 {
     display: block;
   }
 }
+
+section:has(#replay:not([hidden])) {
+  aspect-ratio: 16/9;
+  overflow: hidden;
+  background: #050410;
+}
+section:has(#replay:not([hidden])) :is(#board, #hud) {
+  position: absolute;
+  inset: 10%;
+  width: 80%;
+  height: 80%;
+}
+#replay {
+  font-size: clamp(7px, 1.25cqw, 18px);
+}
+#replay div {
+  height: 10%;
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  padding: 0 1em;
+}
+#replay output {
+  margin-left: auto;
+  color: #ffdb58;
+}
+#replay div:last-child {
+  justify-content: flex-end;
+}
+#replay button {
+  width: auto;
+  margin: 0;
+  padding: 0.4em;
+  box-shadow: none;
+  white-space: nowrap;
+}
+#replay span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#replay strong {
+  font-size: 1.55cqw;
+}

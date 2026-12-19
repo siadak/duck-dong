@@ -31,7 +31,8 @@ import {
   CLASSIC,
 } from "../public/shared/config.js";
 import { pickupMode } from "../public/shared/config.js";
-import { REPLAY_MS, FREEZE_MS } from "../public/shared/config.js";
+import { replayPlan } from "../public/shared/replay.js";
+const contacts = new WeakMap();
 import { kmh, simulate, move } from "../public/shared/physics.js";
 const serve = (side) => [
   { id: 0, x: W / 2, y: H / 2, vx: side ? START : -START, vy: 0, stop: 0 },
@@ -173,6 +174,19 @@ export function tick(s, inputs, emit, bot) {
     inputs,
     1 / HZ,
     (type, b) => {
+      if (["hit", "dashHit", "super"].includes(type)) {
+        const p = s.paddles[b.last],
+          hits = contacts.get(s) ?? [];
+        hits.push({
+          time: s.time,
+          speed: kmh(Math.hypot(b.vx, b.vy)),
+          ulti:
+            type === "super" || p.giant || p.hurricane || p.magnet
+              ? specials.get(p.special).name
+              : null,
+        });
+        contacts.set(s, hits.slice(-2));
+      }
       event(s.stats, type, b);
       emit(type, b);
     },
@@ -211,6 +225,8 @@ export function tick(s, inputs, emit, bot) {
   if (fromUlti) s.stats.sides[winner].goals += points;
   if (previous) s.stats.sides[winner].points += points;
   s.score[winner] += points;
+  const plan = replayPlan(s.time, s.rallyTicks, contacts.get(s));
+  contacts.delete(s);
   s.rallyTicks = 0;
   s.stats.rally = 0;
   bonuses.endRally(s, serve(1 - winner)[0]);
@@ -234,7 +250,7 @@ export function tick(s, inputs, emit, bot) {
   if (reason)
     s.replay = {
       reason,
-      ticks: (HZ * (2 * REPLAY_MS + FREEZE_MS)) / 1000,
+      ...plan,
       skipped: [false, !!bot],
       title:
         reason === "final"

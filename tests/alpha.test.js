@@ -76,3 +76,35 @@ test("progi znajdźek, CLASSIC i dwa niezależne obiekty w CHAOS", () => {
   collect(s, { ...s.balls[0], x: second.x, y: second.y, last: 0 }, () => {});
   assert.deepEqual(s.items, [first]);
 });
+import { replayPlan, replayTime } from "../public/shared/replay.js";
+import { HZ as hz } from "../public/shared/config.js";
+import { game as match, tick as step } from "../server/game.js";
+test("powtórka od przedostatniego odbicia, cztery sekundy akcji i najwyżej osiem odtwarzania", () => {
+  const plan = replayPlan(
+    10 * hz,
+    9 * hz,
+    [2, 7, 9].map((n) => ({ time: n * hz })),
+  );
+  assert.equal(plan.start, 7 * hz);
+  assert.equal(plan.ticks, 8 * hz);
+  const long = replayPlan(10 * hz, 10 * hz, [{ time: 1 }, { time: 9 * hz }]);
+  assert.equal(long.start, 6 * hz);
+  assert.equal(long.ticks, 8 * hz);
+  assert.equal(replayTime(long, 1000), 6.4 * hz);
+  assert.equal(replayTime(long, 3750), 8 * hz);
+  assert.equal(replayTime(long, 7500), 10 * hz);
+});
+test("pełna powtórka wstrzymuje licznik przerwy", () => {
+  const s = match();
+  s.phase = "play";
+  Object.assign(s.balls[0], { x: 820, last: 0, ulti: true });
+  const run = () => step(s, s.paddles, () => {});
+  run();
+  const delay = s.ticks;
+  assert.equal(s.replay.ticks, 5 * hz);
+  for (let i = 0; i < 5 * hz; i++) run();
+  assert.equal(s.ticks, delay);
+  assert.ok(!s.replay);
+  run();
+  assert.equal(s.ticks, delay - 1);
+});
