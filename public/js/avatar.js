@@ -1,5 +1,5 @@
 import { duck, colors } from "./sprites.js";
-import { ducks } from "../shared/avatar/ducks.js";
+import { ducks, rainbow, accessories } from "../shared/avatar/ducks.js";
 import { hats } from "../shared/avatar/hats.js";
 import { badges } from "../shared/avatar/badges.js";
 import { api, player } from "./account.js";
@@ -14,17 +14,42 @@ export function avatar(c, a, x, y, withBadge = true) {
       }),
     );
   }
+  if (a?.duck === 14) {
+    const step = Math.floor(performance.now() / 90);
+    for (let i = 0; i < 18; i++) {
+      c.fillStyle = i % 2 ? "#ffbf2c" : "#fff7af";
+      const dx = (i * 7) % 19,
+        dy = 14 - ((step + i * 5) % 19);
+      c.fillRect(x + dx, y + dy, 1, 1 + ((i + step) % 3));
+    }
+  }
   layer(duck, 0, 0, (ch, j, i) =>
-    ch === "y"
-      ? (j > 9 && lower) || body
-      : ch === "s"
-        ? shade
-        : ch === "w" && light
-          ? light
-          : eye && j === 5 && i === 10
-            ? eye
-            : colors[ch],
+    a?.duck === 12 && "yws".includes(ch)
+      ? rainbow[Math.floor((j - 3) / 2)]
+      : ch === "y"
+        ? (j > 9 && lower) || body
+        : ch === "s"
+          ? shade
+          : ch === "w" && light
+            ? light
+            : eye && j === 5 && i === 10
+              ? eye
+              : colors[ch],
   );
+  const palette = {
+    b: "#3786fe",
+    d: "#254397",
+    k: "#190e35",
+    p: "#ff50b8",
+    m: "#c22073",
+    w: "#fff",
+    g: "#ffdc33",
+    o: "#af5e14",
+    r: "#fb3149",
+    "#": "#18152d",
+  };
+  for (const [dx, dy, pattern] of accessories[a?.duck] ?? [])
+    layer(pattern.split("/"), dx, dy, (ch) => palette[ch]);
   const [, left, top, hat] = hats[a?.hat] || [];
   if (hat)
     layer(
@@ -50,7 +75,16 @@ export function portrait(a) {
   el.width = 26;
   el.height = 21;
   el.className = "portrait";
-  avatar(el.getContext("2d"), a, 0, 5);
+  const ctx = el.getContext("2d");
+  avatar(ctx, a, 0, 5);
+  if (a?.duck === 14) {
+    const copy = { ...a };
+    const timer = setInterval(() => {
+      if (!el.isConnected) return clearInterval(timer);
+      ctx.clearRect(0, 0, 26, 21);
+      avatar(ctx, copy, 0, 5);
+    }, 90);
+  }
   return el;
 }
 export function editAvatar(done) {
