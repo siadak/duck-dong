@@ -251,7 +251,9 @@ socket.on("veil", (e) => {
   effect({ ...e, type: "veil" });
   if (!e.flash) play("puff");
 });
+import { celebrate } from "./fields.js";
 socket.on("fx", (e) => {
+  if (e.type === "point") celebrate(frames.at(-1)?.s.field);
   if (e.replay) {
     effect(e);
     startReplay(e);

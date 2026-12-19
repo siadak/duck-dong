@@ -1,4 +1,5 @@
 import { create, registration } from "./registration.js";
+import { selectField } from "../fields.js";
 import { CUP } from "../../public/shared/config.js";
 import { cupRoom, restoreCup, syncRoom } from "./room.js";
 import { randomUUID } from "node:crypto";
@@ -227,7 +228,12 @@ export function tournaments(io, db, auth, rooms) {
               }
               continue;
             }
-            const next = update(t, m.id, { present }, now),
+            const next = update(
+                t,
+                m.id,
+                { present, field: m.field ?? selectField(r.players, [], true) },
+                now,
+              ),
               changed = next.matches.find((q) => q.id === m.id);
             if (changed.status !== "ready") announce(next, changed);
             await save(next);

@@ -81,7 +81,11 @@ export function memory() {
         });
     },
 
-    async avatar(p, a) {
+    async unlock(p) {
+      p.unlocked_fields = [...allIds];
+    },
+    async avatar(p, a, field) {
+      if (field) p.field = field;
       p.avatar = a;
     },
     async close() {},
@@ -93,6 +97,8 @@ export function memory() {
         nick_lower,
         pin_hash,
         avatar: {},
+        field: "classic",
+        unlocked_fields: [],
         elo: INITIAL_ELO,
         wins: 0,
         losses: 0,
@@ -117,3 +123,4 @@ export function memory() {
 }
 
 import { aggregate } from "./stats.js";
+import { allIds } from "./fields.js";

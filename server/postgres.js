@@ -1,3 +1,4 @@
+import { allIds, recipients } from "./fields.js";
 import { schema, persist, save, loadSQL } from "./tournament/store.js";
 import { randomUUID } from "node:crypto";
 import { connectionError, retryConnection, logFailure } from "./connection.js";
@@ -40,10 +41,17 @@ export async function postgres(pool) {
  player1_id uuid NOT NULL REFERENCES players,player2_id uuid REFERENCES players,bot_level text,
  score1 integer NOT NULL,score2 integer NOT NULL,winner integer NOT NULL CHECK(winner IN (0,1)),
  elo_change integer NOT NULL,settings jsonb NOT NULL,created_at timestamptz NOT NULL DEFAULT now());
+ alter table players add column if not exists field text not null default 'classic';
+ alter table players add column if not exists unlocked_fields jsonb not null default '[]';
  ${schema}
  CREATE INDEX IF NOT EXISTS matches_left ON matches(player1_id,created_at DESC);
  CREATE INDEX IF NOT EXISTS matches_right ON matches(player2_id,created_at DESC);
  `);
+  if (recipients().length)
+    await query(
+      "update players set unlocked_fields=$1 where nick_lower=any($2::text[])",
+      [JSON.stringify(allIds), recipients()],
+    );
   const one = async (sql, ...values) => (await query(sql, values)).rows[0];
   return {
     saveCup: (t) => retryConnection(() => save(pool, t)),
@@ -89,7 +97,19 @@ export async function postgres(pool) {
       ).rows;
     },
 
-    avatar: (p, a) => one("update players set avatar=$2 where id=$1", p.id, a),
+    unlock: (p) =>
+      one(
+        "update players set unlocked_fields=$2 where id=$1",
+        p.id,
+        JSON.stringify(allIds),
+      ),
+    avatar: (p, a, field) =>
+      one(
+        "update players set avatar=$2,field=coalesce($3,field) where id=$1",
+        p.id,
+        a,
+        field,
+      ),
     register: (nick, key, hash) =>
       one(
         "insert into players(nick,nick_lower,pin_hash,id) values($1,$2,$3,$4) on conflict(nick_lower) do update set nick=players.nick where players.id=excluded.id returning *",

@@ -1336,3 +1336,154 @@ button:disabled {
     flex-basis: 100%;
   }
 }
+#fieldToggle {
+  display: flex;
+  align-items: center;
+  color: #50ecd7;
+  gap: 0.7em;
+}
+#fieldToggle input {
+  margin: 0;
+  width: auto;
+  accent-color: #50ecd7;
+}
+#fieldPicker {
+  margin-top: 1em;
+}
+#fieldGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}
+#fieldGrid button {
+  align-self: stretch;
+  font: 600 12px/1.35 system-ui;
+  color: white;
+  background: #2c274b;
+  border: 2px solid #554f80;
+  padding: 4px;
+  box-shadow: none;
+}
+#fieldGrid canvas {
+  width: 100%;
+  display: block;
+  image-rendering: pixelated;
+  margin-bottom: 4px;
+}
+#fieldGrid button[aria-pressed="true"] {
+  border-color: #ffdb58;
+  color: #ffdb58;
+}
+#fieldGrid button.locked {
+  filter: grayscale(1);
+  color: #cccad6;
+}
+#fieldHint {
+  color: #50ecd7;
+  min-height: 1.6em;
+  font: 14px/1.5 system-ui;
+}
+#editor {
+  max-height: 96%;
+  overflow: auto;
+  scrollbar-color: #7868a9 #181734;
+}
+@media (pointer: fine) {
+  #editor {
+    width: 84%;
+    left: 8%;
+    background: #15142ffb;
+    padding: 1.6cqw 2.4cqw;
+    border: 2px solid #625889;
+    display: grid;
+    grid-template-columns: 35% minmax(0, 1fr);
+    gap: 0 2cqw;
+    align-items: center;
+  }
+  #editor > * {
+    grid-column: 1;
+    min-width: 0;
+  }
+  #editor #fieldPicker {
+    grid-column: 2;
+    grid-row: 1/8;
+  }
+  #editor button:not(#statistics):not([data-id]) {
+    grid-column: 2;
+  }
+  #editor #statistics {
+    grid-row: 8;
+  }
+  #editor .speed {
+    grid-row: 7;
+  }
+  #editor output canvas {
+    width: 8cqw;
+  }
+  #editor .back {
+    grid-row: 9;
+  }
+}
+#menu {
+  max-height: 97%;
+  overflow: auto;
+}
+#menu button {
+  padding-block: 0.58em;
+}
+@media not (pointer: fine) {
+  #fieldGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+#cup .podium {
+  display: flex;
+  position: relative;
+  align-items: end;
+  justify-content: center;
+  aspect-ratio: 16/9;
+  max-width: 560px;
+  isolation: isolate;
+  margin: 0 auto;
+}
+.podium > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  z-index: -1;
+}
+.podium > div {
+  width: 30%;
+  display: grid;
+  text-align: center;
+  justify-items: center;
+  min-width: 0;
+}
+#cup .podium .portrait {
+  width: 45%;
+  margin: 0;
+}
+.podium b {
+  width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: clamp(11px, 1.8cqw, 17px);
+}
+.podium strong {
+  background: #5e608c;
+  width: 100%;
+  padding: 12% 0;
+}
+.podium .place1 strong {
+  background: #ffdb58;
+  color: #15142f;
+  padding: 30% 0;
+}
+.podium .place3 strong {
+  background: #985e42;
+  color: white;
+  padding: 7% 0;
+}

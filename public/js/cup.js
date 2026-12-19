@@ -1,3 +1,4 @@
+import { drawField } from "./fields.js";
 import { portrait } from "./avatar.js";
 import { stageName } from "../shared/cup.js";
 import { player } from "./account.js";
@@ -305,7 +306,26 @@ function drawCup(t, root, playable) {
     if (b) card.append(b);
     root.append(card);
   }
-  if (champion) root.append(el("h3", "★ Zwycięzca · " + champion.nick));
+  if (champion) {
+    const podium = el("div", null, "podium"),
+      canvas = el("canvas");
+    canvas.width = 480;
+    canvas.height = 270;
+    const ctx = canvas.getContext("2d");
+    const field =
+      t.matches.find((m) => m.stage === "final")?.field ??
+      t.matches.at(-1)?.field;
+    drawField(ctx, field, performance.now());
+    podium.append(canvas);
+    for (const place of [2, 1, 3]) {
+      const p = t.players.find((p) => p.final_place === place);
+      if (!p) continue;
+      const stand = el("div", null, "place" + place);
+      stand.append(portrait(p.avatar), el("b", p.nick), el("strong", place));
+      podium.append(stand);
+    }
+    root.append(el("h3", "★ Zwycięzca · " + champion.nick), podium);
+  }
   const tables = el("div", null, "leagues");
   for (const { group, rows } of t.groups) {
     const box = el("div"),

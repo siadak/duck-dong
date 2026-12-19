@@ -56,14 +56,23 @@
         <label>Emblemat<select name="badge"></select></label>
         <label class="speed"
           >Czułość myszy
-          <input type="range" class="sensitivity" /><output></output></label
-        ><small></small><button>Zapisz</button
+          <input type="range" class="sensitivity" /><output></output
+        ></label>
+        <div id="fieldPicker">
+          <b>Boisko</b>
+          <div id="fieldGrid"></div>
+          <div id="fieldHint" role="status"></div>
+        </div>
+        <small></small><button>Zapisz</button
         ><button type="button" class="back alt">Wróć</button>
       </form>
       <div class="screen" id="menu" hidden>
         <h2 id="who"></h2>
         <label id="emoteSetting"
           ><input type="checkbox" />Pokazuj emotki innych</label
+        >
+        <label id="fieldToggle"
+          ><input type="checkbox" id="fieldEffects" /> Efekty tła</label
         >
         <div id="mobileInfo" hidden>
           Duck Dong działa na komputerze z myszką. Na telefonie możesz oglądać

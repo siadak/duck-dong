@@ -49,6 +49,7 @@ export function syncRoom(room, t, m) {
       room.gameId = randomUUID();
     } else room.state.phase = "cupWait";
   }
+  room.state.field = m.field ?? "classic";
   room.state.cup = {
     code: t.code,
     label: seriesLabel(m),

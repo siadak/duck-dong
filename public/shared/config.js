@@ -205,3 +205,4 @@ export const CUP = {
   intermission: 10000,
   returnDelay: 3500,
 };
+export const FIELD_GOAL_MS = 1000;

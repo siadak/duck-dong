@@ -16,6 +16,7 @@ const { version } = JSON.parse(
 import { rounds } from "./rounds/index.js";
 import { bonuses, icons } from "../public/shared/bonuses/index.js";
 import { dash } from "../public/shared/physics.js";
+import { selectField } from "./fields.js";
 import helmet from "helmet";
 import express from "express";
 import { createServer } from "node:http";
@@ -175,7 +176,11 @@ export function createApp(db = memory()) {
             ? ps.findIndex((p) => p.id === user.id && !p.online)
             : -1;
         if (side >= 0)
-          Object.assign(ps[side], { avatar: user.avatar, elo: user.elo });
+          Object.assign(ps[side], {
+            avatar: user.avatar,
+            elo: user.elo,
+            field: user.field,
+          });
       }
       if (side >= 0 && ps[side].id !== user?.id) side = -1;
       if (
@@ -191,6 +196,7 @@ export function createApp(db = memory()) {
       const player = ps[side] ?? {
         nick,
         avatar: user?.avatar || {},
+        field: user?.field ?? "classic",
         id: user?.id,
         elo: user?.elo,
         order: room.order++,
@@ -503,6 +509,8 @@ export function createApp(db = memory()) {
             .sort((a, b) => a.deadline - b.deadline)[0];
         const target = io.to(code);
         if (final) room.reportSent = true;
+        if (!room.cup && (!state.field || state.phase === "waiting"))
+          state.field = selectField(players, room.viewers);
         const packet = {
           ...state,
           phase: state.replay ? "replay" : state.phase,
