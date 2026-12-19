@@ -180,6 +180,7 @@ socket.on("state", (s) => {
   if (s.phase === "over" || (s.paused && !s.mousePaused)) {
     input = null;
   }
+  if (s.phase === "waiting") input = null;
   if (s.phase === "break") predicted.dash = 0;
   if (
     prev?.phase !== s.phase ||
@@ -243,7 +244,7 @@ const mouse = pointer(
       if (predicted) {
         input = {
           x: predicted.x,
-          y: predicted.reverse ? H - predicted.y : predicted.y,
+          y: predicted.y,
         };
         sendInput(true);
       }
@@ -328,7 +329,13 @@ function paint(t) {
     const s = newest.s;
     if (side >= 0 && !s.paused && s.phase === "play")
       advanceCooldown(predicted, dt);
-    if (input && !s.paused && s.phase !== "over") move(predicted, input, dt);
+    if (
+      side >= 0 &&
+      input &&
+      !s.paused &&
+      ["count", "play", "break"].includes(s.phase)
+    )
+      move(predicted, input, dt);
     if (
       input &&
       ["count", "play", "break"].includes(s.phase) &&

@@ -56,7 +56,22 @@ export function guide(data) {
     }
   }
   section("Sterowanie", [
-    ["Mysz", "Kliknij planszę, potem poruszaj paletką w swojej strefie."],
+    [
+      "Statystyki",
+      "Porównaj wynik, czas, rekord wymiany i osiągnięcia obu graczy. Mecze z botem liczą się do statystyk i rekordów, Elo zmieniają tylko mecze dwóch profili.",
+    ],
+    [
+      "Pokój",
+      "Z linku trafiasz do poczekalni dla 8 widzów. Zajmij miejsce A lub B i kliknij Gotowy. Po podsumowaniu (15 s) obie osoby potwierdzają rewanż w lobby. Bot pomija lobby.",
+    ],
+    [
+      "F3",
+      "Ping, FPS, czas kroku serwera i błąd predykcji. Zielony ping poniżej 60 ms, żółty poniżej 120 ms, czerwony od 120 ms.",
+    ],
+    [
+      "Mysz",
+      "Limit 1500 jednostek/s. Kliknij planszę, potem poruszaj paletką w swojej strefie.",
+    ],
     ["LPM", "Kliknij planszę, aby przejąć mysz."],
     ["PPM", "Kliknij, aby wykonać dash do środka."],
     [
@@ -82,7 +97,7 @@ export function guide(data) {
   section("Ulti meczu", [
     [
       "Bany",
-      "Obaj banujecie jednocześnie. Przy konflikcie wybierz inne ulti. Po 20 s serwer banuje losowo. Z pozostałych losuje wspólne ulti.",
+      "Obaj banujecie jednocześnie. Przy konflikcie wybierz inne ulti. Po 20 s serwer banuje losowo. Ruletka pokazuje wspólne ulti wylosowane przez serwer.",
     ],
     ...data.specials,
   ]);

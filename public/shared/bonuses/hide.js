@@ -1,4 +1,4 @@
-import { STANDARD, LONG, SHORT, HIDE_DELAY, HIDE_TIME } from "../config.js";
+import { HIDE_DELAY, HIDE_TIME } from "../config.js";
 export default {
   id: "hide",
   name: "Znikająca piłka",

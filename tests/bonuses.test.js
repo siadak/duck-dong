@@ -42,6 +42,15 @@ test("losowanie, jedna znajdźka, czas i punkt", () => {
   advanceBonuses(s);
   assert.equal(s.items.length, 0);
 });
+test("Cień nie zbiera gwiazdek ani znajdźek", () => {
+  const s = game(),
+    pos = { x: 390, y: 220 };
+  s.stars = [pos];
+  s.items = [{ ...pos, id: "boost" }];
+  collect(s, { ...pos, last: 0, fake: true }, () => assert.fail());
+  assert.equal(s.stars.length, 1);
+  assert.equal(s.items.length, 1);
+});
 test("Deska, Zamrożenie i wygaśnięcie", () => {
   const s = game(),
     [p, q] = s.paddles,

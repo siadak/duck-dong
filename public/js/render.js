@@ -1,13 +1,13 @@
 import { pingColor } from "./ping.js";
 import { revealed, kmh } from "../shared/physics.js";
 import {
-  SLOW,
+  OUTLINE,
   SPEED_COLORS,
   STAR_BLINK,
   STAR_METER,
   LIGHT,
 } from "../shared/config.js";
-import { SMASH_FX, GHOSTS } from "../shared/config.js";
+import { HIT_FX, GHOSTS } from "../shared/config.js";
 const ghosts = [[], []];
 import { avatar } from "./avatar.js";
 import { visibility } from "./visibility.js";
@@ -21,9 +21,9 @@ export function setIcons(items, defs) {
   registry.clear();
   for (const icon of icons) registry.set(icon.id, icon);
 }
-import { FOG_ALPHA } from "../shared/config.js";
+
 import { BLINK, FULL, SUPER_STOP } from "../shared/config.js";
-import { DASH_CD, CHARGE } from "../shared/config.js";
+import { DASH_CD } from "../shared/config.js";
 import {
   HUD,
   W,
@@ -453,7 +453,7 @@ export function draw(s, t) {
     const view = visibility(b, s.viewer, s.time);
     if (view !== "normal") {
       if (view === "outline") {
-        c.globalAlpha = 0.32;
+        c.globalAlpha = OUTLINE;
         c.strokeStyle = "white";
         c.lineWidth = 1;
         c.strokeRect(
@@ -549,7 +549,7 @@ export function draw(s, t) {
     );
     c.globalAlpha = 1;
   }
-  if (hit?.boost && age < SMASH_FX)
+  if (hit?.boost && age < HIT_FX)
     label(
       "SUPER!",
       Math.max(30, Math.min(WIDTH - 30, hit.x * scale)),
@@ -557,7 +557,7 @@ export function draw(s, t) {
       8,
       "#ff5264",
     );
-  if (hit?.fire && age < SMASH_FX)
+  if (hit?.fire && age < HIT_FX)
     label(
       "DASH!",
       Math.max(24, Math.min(WIDTH - 24, hit.x * scale)),
@@ -588,7 +588,7 @@ export function draw(s, t) {
   }
   if (s.phase === "play") {
     layer = hud;
-    const pop = age < SMASH_FX && hit.type !== "hit";
+    const pop = age < HIT_FX && hit.type !== "hit";
     rect(192, 250, 96, 20, "#12132ed9");
     label(
       kmh(fastest) + " km/h",

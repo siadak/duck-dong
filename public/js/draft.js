@@ -6,7 +6,8 @@ export function draftScreen(root, defs, socket) {
     detail = root.querySelector(".detail div"),
     submit = root.querySelector(".detail button"),
     moves = root.querySelector(".moves");
-  let pinned = false,
+  let conflict = "",
+    pinned = false,
     selected,
     state,
     viewer,
@@ -27,7 +28,10 @@ export function draftScreen(root, defs, socket) {
       state.settings.draft[viewer] ||
       state.settings.draft.includes(def.id);
   }
-  socket.on("banError", (msg) => (root.querySelector("b").textContent = msg));
+  socket.on(
+    "banError",
+    (msg) => (root.querySelector("b").textContent = conflict = msg),
+  );
   submit.onclick = () => {
     if (socket.connected) socket.emit("draftPick", { id: selected.id });
   };
@@ -51,6 +55,7 @@ export function draftScreen(root, defs, socket) {
     root.hidden = s.phase !== "draft" || s.paused;
     if (root.hidden) {
       previous = null;
+      conflict = "";
       return;
     }
     state = s;
@@ -65,7 +70,7 @@ export function draftScreen(root, defs, socket) {
         ? "Bany jednoczesne"
         : draft[side]
           ? "Czekasz na rywala"
-          : "Zbanuj jedno ulti";
+          : conflict || "Zbanuj jedno ulti";
     submit.textContent = "Zbanuj";
     moves.replaceChildren();
     for (let i = 0; i < DRAFT_SIZE; i++) {

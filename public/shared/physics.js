@@ -10,17 +10,8 @@ import {
   R,
   MOVE,
   HZ,
-  SLOW,
-  DUCK_ANGLE,
-  DUCK_INTERVAL,
   WALL_WIDTH,
   SUPER_MAX,
-  CHARGE,
-  CHARGE_MOVE,
-  SMASH_GAIN,
-  MIN_CHARGE,
-  SMASH_STOP,
-  DIMINISH,
   DASH_TIME,
   DASH_GAIN,
   DASH_WINDOW,
@@ -59,7 +50,7 @@ export function move(p, input, dt) {
     p.dash = 0;
     return;
   }
-  const t = target(p, p.reverse ? { ...input, y: H - input.y } : input),
+  const t = target(p, input),
     dx = t.x - p.x,
     dy = t.y - p.y;
   const burst = Math.min(dt, p.dash || 0);
@@ -275,7 +266,6 @@ export function reconcile(predicted, actual, atSend) {
 
 // Stop at the visible paddle until the server confirms the bounce.
 export function extrapolateBall(ball, elapsedMs, paddles = [], wall) {
-  if (ball.held != null) return { ...ball };
   const r = ball.radius ?? R;
   const elapsed = clamp(elapsedMs, 0, EXTRAPOLATION_MS);
   const dt = Math.max(0, elapsed - ball.stop) / 1000;

@@ -10,7 +10,6 @@ import {
   ANGLE,
   THICK,
   R,
-  SLOW,
   MOVE,
   FULL,
 } from "../public/shared/config.js";
@@ -28,7 +27,7 @@ export function makeBot(level) {
   };
 }
 export function intercept(ball, p, wall, paddles = [null, p]) {
-  if ((ball.vx <= 0 && (!wall || ball.x < W / 2)) || ball.held != null) return;
+  if (ball.vx <= 0 && (!wall || ball.x < W / 2)) return;
   const b = { ...ball },
     r = b.radius ?? R,
     face = p.x - r - THICK / 2;
@@ -37,7 +36,7 @@ export function intercept(ball, p, wall, paddles = [null, p]) {
     if (b.vx > 0 && b.x >= face)
       return { y: b.y, time: i / HZ + b.stop / 1000 };
     const old = b.x;
-    fly(b, 1 / HZ, p.slow ? SLOW : 1, paddles);
+    fly(b, 1 / HZ, 1, paddles);
     if (i >= (wall?.warn ?? 0))
       wallBounce(b, old, wall && { bricks: wall.bricks });
     if (b.vx < 0 && b.x < W / 2) return;

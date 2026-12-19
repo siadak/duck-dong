@@ -1,4 +1,3 @@
-import { STANDARD, LONG, SHORT, HIDE_DELAY, HIDE_TIME } from "../config.js";
 export default {
   id: "curve",
   name: "Podkręt",
