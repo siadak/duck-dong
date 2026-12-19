@@ -1,25 +1,29 @@
-import { skills } from "../shared/skills.js";
-import { SHADOW_ALPHA, TELEPORT_STOP, SKILL_BLINK } from "../shared/config.js";
+import { pingColor } from "./ping.js";
 import { revealed, kmh } from "../shared/physics.js";
 import {
-  SLOW,
+  OUTLINE,
   SPEED_COLORS,
   STAR_BLINK,
   STAR_METER,
   LIGHT,
 } from "../shared/config.js";
-import { SMASH_FX, GHOSTS } from "../shared/config.js";
+import { HIT_FX, GHOSTS } from "../shared/config.js";
 const ghosts = [[], []];
 import { avatar } from "./avatar.js";
-import { visible, fogged } from "./visibility.js";
+import { visibility } from "./visibility.js";
 const registry = new Map();
-export function setIcons(icons) {
+import { ROLL, SHADOW_ALPHA, TELEPORT_STOP } from "../shared/config.js";
+import { play } from "./audio.js";
+let pool, lastCard;
+export function setIcons(items, defs) {
+  pool = defs;
+  const icons = [...items, ...defs];
   registry.clear();
   for (const icon of icons) registry.set(icon.id, icon);
 }
-import { FOG_ALPHA } from "../shared/config.js";
+
 import { BLINK, FULL, SUPER_STOP } from "../shared/config.js";
-import { DASH_CD, CHARGE } from "../shared/config.js";
+import { DASH_CD } from "../shared/config.js";
 import {
   HUD,
   W,
@@ -124,8 +128,7 @@ function icon(id, x, y, size = HUD.icon) {
     }),
   );
 }
-const charged = [],
-  stars = [];
+const stars = [];
 function glyph(rows, x, y, color, size = 1) {
   rows.forEach((row, j) =>
     [...row].forEach((ch, i) => {
@@ -137,18 +140,13 @@ const trails = new Map();
 let hit, point, bonus;
 export function effect(e) {
   if (e.type === "bonus") bonus = { ...e, t: performance.now() };
-  if (e.type === "charged") charged[e.side] = performance.now();
+
   if (e.type === "star") stars[e.side] = { ...e, t: performance.now() };
   if (e.type === "point") {
     point = { ...e, t: performance.now() };
     trails.clear();
   }
-  if (
-    e.type === "dashHit" ||
-    e.type === "smash" ||
-    e.type === "hit" ||
-    e.type === "super"
-  )
+  if (e.type === "dashHit" || e.type === "hit" || e.type === "super")
     hit = { ...e, t: performance.now() };
 }
 import { INTRO, IMPACT, NOTICE } from "../shared/config.js";
@@ -228,6 +226,32 @@ function duel(s) {
 }
 export function draw(s, t) {
   beginFrame();
+  if (s?.phase === "roulette") {
+    rect(0, 0, 480, 270, "#14102e");
+    const list = pool.filter((d) => !s.settings.draft.includes(d.id)),
+      n = list.length;
+    const goal = n * 3 + list.findIndex((d) => d.id === s.paddles[0].special);
+    const pos = goal * (1 - (s.ticks / ROLL) ** 2),
+      center = Math.round(pos);
+    if (lastCard !== center) play("tick");
+    lastCard = center;
+    label("LOSOWANIE ULTI", 240, 55, 16, "#ffdb58", 400);
+    for (let i = center - 2; i <= center + 2; i++) {
+      const d = list[(i + n) % n],
+        x = Math.round(240 + (i - pos) * 144),
+        active = i === center;
+      rect(x - 69, 85, 138, 104, active ? "#ffdb58" : "#554f80");
+      rect(x - 66, 88, 132, 98, "#29244b");
+      glyph(d.sprite, x - 21, 102, active ? "#ffdb58" : "#afa7bc", 6);
+      label(d.name, x, 168, 8, "white", 130);
+    }
+    rect(236, 199, 8, 8, "#ffdb58");
+    return;
+  }
+  if (lastCard != null) {
+    if (s?.phase === "intro") play("accent");
+    lastCard = null;
+  }
   if (s?.phase === "intro") return duel(s);
   if (!s) return scene(t);
   rect(0, 0, WIDTH, HEIGHT, "#12132e");
@@ -263,17 +287,6 @@ export function draw(s, t) {
           s.wall.warn ? "#ffdb58" : "#ff9572",
         );
     });
-  }
-  const pickup = s.pickup;
-  if (
-    pickup &&
-    (pickup.expires - s.time > SKILL_BLINK || Math.floor(t / BLINK) % 2)
-  ) {
-    const x = pickup.x * scale,
-      y = pickup.y * scale;
-    rect(x - 10, y - 10, 20, 20, "#ff80e8");
-    rect(x - 9, y - 9, 18, 18, "#26143c");
-    glyph(skills[pickup.id].sprite, x - 7, y - 7, "white", 2);
   }
   for (const p of s.paddles)
     if (p.hurricane) {
@@ -320,12 +333,10 @@ export function draw(s, t) {
       avatar(hud, s.avatars[i], x - 62, 24);
       hud.restore();
     }
-    label(s.names[i] || "…", x, 16, 8, colors[i]);
+    label(s.names[i] || "…", x - 18, 16, 8, colors[i], 138);
+    if (s.pings[i] != null)
+      label(s.pings[i] + " ms", x + 80, 16, 8, pingColor(s.pings[i]), 60);
     label(s.score[i], x, 42, 18, colors[i]);
-    if (p.skill) {
-      glyph(skills[p.skill].sprite, x + 32, 24, "#ff80e8", 2);
-      label("×" + p.uses, x + 58, 36, 8, colors[i]);
-    }
     const meterX = x - HUD.meterWidth / 2;
     rect(meterX, HUD.meterY, HUD.meterWidth, HUD.meterHeight, "#444567");
     rect(
@@ -378,7 +389,7 @@ export function draw(s, t) {
         ((j % HUD.perRow) - (count - 1) / 2) * (HUD.icon + HUD.iconGap) -
         HUD.icon / 2;
       const top = HUD.effectsY + row * (HUD.icon + HUD.iconGap + 3);
-      const frame = registry.get(e.id).target === "ja" ? "#4ae792" : "#ff435f";
+      const frame = !e.negative ? "#4ae792" : "#ff435f";
       rect(left - 1, top - 1, HUD.icon + 2, HUD.icon + 2, frame);
       icon(e.id, left, top);
       const ratio =
@@ -390,8 +401,6 @@ export function draw(s, t) {
     });
     layer = c;
     if (p.defense) rect(i ? WIDTH - 4 : 0, 0, 4, HEIGHT, "#be91ff");
-    if (p.shield)
-      rect(i ? WIDTH - HUD.barWidth : 0, 0, HUD.barWidth, HEIGHT, colors[i]);
     const len = LENGTH * p.length;
     const px = p.x * scale,
       top = (p.y - len / 2) * scale;
@@ -413,30 +422,6 @@ export function draw(s, t) {
         len * scale + 2 * HUD.armedPadding,
         Math.floor(t / BLINK) % 2 ? "#ff52be" : "white",
       );
-    if (t - charged[i] < FX.flash)
-      rect(px - 6, top - 3, 12, len * scale + 6, "#ffffffaa");
-    if (p.charge) {
-      c.shadowColor = colors[i];
-      c.shadowBlur = (HUD.glow * p.charge) / CHARGE;
-      c.globalAlpha = p.charge / CHARGE;
-      rect(px - HUD.glow / 2, top, HUD.glow, len * scale, colors[i] + "55");
-      c.globalAlpha = 1;
-      c.shadowBlur = 0;
-      rect(
-        px + (i ? -HUD.chargeOffset - HUD.barWidth : HUD.chargeOffset),
-        top,
-        2,
-        len * scale,
-        "#424567",
-      );
-      rect(
-        px + (i ? -HUD.chargeOffset - HUD.barWidth : HUD.chargeOffset),
-        top,
-        2,
-        (len * scale * p.charge) / CHARGE,
-        "white",
-      );
-    }
     if (p.cooldown) {
       rect(
         px + (i ? -HUD.dashOffset - HUD.barWidth : HUD.dashOffset),
@@ -458,19 +443,27 @@ export function draw(s, t) {
       (p.y - len / 2) * scale,
       THICK * scale,
       len * scale,
-      p.frozen
-        ? "#aae5ff"
-        : t - charged[i] < FX.flash || p.charge === CHARGE
-          ? "white"
-          : colors[i],
+      p.frozen ? "#aae5ff" : colors[i],
     );
   });
   let fastest = 0;
   for (const b of s.balls) {
-    const speed =
-      Math.hypot(b.vx, b.vy) * (s.paddles[Number(b.vx > 0)].slow ? SLOW : 1);
+    const speed = Math.hypot(b.vx, b.vy);
     if (!b.fake) fastest = Math.max(fastest, speed);
-    if (!visible(b, s.viewer)) {
+    const view = visibility(b, s.viewer, s.time);
+    if (view !== "normal") {
+      if (view === "outline") {
+        c.globalAlpha = OUTLINE;
+        c.strokeStyle = "white";
+        c.lineWidth = 1;
+        c.strokeRect(
+          Math.round(b.x * scale) - 3,
+          Math.round(b.y * scale) - 3,
+          6,
+          6,
+        );
+        c.globalAlpha = 1;
+      }
       trails.delete(b.id);
       continue;
     }
@@ -492,14 +485,12 @@ export function draw(s, t) {
     const r = b.radius ?? R,
       ratio = Math.min(1, Math.max(0, (speed - START) / (MAX - START)));
     const color =
-      b.smash > 1
-        ? "#ff374f"
-        : SPEED_COLORS[
-            Math.min(
-              SPEED_COLORS.length - 1,
-              Math.floor(ratio * SPEED_COLORS.length),
-            )
-          ];
+      SPEED_COLORS[
+        Math.min(
+          SPEED_COLORS.length - 1,
+          Math.floor(ratio * SPEED_COLORS.length),
+        )
+      ];
     if (s.phase === "play") {
       const path = trails.get(b.id) ?? [];
       path.push({ x: b.x, y: b.y });
@@ -515,16 +506,29 @@ export function draw(s, t) {
           y * scale - 2,
           4,
           4,
-          b.curve
-            ? colors[b.last]
-            : b.fire
-              ? i < path.length / 2
-                ? "#ff4521"
-                : "#ffb833"
-              : color,
+          b.boost
+            ? "#ff374f"
+            : b.curve
+              ? colors[b.last]
+              : b.fire
+                ? i < path.length / 2
+                  ? "#ff4521"
+                  : "#ffb833"
+                : color,
         );
       });
       c.globalAlpha = 1;
+    }
+    if (b.fake) {
+      c.globalAlpha = 0.35 + 0.25 * Math.sin(t / 55);
+      c.strokeStyle = "white";
+      c.lineWidth = 1;
+      c.strokeRect(
+        Math.round((b.x - r) * scale) - 1,
+        Math.round((b.y - r) * scale) - 1,
+        2 * r * scale + 2,
+        2 * r * scale + 2,
+      );
     }
     c.globalAlpha = alpha;
     if (s.round?.id === "gold")
@@ -536,44 +540,30 @@ export function draw(s, t) {
         "#ffd42a",
       );
     if (b.fire) rect(b.x * scale - 7, b.y * scale - 5, 14, 10, "#ff762d88");
-    if (b.duck != null)
-      sprite(
-        c,
-        Math.round(b.x * scale) - HUD.duckSize / 2,
-        Math.round(b.y * scale) - HUD.duckSize / 2,
-        1,
-        Number(b.vx < 0),
-      );
-    else
-      rect(
-        (b.x - r) * scale,
-        (b.y - r) * scale,
-        2 * r * scale,
-        2 * r * scale,
-        color,
-      );
+    rect(
+      (b.x - r) * scale,
+      (b.y - r) * scale,
+      2 * r * scale,
+      2 * r * scale,
+      color,
+    );
     c.globalAlpha = 1;
   }
-  if (fogged(s.paddles, s.viewer)) {
-    c.globalAlpha = FOG_ALPHA;
-    rect((s.viewer * WIDTH) / 2, 0, WIDTH / 2, HEIGHT, "#656286");
-    c.globalAlpha = 1;
-  }
-  if (hit?.fire && age < SMASH_FX)
+  if (hit?.boost && age < HIT_FX)
+    label(
+      "SUPER!",
+      Math.max(30, Math.min(WIDTH - 30, hit.x * scale)),
+      Math.max(15, hit.y * scale - 12),
+      8,
+      "#ff5264",
+    );
+  if (hit?.fire && age < HIT_FX)
     label(
       "DASH!",
       Math.max(24, Math.min(WIDTH - 24, hit.x * scale)),
       Math.min(HEIGHT - 5, hit.y * scale + 17),
       8,
       "#ff8550",
-    );
-  if (hit?.smash > 1 && age < SMASH_FX)
-    label(
-      "SMASH! x" + hit.smash.toFixed(1),
-      Math.max(48, Math.min(WIDTH - 48, hit.x * scale)),
-      Math.max(15, hit.y * scale - 12),
-      8,
-      "#ffdf45",
     );
   if (age < 200)
     for (let i = 0; i < FX.sparks; i++)
@@ -598,7 +588,7 @@ export function draw(s, t) {
   }
   if (s.phase === "play") {
     layer = hud;
-    const pop = age < SMASH_FX && hit.type !== "hit";
+    const pop = age < HIT_FX && hit.type !== "hit";
     rect(192, 250, 96, 20, "#12132ed9");
     label(
       kmh(fastest) + " km/h",

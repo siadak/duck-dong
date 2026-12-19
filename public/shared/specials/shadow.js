@@ -3,8 +3,7 @@ import { rotate } from "../physics.js";
 export default {
   id: "shadow",
   name: "Cień",
-  description:
-    "Druga piłka zmyli rywala do połowy jego strefy i przeniknie przez paletkę.",
+  description: "Migoczący cień ±12° mija paletkę, nie zbiera i nie punktuje.",
   sprite: ".###.../#####../#####../.###.#./...#..#/..#...#/...###.".split("/"),
   apply(b, incoming, p, s) {
     const copy = { ...b, id: ++s.nextId, fake: true };

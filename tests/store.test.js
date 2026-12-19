@@ -53,8 +53,10 @@ for (const mode of ["memory", "postgres"])
         b = await db.register("Ola", randomUUID(), "x");
       const s = game({ bonuses: "random" });
       playersConnected(s);
-      pick(s, 0, "triple");
+      pick(s, 0, "shadow");
       pick(s, 1, "defense");
+      s.stats.sides[0].speed = 137;
+      s.stats.longest = 14;
       s.score = [7, 3];
       s.phase = "over";
       await Promise.all([finish(db, [a, b], s), finish(db, [a, b], s)]);
@@ -64,8 +66,8 @@ for (const mode of ["memory", "postgres"])
       assert.equal((await db.history(b.id))[0].change, -16);
       const { settings } = (await db.history(b.id))[0];
       assert.deepEqual(settings.draft, s.settings.draft);
-      assert.deepEqual(settings.pool, s.settings.pool);
-      assert.equal(settings.pool.length, 4);
+
+      assert.equal(settings.pickups, true);
       const bot = game();
       bot.score = [1, 7];
       bot.phase = "over";
@@ -82,6 +84,19 @@ for (const mode of ["memory", "postgres"])
       assert.ok(left.result.change < 0);
       const matches = await db.history(a.id);
       assert.equal(matches.length, 3);
+      const stats = await db.statistics(a.id);
+      assert.deepEqual(
+        [
+          stats.speed,
+          stats.longest,
+          stats.matches,
+          stats.bot.hard,
+          stats.best,
+          stats.streak,
+        ],
+        [137, 14, 3, 1, 1, 0],
+      );
+      assert.ok((await db.statistics()).speed[0].value >= 137);
       assert.ok(matches[0].forfeit && !matches[0].win);
       assert.ok(
         (await db.ranking(a.id)).some((r) => r.id === a.id && !r.pin_hash),
@@ -101,4 +116,28 @@ test("top 50 i miejsce poza rankingiem", async () => {
   const rows = await db.ranking((await db.find("0")).id);
   assert.equal(rows.length, 51);
   assert.equal(rows.at(-1).rank, 55);
+});
+import { tick } from "../server/game.js";
+test("odbicie z dasha i wynik serii", async () => {
+  const s = game(),
+    p = s.paddles[0];
+  s.phase = "play";
+  p.dashHit = 0.15;
+  Object.assign(s.balls[0], { x: p.x + 10, vx: -500 });
+  tick(s, s.paddles, () => {});
+  assert.equal(s.stats.longest, 1);
+  assert.equal(s.stats.sides[0].dashes, 1);
+  assert.ok(s.stats.sides[0].speed > 0);
+  const db = memory(),
+    a = await db.register("a", "a", "");
+  for (const winner of [0, 0, 1, 0])
+    await db.record({
+      player1_id: a.id,
+      bot_level: "easy",
+      winner,
+      settings: {},
+    });
+  const r = await db.statistics(a.id);
+  assert.equal(r.best, 2);
+  assert.equal(r.streak, 1);
 });

@@ -23,32 +23,15 @@ test("prędkość w km/h", () => {
   assert.equal(kmh(1100), 130);
   assert.equal(kmh(1375), 163);
 });
-test("smash, spowolnienie, malejąca premia i reset", () => {
-  const s = game(),
-    p = s.paddles[0];
-  p.skill = "smash";
-  p.uses = 3;
-  function hit(t) {
-    paddleStep(p, { ...p, charging: true }, t);
-    const b = { vx: -100, vy: 0, y: p.y };
-    reflect(b, p);
-    return b.vx / (100 * GAIN);
-  }
-  assert.equal(hit(0.24), 1);
-  assert.equal(p.smashes, 0);
-  p.charge = 0;
-  assert.ok(Math.abs(hit(0.5) - 1.6) < 1e-9);
-  assert.ok(Math.abs(hit(1) - 1.9) < 1e-9);
-  p.smashes = 0;
-  assert.ok(Math.abs(hit(2) - 2.2) < 1e-9);
-  p.skill = "smash";
-  p.uses = 3;
-  paddleStep(p, { ...p, y: 400, charging: true }, 0.1);
-  assert.ok(Math.abs(p.vy - 0.6 * MOVE) < 1e-6);
-  s.phase = "play";
-  s.balls[0].x = W + 20;
-  tick(s, s.paddles, () => {});
-  assert.equal(p.smashes, 0);
+test("LPM nie zmienia ruchu ani odbicia", () => {
+  const p = game().paddles[0];
+  paddleStep(p, { ...p, y: 420, charging: true }, 0.1);
+  assert.equal(p.vy, MOVE);
+  assert.equal(p.charge, undefined);
+  const b = { vx: -100, vy: 0, y: p.y };
+  reflect(b, p);
+  assert.equal(b.vx, 100 * GAIN);
+  assert.equal(b.spin, 0);
 });
 test("dash, ograniczenie strefy i odnowienie", () => {
   const p = game().paddles[0],
@@ -68,16 +51,13 @@ test("dash, ograniczenie strefy i odnowienie", () => {
   paddleStep(q, q, 0.12);
   assert.equal(q.x, W - ZONE + THICK / 2);
 });
-test("okno dasha i suma ze smashem", () => {
+test("okno dasha", () => {
   function hit(dt, charge = 0) {
     const p = game().paddles[0];
     dash(p, p);
     const target = { ...p };
     for (let i = 0; i < Math.round(dt * 1000); i++)
       paddleStep(p, target, 0.001);
-    p.skill = "smash";
-    p.uses = 3;
-    p.charge = charge;
     const b = { vx: -400, vy: 0, y: p.y };
     reflect(b, p);
     return b;
@@ -85,7 +65,6 @@ test("okno dasha i suma ze smashem", () => {
   assert.equal(hit(0.1).vx, 400 * GAIN * 1.7);
   assert.equal(hit(0.199).stop, 140);
   assert.equal(hit(0.201).vx, 400 * GAIN);
-  assert.equal(hit(0.15, 1).vx, 1375);
 });
 test("ruch paletki dodaje siłę bez spinu, zachowuje poziomą prędkość", () => {
   const p = game().paddles[0],
@@ -105,14 +84,4 @@ test("ekstrapolacja zatrzymuje piłkę tylko przy paletce w zasięgu", () => {
     b = { x: 90, y: p.y, vx: -600, vy: 0, stop: 0 };
   assert.equal(extrapolateBall(b, 150, paddles).x, p.x + R + THICK / 2);
   assert.ok(extrapolateBall({ ...b, y: 0 }, 150, paddles).x < p.x);
-});
-test("próg smasha i dodatkowe 60 ms", () => {
-  const p = game().paddles[0],
-    b = { y: p.y, vx: 100, vy: 0 };
-  p.skill = "smash";
-  p.uses = 3;
-  p.charge = 0.25;
-  assert.ok(reflect(b, p));
-  assert.equal(b.smash, 1.3);
-  assert.equal(b.stop, 90);
 });

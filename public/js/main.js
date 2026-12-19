@@ -1,11 +1,11 @@
 import { pointer } from "./pointer.js";
-import { records, delta } from "./records.js";
+import { records, summary } from "./records.js";
 import { legend } from "./legend.js";
 import { editAvatar, portrait } from "./avatar.js";
 import { account, player } from "./account.js";
 import { NOTICE } from "../shared/config.js";
 import { InputHistory } from "./input-history.js";
-import { W, H, SEND, BUFFER, HZ, RETURN, WIN } from "../shared/config.js";
+import { W, H, BUFFER, HZ, RETURN, WIN } from "../shared/config.js";
 import {
   move,
   dash,
@@ -39,13 +39,11 @@ let side,
 
 let botLevel = null;
 const menu = $("#menu"),
-  lobby = $("#lobby");
+  report = $("#summary");
 import { guide } from "./guide.js";
 const catalog = await fetch("/catalog").then((r) => r.json());
-import { MODES } from "../shared/config.js";
+
 import { draftScreen } from "./draft.js";
-for (const [id, name] of Object.entries(MODES))
-  $("#bonuses").add(new Option(name, id));
 const draft = draftScreen($("#draft"), catalog.specials, socket);
 const help = guide(catalog);
 for (const def of catalog.specials)
@@ -57,7 +55,7 @@ function rules(settings) {
       (catalog.specials.find((d) => d.id === settings.special)?.name ??
         (settings.special === "ban" ? "Bany" : "Losowe")),
     "Do " + settings.limit + " pkt",
-    "Bonusy · " + MODES[settings.bonuses],
+    "Znajdźki " + (settings.pickups ? "wł." : "wył."),
     ...["Ściana", "Rundy"].map(
       (name, i) =>
         name + " " + ([settings.wall, settings.rounds][i] ? "wł." : "wył."),
@@ -69,7 +67,7 @@ musicControl($("#music"));
 $("#sound").onclick = () => toggle($("#sound"), true);
 function message(title, detail = "", action = "", handler = null) {
   panel.hidden = !title;
-  lobby.hidden = true;
+  report.hidden = true;
   $("#home").hidden = !title;
   $("article h2").textContent = title;
   $("p").textContent = detail;
@@ -85,23 +83,22 @@ form.onsubmit = (e) => {
   message("Łączenie…");
   socket.connect();
 };
+socket.on("pingCheck", (ack) => ack());
 socket.on("connect", () =>
   socket.emit("join", {
     code,
-    lobby: true,
 
     botLevel,
     settings: {
       special: $("#special").value,
       rounds: $("#rounds").checked,
       limit: Number($("#limit").value),
-      bonuses: $("#bonuses").value,
+      pickups: $("#pickups").checked,
       wall: $("#wall").checked,
     },
     nick: player.nick,
     session: player.id ? localStorage.session : null,
     token: sessionStorage["duck:" + code],
-    tokens: [0, 1].map((i) => localStorage["duck:" + code + i]),
   }),
 );
 let noticeTimer;
@@ -113,20 +110,27 @@ function notice(text, timeout = 0) {
 }
 socket.on("joined", (data) => {
   notice("");
-  setIcons([...data.icons, ...catalog.specials]);
+  setIcons(data.icons, catalog.specials);
   side = data.side;
   code = data.code;
   sessionStorage["duck:" + code] = data.token;
-  localStorage["duck:" + code + side] = data.token;
+
   history.replaceState(null, "", "/?room=" + code);
   $("#info").textContent = "POKÓJ " + code;
-  $("#hint").textContent =
-    (side ? "Prawa · turkusowa" : "Lewa · żółta") +
-    " · do " +
-    data.settings.limit +
-    " pkt";
+  setSide(side);
 });
+import { roomUI } from "./room.js";
+const showLobby = roomUI(socket, rules, copy);
+function setSide(value) {
+  side = value;
+  frames = [];
+  input = null;
+  $("#hint").textContent = side < 0 ? "Widz" : side ? "Drużyna B" : "Drużyna A";
+  $("#legend").style.visibility = side < 0 ? "hidden" : "visible";
+}
+socket.on("side", setSide);
 socket.on("disconnect", () => {
+  $("#room").hidden = true;
   $("#draft").hidden = true;
   mouse.update(null);
   soundtrack("menu");
@@ -143,7 +147,7 @@ socket.on("errorRoom", (msg) => {
 async function copy() {
   try {
     await navigator.clipboard.writeText(location.href);
-    button.textContent = "Skopiowano ✓";
+    notice("Skopiowano ✓", NOTICE);
   } catch {
     window.prompt("Skopiuj link", location.href);
   }
@@ -161,17 +165,22 @@ socket.on("state", (s) => {
   soundtrack(["waiting", "over"].includes(s.phase) ? "menu" : "match");
   const prev = frames.at(-1)?.s;
   const own = s.paddles[side];
+  $("#room").hidden = s.phase !== "waiting";
   draft(s, side);
-  updateLegend(own);
-  mouse.update(s.paused && !s.mousePaused ? "paused" : s.phase);
+  updateLegend(own ?? {});
+  if (s.phase === "waiting") showLobby(s, side);
+
+  mouse.update(
+    side < 0 ? null : s.paused && !s.mousePaused ? "paused" : s.phase,
+  );
   predicted =
-    !prev || s.paused || s.phase === "over" || prev.phase === "over"
+    side < 0 || !prev || s.paused || s.phase === "over" || prev.phase === "over"
       ? { ...own }
-      : inputs.correct(predicted, own, s.acks[side], performance.now());
+      : inputs.correct(predicted, own, s.acks[side], performance.now(), input);
   if (s.phase === "over" || (s.paused && !s.mousePaused)) {
-    charging = false;
     input = null;
   }
+  if (s.phase === "waiting") input = null;
   if (s.phase === "break") predicted.dash = 0;
   if (
     prev?.phase !== s.phase ||
@@ -188,14 +197,7 @@ socket.on("state", (s) => {
         "Czekamy na powrót do " + RETURN / 1000 + " s",
       );
     else if (s.phase === "waiting") {
-      message(
-        side ? "Dołączasz do gry" : "Czekamy na rywala",
-        rules(s.settings),
-        side ? "Graj" : "Kopiuj link",
-        side ? () => socket.emit("ready") : copy,
-      );
-      $("p").prepend(portrait(player.avatar));
-      lobby.hidden = false;
+      message("");
     } else if (s.phase === "over") {
       const result = s.result;
       const change = !result
@@ -204,16 +206,20 @@ socket.on("state", (s) => {
           ? " · Błąd zapisu"
           : result.change == null
             ? " · Bez Elo"
-            : " · Elo " + delta(side ? -result.change : result.change);
+            : "";
       message(
-        (s.winner === side ? "Wygrana" : "Przegrana") +
-          (s.forfeit ? " walkowerem" : "!"),
+        (side < 0
+          ? "Koniec meczu"
+          : s.winner === side
+            ? "Wygrana"
+            : "Przegrana") + (s.forfeit ? " walkowerem" : "!"),
         s.score.join(" : ") +
           change +
           (s.ready[side] ? " · Czekamy na rywala" : ""),
-        s.forfeit || !result || s.ready[side] ? "" : "Rewanż",
+        s.bot && result ? "Rewanż" : "",
         () => socket.emit("again"),
       );
+      summary(report, s);
     } else message("");
   }
   const count = s.phase === "count" ? Math.ceil(s.ticks / HZ) : 0;
@@ -223,23 +229,22 @@ socket.on("state", (s) => {
   if (frames.length > 30) frames.shift();
 });
 document.addEventListener("keydown", (e) => {
-  if (e.code === "Space" && frames.at(-1)?.s.phase === "play") {
+  if (side >= 0 && e.code === "Space" && frames.at(-1)?.s.phase === "play") {
     e.preventDefault();
     if (!e.repeat && socket.connected) socket.emit("special");
   }
 });
-let charging = false;
+
 const mouse = pointer(
   canvas,
   socket,
   () => predicted,
   (value) => {
     if (!value) {
-      charging = false;
       if (predicted) {
         input = {
           x: predicted.x,
-          y: predicted.reverse ? H - predicted.y : predicted.y,
+          y: predicted.y,
         };
         sendInput(true);
       }
@@ -249,23 +254,19 @@ const mouse = pointer(
 );
 canvas.onmousedown = (e) => {
   e.preventDefault();
-  if (mouse.capture()) return;
+  if (side < 0) return;
+  if (e.button === 0) {
+    mouse.capture();
+    return;
+  }
+  if (!mouse.absolute() && document.pointerLockElement !== canvas) return;
   if (mouse.absolute()) trackMouse(e);
-  if (e.button === 0) charging = true;
+  if (e.button !== 2) return;
   const seq = sendInput(true);
   if (e.button === 2 && seq && frames.at(-1).s.phase === "play") {
     dash(predicted, input);
     socket.emit("dash", { seq });
   }
-};
-document.onmouseup = (e) => {
-  if (e.button === 0 && charging) {
-    charging = false;
-    sendInput(true);
-  }
-};
-window.onblur = () => {
-  charging = false;
 };
 canvas.ondragstart = () => false;
 canvas.oncontextmenu = (e) => e.preventDefault();
@@ -277,10 +278,11 @@ function trackMouse(e) {
   };
 }
 document.onmousemove = (e) =>
-  mouse.absolute() ? trackMouse(e) : mouse.move(e);
+  side < 0 ? undefined : mouse.absolute() ? trackMouse(e) : mouse.move(e);
 function sendInput(reliable = false) {
   const state = frames.at(-1)?.s;
   if (
+    side < 0 ||
     !input ||
     !socket.connected ||
     !state ||
@@ -292,11 +294,24 @@ function sendInput(reliable = false) {
   (reliable ? socket : socket.volatile).emit("input", {
     ...input,
     seq,
-    charging,
   });
   return seq;
 }
-setInterval(sendInput, 1000 / SEND);
+let lastSend = -Infinity,
+  framesPainted = 0,
+  fps = 0,
+  start = 0;
+const debug = document.createElement("div");
+debug.id = "debug";
+debug.hidden = true;
+document.body.append(debug);
+document.addEventListener("keydown", (e) => {
+  if (e.code === "F3") {
+    e.preventDefault();
+    if (!e.repeat) debug.hidden = !debug.hidden;
+  }
+});
+
 function paint(t) {
   const dt = Math.max(0, t - (lastPaint ?? t)) / 1000;
   lastPaint = t;
@@ -312,9 +327,40 @@ function paint(t) {
     }
     const newest = frames.at(-1);
     const s = newest.s;
-    if (!s.paused && s.phase === "play") advanceCooldown(predicted, dt);
-    if (input && !s.paused && s.phase !== "over")
-      move(predicted, { ...input, charging }, dt);
+    if (side >= 0 && !s.paused && s.phase === "play")
+      advanceCooldown(predicted, dt);
+    if (
+      side >= 0 &&
+      input &&
+      !s.paused &&
+      ["count", "play", "break"].includes(s.phase)
+    )
+      move(predicted, input, dt);
+    if (
+      input &&
+      ["count", "play", "break"].includes(s.phase) &&
+      t - lastSend >= 1000 / HZ - 0.2
+    ) {
+      sendInput();
+      lastSend = t;
+    }
+    framesPainted++;
+    if (t - start >= 500) {
+      fps = Math.round((framesPainted * 1000) / (t - start));
+      start = t;
+      framesPainted = 0;
+    }
+    if (!debug.hidden)
+      debug.textContent =
+        "Ping " +
+        (s.pings[side] ?? "—") +
+        " ms · " +
+        fps +
+        " FPS · tick " +
+        s.tickMs +
+        " ms · błąd " +
+        (side < 0 ? "—" : inputs.error.toFixed(1)) +
+        " jedn.";
     const paddles = s.paddles.map((p, i) =>
       i === side ? predicted : mix(a.s.paddles[i], b?.s.paddles[i]),
     );
@@ -343,9 +389,10 @@ fetch("/version")
       ($("#version").textContent = version + " · " + commit),
   );
 
-for (const kind of ["history", "ranking"])
+for (const kind of ["history", "ranking", "statistics", "best"])
   $("#" + kind).onclick = () => {
     menu.hidden = true;
+    $("#editor").hidden = true;
     records(kind);
   };
 function showMenu() {

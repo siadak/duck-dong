@@ -2,7 +2,7 @@ import { chooseRound, finishRound } from "./rounds/index.js";
 import * as bonuses from "./bonuses.js";
 import { specials } from "../public/shared/specials/index.js";
 import {
-  MODES,
+  INTRO,
   FULL,
   ARM,
   HIT_METER,
@@ -28,6 +28,7 @@ import { simulate, move } from "../public/shared/physics.js";
 const serve = (side) => [
   { id: 0, x: W / 2, y: H / 2, vx: side ? START : -START, vy: 0, stop: 0 },
 ];
+import { newStats, measure, event } from "./stats.js";
 export function game(options = {}) {
   const paddles = [0, 1].map((side) => ({
     side,
@@ -39,18 +40,13 @@ export function game(options = {}) {
     defense: 0,
     meter: 0,
     armed: 0,
-    charge: 0,
-    smashes: 0,
-    skill: null,
-    uses: 0,
     dash: 0,
     cooldown: 0,
     vx: 0,
     vy: 0,
   }));
   return {
-    skillSpawn: bonuses.skillDelay(),
-    pickup: null,
+    stats: newStats(),
     starSpawn: bonuses.starDelay(),
     stars: [],
     settings: {
@@ -61,13 +57,7 @@ export function game(options = {}) {
       rounds: options?.rounds !== false,
       limit: LIMITS.includes(options?.limit) ? options.limit : WIN,
       wall: options?.wall !== false,
-      bonuses:
-        options?.bonuses === false
-          ? "off"
-          : typeof options?.bonuses === "string" &&
-              Object.hasOwn(MODES, options.bonuses)
-            ? options.bonuses
-            : "all",
+      pickups: options?.pickups !== false,
     },
     effects: [],
     items: [],
@@ -95,19 +85,23 @@ export function countdown(s) {
 export function arm(p) {
   if (p.meter === FULL && !p.armed) {
     const def = specials.get(p.special);
-    if (def.instant) def.apply(null, 0, p);
-    else p.armed = ARM;
+    if (def.instant) {
+      def.apply(null, 0, p);
+      p.uses = (p.uses || 0) + 1;
+    } else p.armed = ARM;
     p.meter = 0;
   }
 }
 export function onHit(b, p, incoming, s) {
   if (p.armed) {
+    p.uses = (p.uses || 0) + 1;
     specials.get(p.special).apply(b, incoming, p, s);
     p.meter = 0;
     p.armed = 0;
     return true;
   }
   p.meter = Math.min(
+    INTRO,
     FULL,
     p.meter +
       HIT_METER +
@@ -118,11 +112,19 @@ export function onHit(b, p, incoming, s) {
 }
 export function tick(s, inputs, emit, bot) {
   if (s.phase === "draft") return advanceDraft(s, bot);
+  if (s.phase === "roulette") {
+    if (!--s.ticks) {
+      s.phase = "intro";
+      s.ticks = INTRO;
+    }
+    return;
+  }
   if (s.phase === "intro") {
     if (!--s.ticks) countdown(s);
     return;
   }
   if (s.phase === "over") return;
+  if (["play", "break"].includes(s.phase)) s.stats.ticks++;
   if (s.phase !== "play") {
     s.paddles.forEach((p, i) => move(p, inputs[i], 1 / HZ));
     if (s.ticks && !--s.ticks) s.phase = "play";
@@ -130,7 +132,19 @@ export function tick(s, inputs, emit, bot) {
   }
   bonuses.advanceBonuses(s);
   for (const p of s.paddles) if (p.defense) p.defense--;
-  const winner = simulate(s, inputs, 1 / HZ, emit, onHit, bonuses);
+  const winner = simulate(
+    s,
+    inputs,
+    1 / HZ,
+    (type, b) => {
+      event(s.stats, type, b);
+      emit(type, b);
+    },
+    onHit,
+    bonuses,
+  );
+  for (const b of s.balls) measure(s.stats, b);
+  for (const p of s.paddles) s.stats.sides[p.side].ultis = p.uses || 0;
   for (const p of s.paddles) {
     const def = specials.get(p.special);
     if (def.instant && p[def.id] && !--p[def.id]) def.expire?.(p);
@@ -138,10 +152,12 @@ export function tick(s, inputs, emit, bot) {
   if (s.wall?.warn) s.wall.warn--;
   for (const p of s.paddles) if (p.armed && !--p.armed) p.meter = FULL;
   if (winner === undefined) return;
-  for (const p of s.paddles)
-    Object.assign(p, { charge: 0, smashes: 0, dashHit: 0, dash: 0 });
+  for (const p of s.paddles) Object.assign(p, { dashHit: 0, dash: 0 });
   const previous = s.round;
-  s.score[winner] += finishRound(s);
+  const points = finishRound(s);
+  if (previous) s.stats.sides[winner].points += points;
+  s.score[winner] += points;
+  s.stats.rally = 0;
   bonuses.endRally(s, serve(1 - winner)[0]);
   s.phase = s.score[winner] >= s.settings.limit ? "over" : "break";
   s.ticks = s.phase === "over" ? 0 : (BREAK * HZ) / 1000;

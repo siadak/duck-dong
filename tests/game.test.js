@@ -111,7 +111,7 @@ test("pokój, odmowa, pauza i powrót", { timeout: 18000 }, async (t) => {
   const settings = {
     special: "random",
     wall: false,
-    bonuses: "off",
+    pickups: false,
     rounds: false,
     limit: 5,
   };
@@ -127,16 +127,17 @@ test("pokój, odmowa, pauza i powrót", { timeout: 18000 }, async (t) => {
   assert.deepEqual(await response.json(), settings);
   const b = join({ code, settings: { wall: true, bonuses: true } }),
     [{ token, settings: guest, icons }] = await once(b, "joined");
+  b.emit("seat", 1);
+  await once(b, "side");
+  b.emit("ready");
+  a.emit("ready");
   assert.deepEqual(guest, settings);
-  assert.equal(icons.length, 15);
+  assert.equal(icons.length, 5);
   await Promise.all(
     [a, b].map((c) =>
       state(c, (s) => s.phase === "count" && s.balls.length === 1),
     ),
   );
-  assert.deepEqual(await once(join({ code }), "errorRoom"), [
-    "Pokój jest pełny",
-  ]);
   await state(a, (s) => s.phase === "play" && s.balls[0].x !== W / 2);
   a.emit("mousePause", true);
   assert.equal((await once(a, "state"))[0].paused, false);
@@ -150,9 +151,7 @@ test("pokój, odmowa, pauza i powrót", { timeout: 18000 }, async (t) => {
   b.emit("input", { x: 650, y: 100, seq: 3 });
   const confirmed = await state(a, (s) => s.acks[1] === 4 && s.acks[0] === 2);
   assert.deepEqual(confirmed.acks, [2, 4]);
-  assert.ok(
-    confirmed.paddles[1].charge === 0 && confirmed.paddles[1].cooldown > 0,
-  );
+  assert.ok(confirmed.paddles[1].cooldown > 0);
   assert.equal(confirmed.paddles[0].dirX, 1);
   b.disconnect();
   const frozen = await state(a, (s) => s.paused);

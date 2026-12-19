@@ -22,6 +22,25 @@ export function memory() {
       matches.unshift({ ...m, created_at: new Date(), elo_change: change });
       return change;
     },
+    async statistics(id) {
+      return aggregate(
+        matches
+          .slice()
+          .reverse()
+          .map((m) => {
+            const a = byId.get(m.player1_id),
+              b = byId.get(m.player2_id);
+            return {
+              ...m,
+              a: a.nick,
+              b: b?.nick,
+              ava: a.avatar,
+              avb: b?.avatar,
+            };
+          }),
+        id,
+      );
+    },
     async ranking(id) {
       return [...players.values()]
         .sort((a, b) => b.elo - a.elo || a.id.localeCompare(b.id))
@@ -84,3 +103,5 @@ export function memory() {
     },
   };
 }
+
+import { aggregate } from "./stats.js";

@@ -49,6 +49,17 @@ export async function postgres(pool) {
       const id = randomUUID();
       return retryConnection(() => recordAttempt(pool, m, id));
     },
+    async statistics(id) {
+      return aggregate(
+        (
+          await query(
+            `select m.player1_id,m.player2_id,m.bot_level,m.settings,m.created_at,m.winner,p.nick a,q.nick b,p.avatar ava,q.avatar avb from matches m join players p on p.id=m.player1_id left join players q on q.id=m.player2_id where $1::uuid is null or m.player1_id=$1 or m.player2_id=$1 order by m.created_at,m.id`,
+            [id ?? null],
+          )
+        ).rows,
+        id,
+      );
+    },
     async ranking(id) {
       return (
         await query(
@@ -173,3 +184,5 @@ async function recordAttempt(pool, m, id) {
     c.release(discard);
   }
 }
+
+import { aggregate } from "./stats.js";

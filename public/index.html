@@ -43,7 +43,8 @@
       </form>
       <form id="editor" hidden>
         <h2>Profil i awatar</h2>
-        <output></output>
+        <button id="statistics" class="alt" type="button">Statystyki</button
+        ><output></output>
         <label>Kaczka<select name="duck"></select></label>
         <label>Dodatek<select name="hat"></select></label>
         <label>Emblemat<select name="badge"></select></label>
@@ -67,7 +68,8 @@
         </form>
         <button id="bot">Graj z botem</button>
         <div class="row">
-          <button id="ranking" class="alt">Ranking</button
+          <button id="best" class="alt">Rekordy</button
+          ><button id="ranking" class="alt">Ranking</button
           ><button id="history" class="alt">Historia</button>
         </div>
         <button class="help alt">Jak grać?</button
@@ -83,7 +85,7 @@
           </select></label
         >
         <div id="options">
-          <label>Bonusy<select id="bonuses"></select></label>
+          <label><input id="pickups" type="checkbox" checked /> Znajdźki</label>
           <label><input type="checkbox" checked id="wall" /> Ściana</label>
           <label
             ><input type="checkbox" checked id="rounds" /> Rundy
@@ -114,6 +116,17 @@
         <div></div>
         <button class="back alt">Wróć</button>
       </div>
+      <div id="room" hidden>
+        <div class="row">
+          <button id="copy">Kopiuj link</button
+          ><button class="help alt">Jak grać?</button
+          ><button class="alt" id="exitRoom">Menu</button>
+        </div>
+        <div id="rules"></div>
+        <div id="teams"></div>
+        <div id="bench"></div>
+        <div class="row" id="controls"></div>
+      </div>
       <div id="draft" hidden>
         <div class="turn"><b></b><time></time></div>
         <div class="moves"></div>
@@ -126,7 +139,7 @@
       <article hidden>
         <h2></h2>
         <p></p>
-        <div id="lobby" hidden><button class="help alt">Jak grać?</button></div>
+        <table id="summary" hidden></table>
         <button id="action"></button>
         <button class="alt" id="home">Menu</button>
       </article>

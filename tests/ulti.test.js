@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { arm, game, onHit, tick } from "../server/game.js";
 import { specials } from "../public/shared/specials/index.js";
-import { HZ, W, ZONE, SUPER_MAX } from "../public/shared/config.js";
+import { HZ, THICK, W, ZONE, SUPER_MAX } from "../public/shared/config.js";
 import { fly, revealed } from "../public/shared/physics.js";
 function activate(id) {
   const s = game(),
@@ -21,8 +21,8 @@ function activate(id) {
   assert.equal(p.armed, 0);
   return { s, p, q, b };
 }
-test("osiem ulti z ikonami i opisem", () => {
-  assert.equal(specials.size, 8);
+test("siedem ulti z ikonami i opisem", () => {
+  assert.equal(specials.size, 7);
   for (const def of specials.values())
     assert.ok(def.name && def.description && def.sprite.length);
 });
@@ -44,13 +44,19 @@ test("Magnes przyciąga tylko nadlatujące piłki", () => {
   fly(b, 0.1, 1, s.paddles);
   assert.ok(b.y > 100);
 });
-test("Teleport przeskakuje trzy czwarte drogi i czeka", () => {
+test("Lustro", () => {
+  const s = game(),
+    b = { x: 300, y: 90 };
+  specials.get("teleport").apply(b, 0, s.paddles[0], s);
+  assert.deepEqual([b.x, b.y], [W - 300, 90]);
+});
+test("Teleport przeskakuje do granicy i czeka", () => {
   const { s, q, b } = activate("teleport");
   assert.equal(b.origin, 48);
-  assert.equal(b.x, 48 + 0.75 * (q.x - 48));
-  assert.equal(b.stop, 150);
+  assert.equal(b.x, q.x - THICK / 2 - 120);
+  assert.equal(b.stop, 250);
   const x = b.x;
-  for (let i = 0; i < 8; i++) tick(s, s.paddles, () => {});
+  for (let i = 0; i < 14; i++) tick(s, s.paddles, () => {});
   assert.equal(b.x, x);
   for (let i = 0; i < 2; i++) tick(s, s.paddles, () => {});
   assert.ok(b.x > x);
@@ -60,7 +66,7 @@ test("Cień przenika przez paletkę i znika bez punktu", () => {
     fake = s.balls[1];
   assert.notEqual(fake.vy, b.vy);
   assert.ok(revealed(fake, 0));
-  assert.ok(!revealed(fake, 1));
+  assert.ok(revealed(fake, 1));
   fake.x = W - ZONE / 2;
   assert.ok(revealed(fake, 1));
   Object.assign(fake, { x: q.x - 10, y: q.y, vx: 500, vy: 0 });

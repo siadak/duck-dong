@@ -59,7 +59,7 @@ export function pointer(canvas, socket, getPaddle, setTarget) {
         document.exitPointerLock();
         return;
       }
-      position = { x: p.x, y: p.reverse ? H - p.y : p.y };
+      position = { x: p.x, y: p.y };
       setTarget(position);
       pause(false);
     } else if (active()) {

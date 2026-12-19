@@ -39,7 +39,9 @@ test("80 ms RTT: ruch z pełną prędkością bez cofania i zbieżność po zatr
     }
     if (t <= 300) {
       assert.ok(client.y >= previous);
-      assert.ok(Math.abs(client.y - (50 + (MOVE * t) / 1000)) < 1e-6);
+      assert.ok(
+        Math.abs(client.y - Math.min(target.y, 50 + (MOVE * t) / 1000)) < 1e-6,
+      );
     }
     // Leave a residual prediction error after stopping. Only acks can remove it.
     if (t === 301) client.y += 10;
@@ -104,7 +106,10 @@ test("80 ms RTT: dash w ruchu rusza natychmiast i nie jest odtwarzany drugi raz"
       assert.ok(Math.abs(client.x - before - DASH_SPEED * dt) < 1e-8);
       assert.equal(server.dash, 0);
     }
-    assert.ok(Math.abs(client.x - before) <= DASH_SPEED * dt + 1e-7);
+    assert.ok(
+      Math.abs(client.x - before) <=
+        (t <= click + DASH_TIME * 1000 ? DASH_SPEED : MOVE) * dt + 1e-7,
+    );
     if (t <= click + DASH_TIME * 1000) assert.ok(client.x >= before);
     peak = Math.max(peak, client.x);
     if (t === click + delay + DASH_TIME * 1000) endX = server.x;
@@ -134,3 +139,56 @@ test("łagodna korekta zachowuje lokalny dash, pełna przyjmuje stan serwera", (
     assert.equal(corrected[key], server[key]);
   assert.deepEqual(reconcile(p, server, { ...p, y: p.y + 101 }), server);
 });
+import { tick } from "../server/game.js";
+test("MOVE 1500, piłka i paletka mijające się w jednym kroku", () => {
+  assert.equal(MOVE, 1500);
+  const s = game(),
+    p = s.paddles[0],
+    b = s.balls[0];
+  s.phase = "play";
+  Object.assign(b, { x: p.x + 21, vx: -1375 });
+  tick(s, [{ x: 230, y: p.y }, s.paddles[1]], () => {});
+  assert.ok(b.vx > 0);
+  assert.equal(b.last, 0);
+});
+for (const rtt of [100, 200])
+  test("RTT " + rtt + " ms ±30, straty volatile 5%", () => {
+    for (let seed = 1; seed <= 30; seed++) {
+      let rnd = seed;
+      const random = () => (rnd = (rnd * 16807) % 2147483647) / 2147483647;
+      const history = new InputHistory(),
+        server = { ...game().paddles[0], y: 40 },
+        input = { x: server.x, y: 410 };
+      let client = { ...server },
+        ack = 0,
+        out = [],
+        back = [],
+        last = 0;
+      for (let frame = 0; frame < 60; frame++) {
+        const now = (frame * 1000) / 60,
+          prev = client.y;
+        move(client, input, 1 / 60);
+        const seq = history.record(client, now);
+        if (random() > 0.05)
+          out.push({ seq, at: now + rtt / 2 + random() * 30 - 15 });
+        for (const m of out) if (m.at <= now) ack = Math.max(ack, m.seq);
+        if (ack) paddleStep(server, input, 1 / 60);
+        if (frame % 2 && random() > 0.05)
+          back.push({
+            ack,
+            p: { ...server },
+            at: now + rtt / 2 + random() * 30 - 15,
+          });
+        for (const m of back)
+          if (m.at <= now && m.ack > last) {
+            client = history.correct(client, m.p, m.ack, now, input);
+            last = m.ack;
+          }
+        assert.ok(client.y >= prev);
+        assert.ok(
+          Math.abs(client.y - Math.min(410, 40 + 25 * (frame + 1))) < 1e-6,
+        );
+      }
+      assert.equal(client.y, server.y);
+    }
+  });

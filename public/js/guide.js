@@ -1,4 +1,3 @@
-import { skills } from "../shared/skills.js";
 import { HZ } from "../shared/config.js";
 const symbols = [
   "..##.../.####../#.#..#./######./#....#./#....#./.####..",
@@ -44,7 +43,11 @@ export function guide(data) {
       if (entry.target && entry.duration !== undefined)
         name.append(
           " · " +
-            (entry.target === "ja" ? "Ty" : "Rywal") +
+            (entry.target === "losowo"
+              ? "Ty lub rywal"
+              : entry.target === "ja"
+                ? "Ty"
+                : "Rywal") +
             " · " +
             duration(entry),
         );
@@ -53,11 +56,23 @@ export function guide(data) {
     }
   }
   section("Sterowanie", [
-    ["Mysz", "Kliknij planszę, potem poruszaj paletką w swojej strefie."],
     [
-      "LPM",
-      "Zbierz skill piłką, aby odblokować trzy uderzenia. Puszczenie LPM zwalnia piłkę z Kleju także bez skilla.",
+      "Statystyki",
+      "Porównaj wynik, czas, rekord wymiany i osiągnięcia obu graczy. Mecze z botem liczą się do statystyk i rekordów, Elo zmieniają tylko mecze dwóch profili.",
     ],
+    [
+      "Pokój",
+      "Z linku trafiasz do poczekalni dla 8 widzów. Zajmij miejsce A lub B i kliknij Gotowy. Po podsumowaniu (15 s) obie osoby potwierdzają rewanż w lobby. Bot pomija lobby.",
+    ],
+    [
+      "F3",
+      "Ping, FPS, czas kroku serwera i błąd predykcji. Zielony ping poniżej 60 ms, żółty poniżej 120 ms, czerwony od 120 ms.",
+    ],
+    [
+      "Mysz",
+      "Limit 1500 jednostek/s. Kliknij planszę, potem poruszaj paletką w swojej strefie.",
+    ],
+    ["LPM", "Kliknij planszę, aby przejąć mysz."],
     ["PPM", "Kliknij, aby wykonać dash do środka."],
     [
       "Spacja",
@@ -67,13 +82,8 @@ export function guide(data) {
   ]);
   section("Uderzenia i pasek", [
     [
-      "Skille",
-      "Co 25–40 s pojawia się skill na 15 s. Ostatni odbijający otrzymuje 3 użycia zamiast poprzednich. Tylko udane uderzenie zużywa skill.",
-    ],
-    ...Object.values(skills),
-    [
       "Dash",
-      "Do 140 jednostek w 120 ms. Traf w trakcie lub do 80 ms później, aby uderzyć ×1,7. Łączy się ze smashem. Odnowienie trwa 1,5 s.",
+      "Do 140 jednostek w 120 ms. Traf w trakcie lub do 80 ms później, aby uderzyć ×1,7. Odnowienie trwa 1,5 s.",
     ],
     [
       "Pasek",
@@ -87,14 +97,14 @@ export function guide(data) {
   section("Ulti meczu", [
     [
       "Bany",
-      "Gospodarz i rywal banują po jednym ulti. Po 20 s serwer banuje losowo. Z pozostałych losuje wspólne ulti.",
+      "Obaj banujecie jednocześnie. Przy konflikcie wybierz inne ulti. Po 20 s serwer banuje losowo. Ruletka pokazuje wspólne ulti wylosowane przez serwer.",
     ],
     ...data.specials,
   ]);
-  section("Bonusy", [
+  section("Znajdźki", [
     [
-      "Pula",
-      "Wszystkie, losowe cztery albo wyłączone. Skille i gwiazdki pojawiają się zawsze.",
+      "Jedna na wymianę",
+      "Szansa 50% w każdej wymianie. Pojawia się 2–6 s po serwisie, znika po 10 s lub punkcie. Zbiera ostatni odbijający.",
     ],
     ...data.bonuses,
   ]);
