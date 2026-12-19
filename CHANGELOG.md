@@ -61,3 +61,9 @@
 - Odświeżanie uprawnień do boisk przy sesjach z tokenem.
 - Prostsze lobby i pięć częstotliwości znajdźek, w tym dwie naraz w CHAOS.
 - Powtórki dwóch ostatnich odbić z prędkością i nazwą mocy.
+
+## 1.0.1-alpha
+
+- Przywrócono odstępy w menu i wyrównano przyciski, pole kodu pokoju oraz awatar z nickiem.
+- Legenda ma równe ikony i separatory, a na węższych ekranach zajmuje dwa wiersze. Stopka zachowuje wyśrodkowany przycisk wylogowania.
+- Połączono arkusze stylów i ograniczono reguły formularzy do odpowiednich paneli.
