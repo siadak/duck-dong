@@ -164,7 +164,13 @@ export const MAGNET_TIME = 3 * HZ,
   SHADOW_ALPHA = 0.85;
 export const WATCHERS = 8,
   SUMMARY = 15 * HZ;
-export const ITEM_CHANCE = 0.5,
+export const PICKUP_RATES = Object.freeze({
+    off: 0,
+    RZADKO: 0.25,
+    CLASSIC: 0.5,
+    CZĘSTO: 0.75,
+    CHAOS: 1,
+  }),
   ITEM_MIN = 2 * HZ,
   ITEM_MAX = 6 * HZ,
   ITEM_LIFE = 10 * HZ,
@@ -182,7 +188,7 @@ export const CLICK_WAIT = 10 * HZ;
 export const CLASSIC = Object.freeze({
   advantage: false,
   wall: true,
-  pickups: true,
+  pickups: "CLASSIC",
   rounds: "all",
   frequency: "CLASSIC",
   selected: Object.freeze([]),
@@ -193,9 +199,13 @@ export const MATCH_NOTICE = 1.5 * HZ;
 export const EMOTES = ["KWAK!", "GG", "TY KURWO!", "🔥"],
   EMOTE_MS = 1500,
   EMOTE_DELAY = 3000;
-export const REPLAY_MS = 1500,
-  FREEZE_MS = 300,
-  HISTORY_MS = 3000;
+export const REPLAY_MS = 4000,
+  FREEZE_MS = 500,
+  HISTORY_MS = REPLAY_MS + 500,
+  SLOW = 0.4,
+  MIN_CLIP = 4500,
+  MAX_CLIP = 7500,
+  CAPTION_MS = 700;
 export const PLAYER_COLORS = ["#ffdb58", "#50ecd7"],
   VEIL = { zone: 0.105, edge: 0.32, smoke: 400, flash: 180 };
 export const CUP = {
@@ -207,3 +217,10 @@ export const CUP = {
   poll: 500,
 };
 export const FIELD_GOAL_MS = 1000;
+export function pickupMode(value) {
+  return value === false
+    ? "off"
+    : typeof value === "string" && Object.hasOwn(PICKUP_RATES, value)
+      ? value
+      : CLASSIC.pickups;
+}

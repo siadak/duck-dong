@@ -12,7 +12,8 @@ import {
   STAR_METER,
   FULL,
   MAX_ITEMS,
-  ITEM_CHANCE,
+  PICKUP_RATES,
+  pickupMode,
   ITEM_MIN,
   ITEM_MAX,
   ITEM_LIFE,
@@ -20,8 +21,10 @@ import {
 import { target } from "../public/shared/physics.js";
 const between = (lo, hi, rng) => lo + Math.floor(rng() * (hi - lo + 1));
 export const starDelay = () => between(STAR_MIN, STAR_MAX, Math.random);
-export const delay = (rng = Math.random) =>
-  rng() < ITEM_CHANCE ? between(ITEM_MIN, ITEM_MAX, rng) : null;
+export const delay = (rng = Math.random, mode) =>
+  rng() < PICKUP_RATES[pickupMode(mode)]
+    ? between(ITEM_MIN, ITEM_MAX, rng)
+    : null;
 function position() {
   const left = ZONE + ITEM_RADIUS,
     x = left + Math.random() * (W / 2 - left - WALL_WIDTH / 2 - ITEM_RADIUS);
@@ -46,7 +49,7 @@ export function endRally(s, nextBall) {
   clear(s, (e) => e.ball != null);
   s.balls = [nextBall];
   s.items = [];
-  const wait = delay();
+  const wait = delay(Math.random, s.settings.pickups);
   s.spawn = wait == null ? null : s.time + wait;
 }
 export function grant(s, b, id, rng = Math.random) {
@@ -82,7 +85,7 @@ export function advanceBonuses(s) {
   s.time++;
   clear(s, (e) => e.expires != null && e.expires <= s.time);
   s.stars = s.stars.filter((i) => i.expires > s.time);
-  if (s.items[0]?.expires <= s.time) s.items = [];
+  s.items = s.items.filter((i) => i.expires == null || i.expires > s.time);
   const space = (a) =>
     ![...s.items, ...s.stars].some(
       (i) => Math.hypot(i.x - a.x, i.y - a.y) < 2 * ITEM_RADIUS,
@@ -94,18 +97,24 @@ export function advanceBonuses(s) {
     if (s.stars.length < MAX_ITEMS && space(pos))
       s.stars.push({ ...pos, expires: s.time + STAR_LIFE });
   }
-  if (!s.settings.pickups || s.spawn == null || s.time < s.spawn) return;
+  if (
+    pickupMode(s.settings.pickups) === "off" ||
+    s.spawn == null ||
+    s.time < s.spawn
+  )
+    return;
   s.spawn = null;
-  const pos = position();
-  while (!space(pos))
-    pos.y = ITEM_RADIUS + ((pos.y + 2 * ITEM_RADIUS) % (H - 2 * ITEM_RADIUS));
-  s.items = [
-    {
+  const limit = s.settings.pickups === "CHAOS" ? MAX_ITEMS : 1;
+  while (s.items.length < limit) {
+    const pos = position();
+    while (!space(pos))
+      pos.y = ITEM_RADIUS + ((pos.y + 2 * ITEM_RADIUS) % (H - 2 * ITEM_RADIUS));
+    s.items.push({
       ...pos,
       id: bonuses[Math.floor(Math.random() * bonuses.length)].id,
       expires: s.time + ITEM_LIFE,
-    },
-  ];
+    });
+  }
 }
 export function collect(s, b, emit) {
   if (b.last == null || b.fake) return;
@@ -118,8 +127,9 @@ export function collect(s, b, emit) {
       p.meter = Math.min(FULL, p.meter + STAR_METER);
       emit("star", { ...star, side: b.last });
     }
-  if (s.items.length && touches(s.items[0])) {
-    const { id } = s.items.pop(),
+  const index = s.items.findIndex(touches);
+  if (index >= 0) {
+    const [{ id }] = s.items.splice(index, 1),
       side = grant(s, b, id),
       { name, description } = registry.get(id);
     emit("bonus", { name, description, side, collector: b.last });

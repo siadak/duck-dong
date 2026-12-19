@@ -94,7 +94,7 @@ export function guide(data) {
     ],
     [
       "Efekty tła",
-      "Wyłącz je w menu, żeby zatrzymać animacje i wyciszyć efekty boiska po golu. Kłódka oznacza niedostępne boisko. Zakupy są wyłączone.",
+      "Wyłącz je w profilu, żeby zatrzymać animacje i wyciszyć efekty boiska po golu. Kłódka oznacza niedostępne boisko. Zakupy są wyłączone.",
     ],
     ...fields,
   ]);
@@ -105,7 +105,7 @@ export function guide(data) {
     ],
     [
       "1–4",
-      "Wyślij emotkę na 1,5 s nad paletką lub na ławce. Kolejna po 3 s. Emotki innych wyłączysz w menu.",
+      "Wyślij emotkę na 1,5 s nad paletką lub na ławce. Kolejna po 3 s. Emotki innych wyłączysz w profilu.",
     ],
     [
       "Przewaga",
@@ -117,7 +117,7 @@ export function guide(data) {
     ],
     [
       "Powtórka",
-      "Po golu z ulti i po zwycięskim punkcie zobaczysz 1,5 s akcji w zwolnieniu, także ukryte obiekty. Spacja lub Pomiń oddaje głos. Potrzeba obu graczy, bot zgadza się od razu.",
+      "Po golu z ulti i po zwycięskim punkcie zobaczysz ostatnie dwa odbicia (do 4 s akcji) w zwolnieniu z prędkością i nazwą użytej mocy, także ukryte obiekty. Spacja lub Pomiń oddaje głos. Potrzeba obu graczy, bot zgadza się od razu.",
     ],
     [
       "Rozłączenie",
@@ -153,7 +153,7 @@ export function guide(data) {
     ],
     [
       "Role",
-      "Właściciel, Admin i Moderator mogą zmieniać ustawienia i resetują gotowość. Właściciel i Admin przyciskiem ⋯ zarządzają rolami i wyrzucają do zamknięcia pokoju.",
+      "Każdy może przejrzeć Ustawienia pokoju i opisy w zakładkach. Właściciel, Admin i Moderator mogą zmieniać zasady. Zmiana zeruje gotowość. Właściciel i Admin przyciskiem ⋯ zarządzają rolami i wyrzucają do zamknięcia pokoju.",
     ],
     [
       "Czat",
@@ -209,8 +209,8 @@ export function guide(data) {
   ]);
   section("Znajdźki", [
     [
-      "Jedna na wymianę",
-      "Szansa 50% w każdej wymianie. Pojawia się 2–6 s po serwisie, znika po 10 s lub punkcie. Zbiera ostatni odbijający.",
+      "Częstotliwość",
+      "Wył. 0%, Rzadko 25%, CLASSIC 50%, Często 75%, CHAOS 100% i dwie naraz. Znajdźka pojawia się 2–6 s po serwisie, znika po 10 s lub punkcie. Zbiera ostatni odbijający.",
     ],
     ...data.bonuses,
   ]);

@@ -1,4 +1,4 @@
-import { PLAYER_COLORS, REPLAY_MS } from "../public/shared/config.js";
+import { PLAYER_COLORS, HZ, HISTORY_MS } from "../public/shared/config.js";
 const hidden = (b, s) => s.time >= b.from && s.time < b.until;
 export function project(s, side) {
   if (side < 0) return s;
@@ -32,14 +32,16 @@ export function transitions(s, previous = new Set()) {
 // Keep hidden samples on the server until a replay is announced.
 export function remember(room, s) {
   const samples = (room.samples ??= new Map());
-  for (const t of samples.keys())
-    if (t < s.serverNow - REPLAY_MS - 100) samples.delete(t);
+  if (s.phase === "waiting" || s.phase === "draft" || s.phase === "intro")
+    samples.clear();
+  for (const [t, frame] of samples)
+    if (frame.time < s.time - (HISTORY_MS * HZ) / 1000) samples.delete(t);
   const concealed =
     s.paddles.some((p) => p.invisible) || s.balls.some((b) => hidden(b, s));
-  if (s.phase === "play" && concealed) {
+  if (s.phase === "play" && !s.paused && concealed) {
     samples.set(
       s.serverNow,
-      structuredClone({ balls: s.balls, paddles: s.paddles }),
+      structuredClone({ time: s.time, balls: s.balls, paddles: s.paddles }),
     );
     return true;
   }

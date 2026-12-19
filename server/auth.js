@@ -37,7 +37,18 @@ export function normalize(value) {
 }
 export function authRoutes(app, db) {
   const failures = new Map();
-  const resolve = (token) => db.resolve(digest(token));
+  async function applyAccess(p) {
+    if (
+      p &&
+      recipients().includes(p.nick_lower) &&
+      !allIds.every((id) => p.unlocked_fields?.includes(id))
+    ) {
+      await db.unlock(p);
+      p.unlocked_fields = [...allIds];
+    }
+    return p;
+  }
+  const resolve = async (token) => applyAccess(await db.resolve(digest(token)));
   const bearer = (req) => req.get("authorization")?.replace(/^Bearer /, "");
   async function authenticated(req, res, next) {
     const p = await resolve(bearer(req));
@@ -119,10 +130,7 @@ export function authRoutes(app, db) {
           return res.status(401).json({ error: "Niepoprawny nick lub PIN" });
         failures.delete(key);
       }
-      if (recipients().includes(key)) {
-        await db.unlock(p);
-        p.unlocked_fields = allIds;
-      }
+      await applyAccess(p);
       const token = randomBytes(32).toString("hex");
       await db.session(digest(token), p);
       res.json({ token, player: profile(p) });

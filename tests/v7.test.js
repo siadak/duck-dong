@@ -159,7 +159,7 @@ test("Magnes i predykcja, niewidzialność i brak multi", () => {
 import { badges } from "../public/shared/avatar/badges.js";
 import { hats } from "../public/shared/avatar/hats.js";
 test("dodatki kibica", () => {
-  assert.equal(badges.at(-1)[0], "Bawarskie romby");
+  assert.equal(badges.at(-1)[0], "Bayern");
   assert.equal(hats.at(-1)[0], "Szalik kibica");
 });
 import { aggregate } from "../server/stats.js";

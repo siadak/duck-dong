@@ -1,27 +1,58 @@
+import { icon, hint } from "./ui.js";
 import { spectatorOnly } from "./device.js";
 import { pingColor } from "./ping.js";
 import { portrait } from "./avatar.js";
 import { WATCHERS } from "../shared/config.js";
 import { pixel, duration } from "./guide.js";
-export function roomUI(socket, rules, copy, catalog) {
+export function roomUI(socket, copy, catalog) {
   const $ = (q) => document.querySelector(q);
   $("#copy").onclick = copy;
-  for (const d of catalog.bonuses) {
-    const item = document.createElement("div");
-    item.append(
-      pixel(d.sprite),
-      d.name + " · " + duration(d) + " · " + d.description,
-    );
-    $("#loot div").append(item);
-  }
 
+  $("#settings").prepend(icon("gear", "#161432"), " ");
+  function symbol(name, text, color) {
+    const wrap = document.createElement("i");
+    wrap.append(icon(name, color));
+    return hint(wrap, text);
+  }
+  const tabs = $("#tabs"),
+    pane = $("#catalogue"),
+    fields = $("#setup .fields");
+  for (const [title, items] of [
+    ["Mecz", null],
+    ["Znajdźki", catalog.bonuses],
+    ["Rundy", catalog.rounds],
+    ["Ulti", catalog.specials],
+  ]) {
+    const tab = document.createElement("button");
+    tab.type = "button";
+    tab.textContent = title;
+    tab.onclick = () => {
+      for (const b of tabs.children) b.classList.toggle("alt", b !== tab);
+      fields.hidden = !!items;
+      pane.hidden = !items;
+      pane.replaceChildren();
+      for (const d of items ?? []) {
+        const item = document.createElement("div");
+        item.append(
+          pixel(d.sprite),
+          d.name +
+            " · " +
+            (items === catalog.bonuses ? duration(d) + " · " : "") +
+            d.description,
+        );
+        pane.append(item);
+      }
+      pane.scrollTop = 0;
+    };
+    tabs.append(tab);
+  }
   let previous, uid, me;
   socket.on("joined", (data) => {
     uid = data.uid;
     previous = null;
   });
   const dialog = $("#manage");
-  function manage(p) {
+  function manage(p, anchor) {
     dialog.querySelector("h2").textContent = p.nick;
     for (const btn of dialog.querySelectorAll("button"))
       btn.onclick = () => {
@@ -29,25 +60,37 @@ export function roomUI(socket, rules, copy, catalog) {
         dialog.close();
       };
     dialog.showModal();
+    const r = anchor.getBoundingClientRect();
+    dialog.style.left = Math.max(0, r.right - dialog.offsetWidth) + "px";
+    dialog.style.top =
+      Math.max(0, Math.min(innerHeight - dialog.offsetHeight, r.bottom + 4)) +
+      "px";
   }
   function person(p) {
     const el = document.createElement("span");
     if (p) {
-      const ping = document.createElement("small");
-      ping.style.color = pingColor(p.ping);
-      ping.textContent = p.ping == null ? "—" : p.ping + " ms";
+      const name = document.createElement("b");
+      name.textContent = p.nick;
+      el.append(portrait(p.avatar), name);
+      const role = { owner: "Właściciel", admin: "Admin", mod: "Moderator" }[
+        p.role
+      ];
+      if (role)
+        el.append(
+          symbol(p.role, role, p.role === "owner" ? "#ffdb58" : undefined),
+        );
       el.append(
-        portrait(p.avatar),
-        p.nick + " · ",
-        p.elo == null ? "gość" : "Elo " + p.elo,
-        ping,
-        {
-          owner: "Właściciel",
-          admin: "Admin",
-          mod: "Moderator",
-          member: "Osoba",
-        }[p.role],
+        p.elo == null ? "Gość" : "Elo " + p.elo,
+        symbol(
+          "ping",
+          p.ping == null ? "Brak pomiaru" : p.ping + " ms",
+          pingColor(p.ping),
+        ),
       );
+      const status = document.createElement("i");
+      status.textContent = p.ready ? "✓" : "–";
+      status.style.color = p.ready ? "#50ecd7" : "#ac9ccf";
+      el.append(hint(status, p.ready ? "Gotowy" : "Czeka"));
       if (
         p.uid !== uid &&
         p.role !== "owner" &&
@@ -56,7 +99,7 @@ export function roomUI(socket, rules, copy, catalog) {
         const more = document.createElement("button");
         more.textContent = "⋯";
         more.title = "Zarządzaj · " + p.nick;
-        more.onclick = () => manage(p);
+        more.onclick = () => manage(p, more);
         el.append(more);
       }
     } else el.textContent = "Wolne miejsce";
@@ -69,7 +112,7 @@ export function roomUI(socket, rules, copy, catalog) {
     const { teams, viewers } = s.lobby,
       controls = $("#controls");
     me = [...teams, ...viewers].find((p) => p?.uid === uid);
-    $("#settings").hidden = !["owner", "admin", "mod"].includes(me?.role);
+    $("#settings").dataset.edit = ["owner", "admin", "mod"].includes(me?.role);
     controls.replaceChildren();
     function action(name, fn) {
       const b = document.createElement("button");
@@ -78,52 +121,31 @@ export function roomUI(socket, rules, copy, catalog) {
       controls.append(b);
       return b;
     }
-    $("#loot summary").textContent =
-      "Znajdźki w grze · " +
-      (s.settings.pickups ? catalog.bonuses.length : "wyłączone");
-    $("#loot div").hidden = !s.settings.pickups;
-    $("#rules").textContent = rules(s.settings);
-    const { rounds, selected, frequency } = s.settings;
-    const list = catalog.rounds.filter(
-      (d) =>
-        rounds !== "off" && (rounds !== "selected" || selected.includes(d.id)),
+
+    const { limit, special, pickups } = s.settings;
+    $("#rules").replaceChildren(
+      symbol("flag", "Mecz do"),
+      "Do " + limit,
+      symbol("bolt", "Ulti"),
+      catalog.specials.find((d) => d.id === special)?.name ??
+        (special === "ban" ? "Bany" : "Losowe"),
+      symbol("box", "Znajdźki"),
+      pickups === "off" ? "Wył." : pickups,
     );
-    $("#pool").replaceChildren(
-      "Rundy · " +
-        (list.length
-          ? rounds === "random"
-            ? "Losowe 3 z puli"
-            : rounds === "all"
-              ? "Wszystkie"
-              : "Wybrane"
-          : "Wyłączone") +
-        " · " +
-        frequency,
-      ...list.map((d) => {
-        const el = pixel(d.sprite);
-        el.title = d.name + " · " + d.description;
-        return el;
-      }),
-    );
+    $("#waiting").textContent =
+      "Poczekalnia · " + viewers.length + "/" + WATCHERS;
     $("#teams").replaceChildren(
       ...teams.map((p, i) => {
         const letter = i ? "B" : "A",
           el = document.createElement("div");
-        el.append(
-          "Drużyna " + letter,
-          person(p),
-          p?.ready ? "✓ Gotowy" : p ? "Czeka" : "",
-        );
+        el.append("Drużyna " + letter, person(p));
         if (!p)
           action("Dołącz do " + letter, () => socket.emit("seat", i)).disabled =
             spectatorOnly;
         return el;
       }),
     );
-    $("#bench").replaceChildren(
-      "Poczekalnia · " + viewers.length + "/" + WATCHERS,
-      ...viewers.map(person),
-    );
+    $("#bench").replaceChildren(...viewers.map(person));
     if (side >= 0) {
       action(teams[side]?.ready ? "Cofnij gotowość" : "Gotowy", () =>
         socket.emit("ready"),

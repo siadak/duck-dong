@@ -1,0 +1,738 @@
+/* Common pixel controls */
+:root {
+  --ink: #13122d;
+  --mint: #50ecd7;
+  --lilac: #665f98;
+  --gold: #ffdb58;
+  --text: clamp(9px, 1.05cqw, 14px);
+}
+body,
+button,
+input,
+select,
+textarea,
+option,
+output,
+table,
+dialog,
+summary {
+  font-family: "Press Start 2P", monospace;
+  font-weight: 400;
+  line-height: 1.55;
+}
+button,
+select,
+input {
+  font-size: inherit;
+  min-width: 0;
+}
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+summary:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+button:disabled {
+  cursor: default;
+}
+*::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+*::-webkit-scrollbar-track,
+*::-webkit-scrollbar-corner {
+  background: #242241;
+}
+*::-webkit-scrollbar-thumb {
+  background: #50ecd7;
+  border: 1px solid #242241;
+}
+*::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-color: #50ecd7 #242241 !important;
+    scrollbar-width: thin;
+  }
+}
+@supports selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-color: auto !important;
+    scrollbar-width: auto !important;
+  }
+}
+canvas.glyph {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  flex: none;
+  vertical-align: middle;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+header,
+footer {
+  padding: 1cqw 0;
+  font-size: var(--text);
+}
+header strong {
+  font-size: 16px;
+}
+header .row {
+  gap: 7px;
+}
+header .row button:is(#fullscreen, #sound, #music),
+button.dismiss,
+button.question {
+  display: inline-grid;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  background: #221f40;
+  border: 2px solid #595383;
+  box-shadow: none;
+  line-height: 1;
+}
+header [aria-pressed="false"] {
+  opacity: 0.66;
+  position: relative;
+}
+header [aria-pressed="false"]:after {
+  content: "";
+  position: absolute;
+  background: #fd7284;
+  width: 24px;
+  height: 2px;
+  transform: rotate(-45deg);
+}
+#notice {
+  left: 50%;
+  width: 57%;
+  font-size: var(--text);
+  line-height: 1.5;
+}
+:is(#editor, #setup, #records, #cup, #room, #guide, #manage, #cupCall, article)
+  button.dismiss {
+  position: absolute;
+  right: 9px;
+  top: 9px;
+  z-index: 8;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  box-shadow: none;
+  background: #292548;
+  border: 2px solid #7169a0;
+}
+#guide button.dismiss canvas {
+  width: 16px;
+  margin: 0;
+}
+#guide form {
+  display: none;
+}
+article:has(#home[hidden]) button.dismiss {
+  display: none;
+}
+#tip {
+  position: fixed;
+  z-index: 50;
+  pointer-events: none;
+  background: #100f26;
+  border: 2px solid var(--mint);
+  color: #fffde0;
+  max-width: min(310px, 90vw);
+  font: 10px/1.75 "Press Start 2P";
+  padding: 12px;
+  box-shadow: 4px 4px #07061a;
+}
+label:has(.question) {
+  position: relative;
+  padding-right: 25px;
+}
+button.question {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 19px;
+  height: 19px;
+  border: 1px solid #6c6798;
+  cursor: help;
+}
+.question .glyph {
+  width: 8px;
+  height: 8px;
+}
+input[type="checkbox"] {
+  appearance: none !important;
+  display: inline-block;
+  vertical-align: middle;
+  box-sizing: border-box;
+  cursor: pointer;
+  width: 54px !important;
+  min-width: 54px;
+  height: 24px;
+  margin: 0;
+  padding: 2px !important;
+  border: 2px solid #716e94;
+  background: #2c2947;
+  color: #d4cce1;
+  position: relative;
+}
+input[type="checkbox"]:before {
+  content: "OFF";
+  display: block;
+  font: 8px/16px "Press Start 2P";
+  text-align: right;
+  padding: 0 2px;
+}
+input[type="checkbox"]:after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  height: 16px;
+  width: 15px;
+  background: #ada7c7;
+}
+input[type="checkbox"]:checked {
+  border-color: var(--mint);
+  background: #173544;
+  color: var(--mint);
+}
+input[type="checkbox"]:checked:before {
+  content: "ON";
+  text-align: left;
+}
+input[type="checkbox"]:checked:after {
+  left: 33px;
+  background: var(--mint);
+}
+#menu,
+#auth,
+#setup,
+#editor,
+#room,
+#records,
+#cup,
+#social,
+#legend,
+article,
+#capture,
+#summary,
+#problem,
+#manage,
+#cupCall {
+  font-size: var(--text);
+  line-height: 1.55;
+}
+#auth input,
+#auth button,
+#menu button,
+#menu input {
+  padding: 1em 0.6em;
+}
+#menu .row button {
+  font-size: 0.92em;
+}
+#guide {
+  font-size: 11px;
+  line-height: 1.8;
+}
+#guide h2,
+#guide h3 {
+  font-size: 14px;
+}
+#cup button,
+#cup input,
+#cupOptions input,
+#cup table,
+#cupChat input,
+#cup small,
+#cup .podium b {
+  font-size: inherit;
+  line-height: 1.6;
+  font-weight: 400;
+}
+#cup button,
+#cup input {
+  margin: 6px;
+  padding: 0.7em;
+}
+#cup h2,
+#records h2,
+#setup h2,
+#editor h2,
+#manage h2,
+#cupCall h2,
+article h2 {
+  font-size: clamp(12px, 1.5cqw, 18px);
+  padding-right: 34px;
+}
+#cupChat {
+  width: 100%;
+  font-size: inherit;
+}
+#legend {
+  margin-top: 1.25cqw;
+  justify-content: space-between;
+  font-size: clamp(8px, 0.86cqw, 12px);
+}
+#legend span {
+  gap: 0.45em;
+}
+#records td {
+  padding: 0.75em;
+}
+#records tr:first-child {
+  z-index: 1;
+}
+#cup,
+#records,
+#setup,
+#editor {
+  border: 2px solid #625889;
+  background: #15142f;
+}
+@media not (pointer: fine) {
+  #menu,
+  #auth,
+  #records,
+  #editor,
+  #cup,
+  #room,
+  #guide,
+  #social {
+    font-size: 10px;
+  }
+  header strong {
+    font-size: 10px;
+  }
+  #legend {
+    display: none;
+  }
+  header:has(#notice:not(:empty)) strong {
+    visibility: hidden;
+  }
+  #notice {
+    width: 60%;
+    left: 30%;
+    font-size: 8px;
+  }
+}
+#editor {
+  width: 94%;
+  left: 3%;
+  padding: 1.55cqw 2cqw;
+  grid-template-columns: minmax(322px, 38%) minmax(0, 1fr);
+  gap: 10px 2cqw;
+  align-items: start;
+}
+#editor > h2,
+#editor .profileActions {
+  grid-column: 1/-1;
+}
+#editor .preferences {
+  grid-column: 2;
+  grid-row: 2;
+}
+#editor .identity {
+  grid-column: 1;
+  grid-row: 2;
+}
+#editor .identity > output {
+  display: block;
+  background: linear-gradient(160deg, #332852, #201d3c);
+  border-bottom: 3px solid #625889;
+  margin-bottom: 8px;
+}
+#editor .identity canvas {
+  width: 312px;
+  height: 252px;
+}
+.identity label,
+.preferences label:not(.speed) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  line-height: 1.4;
+  margin: 0 !important;
+  min-height: 32px;
+}
+.identity select {
+  width: 66%;
+  margin: 2px 0;
+  padding: 6px;
+  font-size: clamp(8px, 0.9cqw, 12px);
+}
+.preferences h3,
+#fieldPicker b {
+  color: var(--gold);
+  margin: 0 0 6px;
+}
+#editor .speed {
+  margin: 0;
+  height: 30px;
+}
+#editor .speed input {
+  width: auto;
+  flex: 1;
+}
+#editor .preferences label input[type="checkbox"] {
+  order: 1;
+}
+#fieldPicker {
+  margin-top: 10px;
+}
+#fieldGrid {
+  gap: 6px;
+  margin-top: 6px;
+}
+#fieldGrid button[data-id],
+#fieldHint {
+  font-size: clamp(8px, 0.85cqw, 11px);
+  line-height: 1.5;
+  margin: 0;
+}
+#fieldGrid button[data-id] canvas.glyph {
+  width: 8px;
+  display: inline-block;
+  height: 8px;
+  margin: 0;
+}
+#fieldHint {
+  margin-top: 6px;
+}
+.profileActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-top: 2px solid #393656;
+  padding: 9px 0 4px;
+}
+.profileActions button {
+  margin: 0;
+  width: 25%;
+  padding: 0.85em;
+}
+.profileActions small {
+  flex: 1;
+  color: #ff997e;
+}
+#editor.guest :is(.identity, #statistics, #saveProfile, #fieldPicker) {
+  display: none;
+}
+#editor.guest .preferences {
+  grid-column: 1/-1;
+}
+@media not (pointer: fine), (max-width: 870px) {
+  #editor {
+    display: block;
+    padding: 12px;
+  }
+  #editor .identity canvas {
+    width: 260px;
+    height: 210px;
+  }
+  #editor .preferences {
+    margin-top: 12px;
+  }
+  .profileActions {
+    flex-wrap: wrap;
+  }
+  .profileActions button {
+    width: auto;
+    flex: auto;
+  }
+}
+#setup {
+  padding: 1.55cqw 2cqw;
+  max-height: 97%;
+}
+#setup .fields {
+  gap: 1cqw 2cqw;
+  overflow: auto;
+  align-items: center;
+}
+#setup .fields > label,
+#cupOptions label {
+  display: grid;
+  grid-template-columns: 47% minmax(0, 1fr);
+  align-items: center;
+  min-height: 32px;
+  gap: 0;
+  line-height: 1.5;
+}
+#setup select,
+#setup input:not([type="checkbox"]) {
+  width: 100%;
+  margin: 0;
+  padding: 7px 4px;
+  line-height: 1.5;
+  font-size: inherit;
+  background: #211e40;
+}
+#setup input[type="checkbox"] {
+  justify-self: end;
+}
+#setup select {
+  height: 34px;
+}
+#setup .setupActions {
+  margin-top: 10px;
+  padding-top: 10px;
+}
+#setup .setupActions button {
+  padding: 10px 6px;
+}
+#cupOptions {
+  padding: 7px;
+  gap: 5px 16px;
+  min-width: 0;
+  background: #201e3e;
+}
+#cupOptions label:first-child {
+  grid-column: 1/-1;
+  grid-template-columns: 23% 1fr;
+}
+#cupOptions label {
+  grid-template-columns: 38% 1fr;
+}
+#selection {
+  font-size: inherit;
+  line-height: 1.45;
+  gap: 4px 10px;
+}
+#selection label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 4px;
+  min-width: 0;
+}
+#selection canvas {
+  width: 17px;
+}
+#setup:has(#cupOptions:not([hidden])) .fields {
+  row-gap: 4px;
+}
+#setup:has(#cupOptions:not([hidden])) #selection {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+#setup:has(#cupOptions:not([hidden])) #selection label {
+  font-size: 8px;
+}
+
+#room {
+  z-index: 1;
+  padding: 2cqw 5cqw;
+  display: flex;
+  flex-direction: column;
+  gap: 1cqw;
+}
+#room .row {
+  flex: none;
+}
+#room #rules,
+#tabs,
+#catalogue div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1em;
+}
+#rules i:not(:first-child) {
+  margin-left: 2em;
+}
+#room i {
+  font-style: normal;
+}
+#room #waiting {
+  color: #bfaef8;
+  font-size: inherit;
+  margin: 1em 0 0;
+}
+#bench {
+  align-content: start;
+  flex: 1;
+  gap: 0.6cqw;
+}
+#bench span {
+  background: #242040;
+  font-size: clamp(8px, 0.86cqw, 12px);
+  padding: 0.5em;
+}
+#room span b {
+  color: #fff;
+}
+#room #teams span {
+  font-size: clamp(9px, 1.15cqw, 16px);
+}
+#manage {
+  margin: 0;
+  width: min(244px, 94vw);
+  padding: 16px;
+}
+#manage button {
+  font-size: 10px;
+  padding: 10px;
+}
+#tabs {
+  margin: 1em 0;
+}
+#catalogue {
+  overflow: auto;
+  max-height: 28cqw;
+}
+#catalogue div {
+  justify-content: start;
+  padding: 1em;
+  background: #222040;
+  line-height: 1.75;
+  margin-bottom: 4px;
+}
+#catalogue canvas {
+  width: 32px;
+  flex: none;
+}
+#editor .identity output canvas {
+  width: 312px;
+  height: 252px;
+}
+#editor .identity .question canvas {
+  width: 14px;
+  height: 14px;
+}
+#editor .identity .question {
+  overflow: hidden;
+}
+#setup .fields input:disabled,
+#setup select:disabled {
+  opacity: 1;
+  color: #cdc6ef;
+}
+@media (pointer: coarse) {
+  #bench {
+    grid-template-columns: 1fr;
+  }
+  #room {
+    display: block;
+  }
+}
+
+section:has(#replay:not([hidden])) {
+  aspect-ratio: 16/9;
+  overflow: hidden;
+  background: #050410;
+}
+section:has(#replay:not([hidden])) :is(#board, #hud) {
+  position: absolute;
+  inset: 10%;
+  width: 80%;
+  height: 80%;
+}
+#replay {
+  font-size: clamp(7px, 1.25cqw, 18px);
+}
+#replay div {
+  height: 10%;
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  padding: 0 1em;
+}
+#replay output {
+  margin-left: auto;
+  color: #ffdb58;
+}
+#replay div:last-child {
+  justify-content: flex-end;
+}
+#replay button {
+  width: auto;
+  margin: 0;
+  padding: 0.4em;
+  box-shadow: none;
+  white-space: nowrap;
+}
+#replay span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#replay strong {
+  font-size: 1.55cqw;
+}
+
+#guide button.dismiss,
+#cup button.dismiss {
+  position: sticky;
+  float: right;
+  top: 0;
+  right: 0;
+}
+#replay button {
+  min-height: 0;
+}
+#setup.editing:has(#tabs:not([hidden])) {
+  background: #15142f;
+  box-shadow: 0 0 0 100vmax #070619aa;
+}
+section:has(#setup.editing) {
+  overflow: hidden;
+}
+@media not (pointer: fine) {
+  #room .row:first-child {
+    margin-right: 32px;
+    flex-wrap: wrap;
+  }
+  #room .row:first-child button {
+    width: auto;
+    flex: auto;
+    padding: 0.6em;
+  }
+  #room #rules {
+    flex-wrap: wrap;
+    font-size: 8px;
+    gap: 0.6em;
+  }
+  #room #rules i {
+    margin: 0;
+  }
+  #setup.editing {
+    font-size: 9px;
+  }
+  #tabs {
+    gap: 4px;
+  }
+  #tabs button {
+    padding: 4px;
+  }
+  #catalogue {
+    max-height: 55cqw;
+  }
+  #setup .setupActions {
+    flex-wrap: wrap;
+  }
+  #setup #classic {
+    white-space: normal;
+  }
+  #editor .identity output canvas {
+    max-width: 100%;
+    height: auto;
+  }
+  #room span button {
+    min-width: 32px;
+  }
+}

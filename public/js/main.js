@@ -60,6 +60,14 @@ import { draftScreen } from "./draft.js";
 const draft = draftScreen($("#draft"), catalog.specials, socket);
 const help = guide(catalog);
 import { pixel } from "./guide.js";
+import { PICKUP_RATES, pickupMode } from "../shared/config.js";
+for (const [id, rate] of Object.entries(PICKUP_RATES))
+  $("#pickups").add(
+    new Option(
+      id === "off" ? "Wył." : id + " · " + Math.round(rate * 100) + "%",
+      id,
+    ),
+  );
 import { ROUND_RATES } from "../shared/config.js";
 for (const [id, rate] of Object.entries(ROUND_RATES))
   $("#frequency").add(
@@ -71,7 +79,8 @@ for (const d of catalog.rounds) {
     check = document.createElement("input");
   check.type = "checkbox";
   check.value = d.id;
-  label.append(check, pixel(d.sprite), d.name + " · " + d.description);
+  label.append(check, pixel(d.sprite), d.name);
+  hint(label, d.description);
   $("#selection").append(label);
 }
 $("#rounds").onchange = () =>
@@ -97,7 +106,10 @@ function rules(settings) {
       settings.limit +
       " pkt · przewaga 2 pkt " +
       (settings.advantage ? "wł." : "wył."),
-    "Znajdźki " + (settings.pickups ? "wł." : "wył."),
+    "Znajdźki " +
+      (pickupMode(settings.pickups) === "off"
+        ? "wył."
+        : pickupMode(settings.pickups)),
     "Ściana " + (settings.wall ? "wł." : "wył."),
   ].join(" · ");
 }
@@ -116,7 +128,7 @@ function message(title, detail = "", action = "", handler = null) {
 }
 function readOptions() {
   return {
-    advantage: $("#advantage").value === "on",
+    advantage: $("#advantage").checked,
     special: $("#special").value,
     rounds: $("#rounds").value,
     frequency: $("#frequency").value,
@@ -125,23 +137,35 @@ function readOptions() {
       (e) => e.value,
     ),
     limit: Number($("#limit").value),
-    pickups: $("#pickups").checked,
+    pickups: $("#pickups").value,
     wall: $("#wall").checked,
   };
 }
+function readOnly(value) {
+  form.dataset.readonly = value;
+  for (const el of form.querySelectorAll(".fields input,.fields select"))
+    el.disabled = value;
+  $("#go").hidden = $("#classic").hidden = value;
+}
 function closeSettings() {
+  if (form.classList.contains("editing")) {
+    $("#room").inert = false;
+    $("#tabs").hidden = true;
+    $("#tabs button").click();
+    readOnly(false);
+  }
   form.hidden = true;
   form.classList.remove("editing");
 }
 function setOptions(opts) {
-  for (const key of ["wall", "pickups"]) $("#" + key).checked = opts[key];
+  for (const key of ["wall", "advantage"]) $("#" + key).checked = opts[key];
   $("#rounds").value = opts.rounds;
   $("#rounds").onchange();
   $("#frequency").value = opts.frequency;
   for (const el of document.querySelectorAll("#selection input"))
     el.checked = opts.selected.includes(el.value);
   $("#special").value = opts.special;
-  $("#advantage").value = opts.advantage ? "on" : "off";
+  $("#pickups").value = pickupMode(opts.pickups);
   $("#limit").value = opts.limit;
   form.querySelector(".fields").scrollTop = 0;
 }
@@ -154,6 +178,11 @@ $("#classic").onclick = () => {
   }
 };
 $("#settings").onclick = () => {
+  $("#setup h2").textContent = "Ustawienia pokoju";
+  $("#room").inert = true;
+  $("#tabs").hidden = false;
+  $("#tabs button").click();
+  readOnly($("#settings").dataset.edit !== "true");
   setOptions(frames.at(-1).s.settings);
   $("#levelLabel").hidden = true;
   $("#go").textContent = "Zapisz ustawienia";
@@ -162,6 +191,7 @@ $("#settings").onclick = () => {
 };
 form.onsubmit = (e) => {
   e.preventDefault();
+  if (form.dataset.readonly === "true") return;
   if (!$("#cupOptions").disabled) return createCup(form, readOptions());
   if (form.classList.contains("editing")) {
     socket.emit("configure", readOptions());
@@ -210,7 +240,7 @@ socket.on("joined", (data) => {
   setSide(side);
 });
 import { roomUI } from "./room.js";
-const showLobby = roomUI(socket, rules, copy, catalog);
+const showLobby = roomUI(socket, copy, catalog);
 function setSide(value) {
   side = value;
   frames = [];
@@ -290,7 +320,11 @@ socket.on("state", (s) => {
   updateLegend({ ...own, replaying: !!s.replay }, s.bot);
   if (s.phase === "waiting") {
     showLobby(s, side);
-    if ($("#settings").hidden && form.classList.contains("editing"))
+    if (
+      form.classList.contains("editing") &&
+      (form.dataset.readonly === $("#settings").dataset.edit ||
+        JSON.stringify(prev?.settings) !== JSON.stringify(s.settings))
+    )
       closeSettings();
   }
 
@@ -582,7 +616,8 @@ function showMenu() {
   $("#editor").hidden = true;
   menu.hidden = false;
   $("#who").replaceChildren(portrait(player.avatar), player.nick);
-  $("#profile").hidden = $("#history").hidden = !player.id;
+  $("#profile").textContent = player.id ? "Profil i awatar" : "Ustawienia";
+  $("#history").hidden = !player.id;
 }
 function setup(bot) {
   menu.hidden = true;
@@ -624,6 +659,8 @@ const createCup = cupUI({
     $("#go").textContent = "Utwórz turniej";
   },
 });
+import { initUI, hint } from "./ui.js";
+initUI();
 account(() => {
   if (createCup.init(code)) return;
   if (code) {

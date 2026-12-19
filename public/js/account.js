@@ -68,7 +68,7 @@ export async function account(ready) {
         pin: $("#pin").value,
       });
       localStorage.session = data.token;
-      enter(data.player);
+      enter(await api("/me"));
     } catch (err) {
       $("#problem").textContent = err.message;
     }

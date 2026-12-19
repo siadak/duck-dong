@@ -69,9 +69,10 @@ export function picker(player) {
     canvas.height = 270;
     canvas.getContext("2d").drawImage(background(f), 0, 0);
     b.append(canvas, f.name);
-    if (locked) b.append(document.createElement("br"), "🔒 Płatne – wkrótce");
+    if (locked)
+      b.append(document.createElement("br"), icon("lock", "#fff"), " Płatne");
     b.onclick = () => {
-      if (locked) info.textContent = "Płatne – wkrótce";
+      if (locked) info.textContent = "Płatne";
       else choose(f);
     };
     grid.append(b);
@@ -79,3 +80,4 @@ export function picker(player) {
   choose(fieldById(selected));
   return () => selected;
 }
+import { icon } from "./ui.js";

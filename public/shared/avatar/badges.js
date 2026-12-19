@@ -21,8 +21,8 @@ export const badges = [
   ["Diament", ".*****./*******/**.*.**/.*****./..***../...*...", "#75ffee"],
   ["Kaczy ślad", "...*.../*..*..*/*..*..*/.*****./.*****./..***.."],
   [
-    "Bawarskie romby",
-    "wwbwwwbw/wbbbwbbb/wwbwwwbw/bwwwbwww/bbwbbbwb/bwwwbwww/wwbwwwbw",
-    "#298cff",
+    "Bayern",
+    "..rrrr../.rwwwwr./rwrrrrwr/rwrwwrwr/rwrwwrwr/rwrrrrwr/.rwwwwr./..rrrr..",
+    "#e53348",
   ],
 ];

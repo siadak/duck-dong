@@ -60,11 +60,11 @@ Czat przechowuje 50 ostatnich wpisów wraz z komunikatami systemowymi. Możesz w
 
 ### Przywracanie ustawień
 
-W dwukolumnowym panelu wybierz **Przywróć domyślne (CLASSIC)**. Włącza to znajdźki i ścianę, ustawia wszystkie rundy z częstotliwością CLASSIC (25%), limit 7 punktów bez wymogu przewagi i bany ulti. Czułość myszy i poziom bota pozostają bez zmian. Przy tworzeniu gry zatwierdź ustawienia dolnym przyciskiem. W lobby reset działa natychmiast dla Właściciela, Admina i Moderatora. Faktyczna zmiana usuwa gotowość i trafia do czatu.
+W dwukolumnowym panelu wybierz **Przywróć domyślne (CLASSIC)**. Ustawia to znajdźki na CLASSIC i włącza ścianę, ustawia wszystkie rundy z częstotliwością CLASSIC (25%), limit 7 punktów bez wymogu przewagi i bany ulti. Czułość myszy i poziom bota pozostają bez zmian. Przy tworzeniu gry zatwierdź ustawienia dolnym przyciskiem. W lobby reset działa natychmiast dla Właściciela, Admina i Moderatora. Faktyczna zmiana usuwa gotowość i trafia do czatu.
 
 ### Pula rund
 
-Wybierz Wszystkie (domyślnie), Wyłączone, Losowe (3 różne na każdy mecz) lub Wybrane. Pusta lista wyłącza rundy. Lobby pokazuje dostępne ikony, a pojedynek faktyczną pulę zapisaną w ustawieniach meczu. Po punkcie RZADKO daje 12%, CLASSIC 25% (domyślnie), CZĘSTO 40%, CHAOS 60%. Tylko CHAOS pozwala na kolejne rundy specjalne bez przerwy i przy piłce meczowej.
+Wybierz Wszystkie (domyślnie), Wyłączone, Losowe (3 różne na każdy mecz) lub Wybrane. Pusta lista wyłącza rundy. Zakładka Rundy w ustawieniach pokazuje ikony i opisy, a pojedynek faktyczną pulę zapisaną w ustawieniach meczu. Po punkcie RZADKO daje 12%, CLASSIC 25% (domyślnie), CZĘSTO 40%, CHAOS 60%. Tylko CHAOS pozwala na kolejne rundy specjalne bez przerwy i przy piłce meczowej.
 
 ### Prędkość w wersji 0.8.0
 
@@ -82,7 +82,7 @@ Lobby i bany używają melodii meczu w tempie 85%, z łagodną falą i filtrem. 
 
 ## Znajdźki
 
-Domyślnie włączone. Każda wymiana, także specjalna, ma 50% szans na jedną znajdźkę w środkowej części planszy po 2–6 s od serwisu. Znika po 10 s lub przy punkcie. Zbiera ją piłka dla ostatniego odbijającego. Gwiazdki działają niezależnie.
+Serwer losuje znajdźki na każdą wymianę, także specjalną. Wył. daje 0%, Rzadko 25%, CLASSIC 50% (domyślnie), Często 75%, a CHAOS 100%. Po 2–6 s od serwisu na środku planszy pojawia się jedna wylosowana znajdźka lub dwie naraz w CHAOS. Znika po 10 s lub przy punkcie. Zbiera ją piłka dla ostatniego odbijającego. Gwiazdki działają niezależnie.
 
 - Deska daje na 10 s +50% długości Tobie lub −35% rywalowi z równą szansą.
 - Zamrożenie unieruchamia rywala na 1 s.
@@ -92,11 +92,11 @@ Domyślnie włączone. Każda wymiana, także specjalna, ma 50% szans na jedną 
 
 - Niewidzialność ukrywa Twoją paletkę przed rywalem na 4 s. Ty widzisz półprzezroczystą paletkę, widzowie i bot widzą ją normalnie. Kolizje pozostają aktywne.
 
-W lobby rozwiń **Znajdźki w grze**. Pojedynek pokazuje ikony aktywnych znajdźek.
+Otwórz **Ustawienia pokoju → Znajdźki**. Na ekranie pojedynku widać ikony i częstotliwość.
 
 ## Wyniki i sieć
 
-Profil i rekordy obejmują łączny czas gry w godzinach i minutach oraz gole z ulti. Gol liczy się po ostatnim odbiciu Superstrzałem, Teleportem lub Cieniem (prawdziwa piłka) albo przy aktywnym Gigancie, Huraganie lub Magnesie strzelca. Złota piłka daje dwa gole. Dane sprzed wprowadzenia pomiarów nie są odtwarzane. Dodatek Szalik kibica i emblemat Bawarskie romby znajdziesz w edytorze profilu.
+Profil i rekordy obejmują łączny czas gry w godzinach i minutach oraz gole z ulti. Gol liczy się po ostatnim odbiciu Superstrzałem, Teleportem lub Cieniem (prawdziwa piłka) albo przy aktywnym Gigancie, Huraganie lub Magnesie strzelca. Złota piłka daje dwa gole. Dane sprzed wprowadzenia pomiarów nie są odtwarzane. Dodatek Szalik kibica i emblemat Bayern znajdziesz w edytorze profilu.
 
 Po meczu porównasz wynik, zmianę Elo, czas gry z przerwami między punktami, najdłuższą wymianę, maksymalną prędkość, trafienia z dasha, użycia ulti, znajdźki, gwiazdki i punkty w rundach specjalnych. Profil pokazuje bilans, procent wygranych, rekordy, serie zwycięstw, najczęstsze ulti w wygranych bez walkoweru i mecze według poziomu bota. **Rekordy** pokazują po 10 najlepszych profili według prędkości, liczby odbić, serii, goli z ulti i czasu gry, z datą pierwszego osiągnięcia. Liczą się zapisane gry PvP i z botem. Tylko PvP zmienia Elo. Statystyki szczegółowe są w `matches.settings.stats` od wersji 0.6.0.
 
@@ -149,18 +149,18 @@ Szansa zależy od częstotliwości wybranej w lobby. Przez 2 s widać zapowiedź
 ## Mysz, dźwięk i wersja
 Kliknięcie podczas odliczania lub gry przejmuje mysz bez ataku. Pointer Lock najpierw prosi o ruch bez akceleracji, potem próbuje standardowego trybu. Wirtualny kursor startuje na paletce. Każdy ruch jest przeliczany ze skali canvasa na jednostki planszy, mnożony przez czułość i przycinany do strefy. Esc zwalnia mysz i pauzuje tylko mecz z botem. Po zakończeniu meczu blokada znika. Przy braku API działa sterowanie absolutne z ukrytym kursorem.
 
-Czułość 0,5–2,0 (krok 0,1, start 1,0) jest wspólna dla profilu i ustawień na urządzeniu. Legenda pokazuje gotowość ulti i odnowienie dasha. Web Audio generuje oddzielne zapętlone motywy menu i gry. Przeglądarka pamięta przełączniki muzyki i efektów oraz czułość. Stopka pobiera wersję i skrót wdrożenia z GET /version.
+Czułość 0,5–2,0 (krok 0,1, start 1,0) jest ustawiana w profilu i zapisywana lokalnie. Legenda pokazuje gotowość ulti i odnowienie dasha. Web Audio generuje oddzielne zapętlone motywy menu i gry. Przeglądarka pamięta przełączniki muzyki i efektów oraz czułość. Stopka pobiera wersję i skrót wdrożenia z GET /version.
 
 ## Końcówka meczu i oglądanie w wersji 0.9.0
 
 - **Przewaga 2 punktów** jest domyślnie wyłączona. Po jej włączeniu trzeba osiągnąć limit i prowadzić co najmniej dwoma punktami. Przy grze do 7 wynik 7–6 nie kończy meczu, 8–6 kończy. Nie ma górnej granicy. Złota piłka daje 2 punkty.
 - Przy serwisie napis **PIŁKA MECZOWA** trwa 1,5 s. Ramka pulsuje do końca wymiany w kolorze gracza, który może wygrać, lub na biało przy szansie obu. Muzyka wyrównanej końcówki korzysta z tej samej reguły. Wysokość dźwięku odbicia rośnie o oktawę od serwisu do 220 km/h. Ściany i cegły brzmią ciszej.
 - Po rozłączeniu widać nick i licznik do walkowera po 30 s. Po powrocie do wymiany obowiązuje odliczanie 3 s. **F** przełącza pełny ekran. Urządzenia bez precyzyjnego wskaźnika pozwalają oglądać z linku, korzystać z konta i pisać na czacie.
-- **1–4** wysyła emotkę nad paletką lub na ławce na 1,5 s, najwyżej raz na 3 s. W menu można ukryć emotki innych osób.
+- **1–4** wysyła emotkę nad paletką lub na ławce na 1,5 s, najwyżej raz na 3 s. W profilu można ukryć emotki innych osób.
 - **Niewidzialność** pokazuje rywalowi dym, kolor całej strefy i upływ czasu zamiast pozycji paletki. **Znikająca piłka** po 1,5 s znika na 2 s. Widać dym, winietę, przekreślone oko z licznikiem i błysk powrotu. Właściciel widzi półprzezroczysty obiekt, widz pełny.
-- Po golu z ulti lub zwycięskim punkcie serwer wstrzymuje grę. Klient odtwarza ostatnie 1,5 s akcji w tempie 0,5× i zatrzymuje kadr na 0,3 s. **Spacja** lub **Pomiń** oddaje głos za zakończeniem powtórki. Potrzebne są oba głosy, bot głosuje automatycznie. Widzowie nie głosują.
+- Po golu z ulti lub zwycięskim punkcie serwer wstrzymuje grę. Powtórka zaczyna się przy przedostatnim odbiciu lub na początku krótszej wymiany i obejmuje do 4 s akcji. Trwa 5–8 s łącznie z końcowym zatrzymaniem na 0,5 s. Zwykłe tempo to 0,4×. Krótkie akcje zwalniają bardziej, a przy długich przyspiesza środek. Napisy po odbiciach pokazują km/h i nazwę aktywnego ulti. **Spacja** lub **Pomiń** oddaje głos za zakończeniem powtórki. Potrzebne są oba głosy, bot głosuje automatycznie. Widzowie nie głosują.
 
-Klient przechowuje 3 s stanów. Podczas gry serwer usuwa ukryte współrzędne z pakietów rywala. Dopiero zdarzenie gola z powtórką uzupełnia próbki według czasu serwera. Opóźnienie obejmuje również podsumowanie, a serwer ignoruje sterowanie w czasie powtórki. Helmet ustawia CSP z zasobami lokalnymi, obrazami data: i połączeniami Socket.IO do tego samego hosta. Osadzanie strony w ramkach jest wyłączone.
+Klient przechowuje 4,5 s stanów według czasu symulacji. Podczas gry serwer usuwa ukryte współrzędne z pakietów rywala. Dopiero zdarzenie gola z powtórką uzupełnia próbki według czasu serwera. Opóźnienie obejmuje również podsumowanie, a serwer ignoruje sterowanie w czasie powtórki. Helmet ustawia CSP z zasobami lokalnymi, obrazami data: i połączeniami Socket.IO do tego samego hosta. Osadzanie strony w ramkach jest wyłączone.
 
 ## Turnieje
 
@@ -184,4 +184,12 @@ Rejestr `public/shared/fields/` określa paletę, rysowanie, animację i celebra
 
 Klasyczne jest darmowe. Bayern ma trybuny z szalikami, bawarskie romby, fajerwerki i szum tłumu, bez herbu. Plaża ma fale i mewę, Więzienie reflektor i syrenę, Dżungla świetliki, papugę i małpę, Kosmos paralaksę, kometę i UFO, Staw lilie i żabę, a Zima śnieżycę i bałwana.
 
-W profilu widać wszystkie miniatury. Zablokowane boiska pokazują kłódkę i informację „Płatne – wkrótce”. Płatności nie są obsługiwane. Serwer sprawdza uprawnienia przed zapisem. Pokój używa boiska właściciela, gra z botem boiska człowieka, a w turnieju serwer losuje jeden z wyborów pary na serię. Obie strony i widzowie widzą ten sam wybór.
+W profilu widać wszystkie miniatury. Zablokowane boiska pokazują kłódkę i informację „Płatne”. Płatności nie są obsługiwane. Serwer sprawdza uprawnienia przed zapisem. Pokój używa boiska właściciela, gra z botem boiska człowieka, a w turnieju serwer losuje jeden z wyborów pary na serię. Obie strony i widzowie widzą ten sam wybór.
+
+## Interfejs 1.0.0-alpha
+
+**Profil → Ustawienia** grupuje czułość myszy, widoczność emotek i efekty tła. Muzyka i dźwięki pozostają w nagłówku. Kaczka i dodatki mają ten sam stopień powiększenia. Czerwono-biała odznaka Bayern zachowuje identyfikator dawnego emblematu.
+
+W lobby każdy może otworzyć **Ustawienia pokoju** i przejrzeć zakładki Mecz, Znajdźki, Rundy oraz Ulti. Korona oznacza właściciela, tarcza administratora, klucz moderatora. Te trzy role pozwalają edytować zasady. Kolor słupków pokazuje jakość połączenia. Najedź na ikonę, aby odczytać szczegóły. Przy ustawieniach możesz też kliknąć znak zapytania. Okna zamkniesz krzyżykiem lub Esc. W meczu Esc zwalnia mysz.
+
+Po zmianie `UNLOCK_ALL_FIELDS_FOR` uruchom ponownie proces z nową konfiguracją. W logu startowym sprawdź liczbę kont. Serwer sprawdza uprawnienia także podczas rozpoznania tokena w `/me` i przy dołączeniu do pokoju. Po logowaniu i zapisie profilu klient pobiera aktualną listę boisk.

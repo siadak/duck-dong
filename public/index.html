@@ -4,12 +4,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <link rel="icon" href="/duck.svg" /><title>Duck Dong · Pong online</title>
   <link rel="stylesheet" href="/style.css" />
+  <link rel="stylesheet" href="/alpha.css" />
   <main>
     <header>
       <output id="notice" aria-live="polite"></output>
       <strong>DUCK<span>DONG</span></strong>
       <div class="row">
-        <button id="fullscreen" title="Pełny ekran (F)">⛶</button
+        <button id="fullscreen" title="Pełny ekran (F)"></button
         ><button id="music"></button><button id="sound"></button>
       </div>
     </header>
@@ -17,7 +18,7 @@
       <canvas id="board" width="480" height="270"></canvas
       ><canvas id="hud" aria-hidden="true"></canvas>
       <div id="replay" hidden>
-        <div>POWTÓRKA <time></time></div>
+        <div>POWTÓRKA <time></time><output></output></div>
         <strong></strong>
         <div><span></span> <button>Pomiń · SPACJA</button></div>
       </div>
@@ -49,31 +50,38 @@
       </form>
       <form id="editor" hidden>
         <h2>Profil i awatar</h2>
-        <button id="statistics" class="alt" type="button">Statystyki</button
-        ><output></output>
-        <label>Kaczka<select name="duck"></select></label>
-        <label>Dodatek<select name="hat"></select></label>
-        <label>Emblemat<select name="badge"></select></label>
-        <label class="speed"
-          >Czułość myszy
-          <input type="range" class="sensitivity" /><output></output
-        ></label>
-        <div id="fieldPicker">
-          <b>Boisko</b>
-          <div id="fieldGrid"></div>
-          <div id="fieldHint" role="status"></div>
+        <div class="identity">
+          <output></output>
+          <label>Kaczka<select name="duck"></select></label>
+          <label>Dodatek<select name="hat"></select></label>
+          <label>Emblemat<select name="badge"></select></label>
         </div>
-        <small></small><button>Zapisz</button
-        ><button type="button" class="back alt">Wróć</button>
+        <div class="preferences">
+          <h3>Ustawienia</h3>
+          <label class="speed"
+            >Czułość myszy
+            <input type="range" class="sensitivity" /><output></output
+          ></label>
+          <label id="emoteSetting"
+            ><input type="checkbox" />Pokazuj emotki innych</label
+          >
+          <label id="fieldToggle"
+            ><input type="checkbox" id="fieldEffects" /> Efekty tła</label
+          >
+          <div id="fieldPicker">
+            <b>Boisko</b>
+            <div id="fieldGrid"></div>
+            <div id="fieldHint" role="status"></div>
+          </div>
+        </div>
+        <div class="profileActions">
+          <button id="statistics" class="alt" type="button">Statystyki</button
+          ><small></small><button id="saveProfile">Zapisz</button
+          ><button type="button" class="back alt">Wróć</button>
+        </div>
       </form>
       <div class="screen" id="menu" hidden>
         <h2 id="who"></h2>
-        <label id="emoteSetting"
-          ><input type="checkbox" />Pokazuj emotki innych</label
-        >
-        <label id="fieldToggle"
-          ><input type="checkbox" id="fieldEffects" /> Efekty tła</label
-        >
         <div id="mobileInfo" hidden>
           Duck Dong działa na komputerze z myszką. Na telefonie możesz oglądać
           mecze jako widz.
@@ -115,6 +123,8 @@
       </div>
       <form id="setup" hidden>
         <h2>Ustawienia gry</h2>
+        <nav id="tabs" hidden></nav>
+        <div id="catalogue" hidden></div>
         <div class="fields">
           <fieldset hidden disabled id="cupOptions">
             <label>Nazwa<input name="cupName" maxlength="50" required /></label
@@ -129,7 +139,7 @@
             /></label>
             <label
               >Format<select name="cupFormat">
-                <option value="auto">Auto · liga do 4, potem grupy</option>
+                <option value="auto">Automatyczny</option>
                 <option value="single_elim">Pojedyncza eliminacja</option>
               </select></label
             >
@@ -154,10 +164,8 @@
               <option value="hard">Trudny</option>
             </select></label
           >
-          <div id="options">
-            <label><input id="pickups" type="checkbox" /> Znajdźki</label>
-            <label><input type="checkbox" id="wall" /> Ściana</label>
-          </div>
+          <label>Znajdźki<select id="pickups"></select></label
+          ><label>Ściana<input type="checkbox" id="wall" /></label>
           <label
             >Rundy specjalne<select id="rounds">
               <option value="all">Wszystkie</option>
@@ -167,7 +175,9 @@
             </select></label
           >
 
-          <label>Częstotliwość rund<select id="frequency"></select></label>
+          <label
+            >Częstotliwość rund specjalnych<select id="frequency"></select
+          ></label>
           <label
             >Mecz do<select id="limit">
               <option>5</option>
@@ -181,16 +191,9 @@
               <option value="random">Losowe</option>
             </select></label
           >
-          <label class="speed"
-            >Czułość myszy
-            <input type="range" class="sensitivity" /><output></output
-          ></label>
           <label
-            >Przewaga 2 punktów<select id="advantage">
-              <option value="off">Wył.</option>
-              <option value="on">Wł.</option>
-            </select></label
-          >
+            >Przewaga 2 punktów<input id="advantage" type="checkbox"
+          /></label>
           <div id="selection" hidden></div>
         </div>
         <div class="setupActions">
@@ -214,18 +217,15 @@
       </dialog>
       <div id="room" hidden>
         <div class="row">
-          <button id="settings" hidden>Ustawienia</button
+          <button id="settings">Ustawienia pokoju</button
           ><button id="copy">Kopiuj link</button
           ><button class="help alt">Jak grać?</button
-          ><button class="alt" id="exitRoom">Menu</button>
+          ><button class="alt" id="exitRoom" hidden>Menu</button>
         </div>
         <div id="rules"></div>
-        <div id="pool"></div>
+
         <div id="teams"></div>
-        <details id="loot">
-          <summary>Znajdźki w grze</summary>
-          <div></div>
-        </details>
+        <h3 id="waiting"></h3>
         <div id="bench"></div>
         <div class="row" id="controls"></div>
       </div>
