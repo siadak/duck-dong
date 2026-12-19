@@ -77,11 +77,11 @@ export function guide(data) {
     ],
     [
       "Pasek",
-      "Środek daje 5%, im bliżej krawędzi, tym więcej, do 15%. Po stracie punktu dostajesz 10%.",
+      "Środek daje 2,5%, im bliżej krawędzi, tym więcej, do 7,5%. Po stracie punktu dostajesz 5%.",
     ],
     [
       "Gwiazdki",
-      "Traf piłką, aby dostać 25% jako ostatni odbijający. Gwiazdy znikają po 12 s.",
+      "Traf piłką, aby dostać 12,5% jako ostatni odbijający. Gwiazdy znikają po 12 s.",
     ],
   ]);
   section("Ulti meczu", [

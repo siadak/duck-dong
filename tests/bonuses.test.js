@@ -117,7 +117,10 @@ test("tarcza działa raz, ładowarka ma limit", () => {
   Object.assign(b, { x: 6, y: 80, vx: -300 });
   step();
   assert.ok(b.vx > 0 && !p.shield);
-  p.meter = 75;
+  p.meter = 0;
+  grant(s, b, "charger");
+  assert.equal(p.meter, 25);
+  p.meter = 90;
   grant(s, b, "charger");
   assert.equal(p.meter, 100);
 });

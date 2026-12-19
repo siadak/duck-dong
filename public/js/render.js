@@ -338,12 +338,26 @@ export function draw(s, t) {
     const def = registry.get(p.special);
     if (s.phase !== "waiting") {
       glyph(def.sprite, meterX - 10, HUD.meterY - 2, colors[i]);
-      label(def.name, x, HUD.promptY, HUD.promptSize, colors[i]);
+      label(
+        def.instant && p[p.special]
+          ? def.name + " " + Math.ceil(p[p.special] / HZ) + " s"
+          : def.name,
+        x,
+        HUD.promptY,
+        HUD.promptSize,
+        colors[i],
+      );
     }
     const star = stars[i],
       elapsed = t - star?.t;
     if (elapsed < FX.celebrate) {
-      label("+" + STAR_METER + "%", x + 40, 40, 8, "white");
+      label(
+        "+" + STAR_METER.toLocaleString("pl-PL") + "%",
+        x + 89,
+        39,
+        6,
+        "white",
+      );
       for (let k = 0; k < FX.sparks; k++)
         rect(
           star.x * scale + elapsed * 0.06 * Math.cos(k * 7),
@@ -375,15 +389,6 @@ export function draw(s, t) {
       rect(left, top + HUD.icon + 2, HUD.icon * ratio, 2, frame);
     });
     layer = c;
-    if (p[p.special] && registry.get(p.special).instant)
-      label(
-        def.name + " " + Math.ceil(p[p.special] / HZ) + " s",
-        x + 78,
-        17,
-        6,
-        colors[i],
-        92,
-      );
     if (p.defense) rect(i ? WIDTH - 4 : 0, 0, 4, HEIGHT, "#be91ff");
     if (p.shield)
       rect(i ? WIDTH - HUD.barWidth : 0, 0, HUD.barWidth, HEIGHT, colors[i]);

@@ -14,12 +14,12 @@ test("pasek, Superstrzał i zwrot po trzech sekundach", () => {
     p = s.paddles[1],
     b = { vx: 300, vy: 0 };
   score(s);
-  assert.equal(p.meter, 10);
+  assert.equal(p.meter, 5);
   onHit(b, p, 300);
-  assert.equal(p.meter, 15);
+  assert.equal(p.meter, 7.5);
   arm(p);
   assert.equal(p.armed, 0);
-  for (let i = 0; i < 17; i++) onHit(b, p, 300);
+  for (let i = 0; i < 37; i++) onHit(b, p, 300);
   arm(p);
   assert.equal(p.armed, 3 * HZ);
   assert.ok(onHit(b, p, 300));
@@ -125,11 +125,11 @@ test("krawędź, środek i gwiazdy bez bonusów", () => {
   const s = game({ bonuses: false }),
     p = s.paddles[1];
   for (const offset of [0, 20, 40]) onHit({ y: p.y + offset }, p, 300, s);
-  assert.equal(p.meter, 30);
+  assert.equal(p.meter, 15);
   while (!s.stars.length) advanceBonuses(s);
   assert.ok(s.time >= 6 * HZ && s.time <= 10 * HZ);
   collect(s, { ...s.stars[0], last: 1 }, () => {});
-  assert.equal(p.meter, 55);
+  assert.equal(p.meter, 27.5);
   assert.equal(s.stars.length, 0);
   while (!s.stars.length) advanceBonuses(s);
   const star = s.stars[0];
