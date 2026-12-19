@@ -24,6 +24,7 @@
       <div id="capture" hidden></div>
       <form id="auth" hidden>
         <h1>DUCK<br /><span>DONG</span></h1>
+        <div id="accountHint"></div>
         <input
           id="nick"
           placeholder="Wpisz nick"
@@ -40,12 +41,11 @@
           inputmode="numeric"
           autocomplete="current-password"
         />
-        <div class="row">
-          <button value="login">Zaloguj</button
-          ><button value="register">Załóż profil</button>
-        </div>
-        <button class="alt" value="guest">Graj jako gość</button
-        ><output id="problem"></output>
+        <button id="submitAccount" value="register">Zarejestruj się</button
+        ><button type="button" class="alt" id="switchAccount">
+          Masz już konto? Zaloguj się</button
+        ><button class="alt" value="guest">Graj jako gość</button
+        ><output role="alert" id="problem"></output>
       </form>
       <form id="editor" hidden>
         <h2>Profil i awatar</h2>
