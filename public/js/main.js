@@ -88,7 +88,6 @@ form.onsubmit = (e) => {
 socket.on("connect", () =>
   socket.emit("join", {
     code,
-    lobby: true,
 
     botLevel,
     settings: {
@@ -101,7 +100,6 @@ socket.on("connect", () =>
     nick: player.nick,
     session: player.id ? localStorage.session : null,
     token: sessionStorage["duck:" + code],
-    tokens: [0, 1].map((i) => localStorage["duck:" + code + i]),
   }),
 );
 let noticeTimer;
@@ -117,16 +115,23 @@ socket.on("joined", (data) => {
   side = data.side;
   code = data.code;
   sessionStorage["duck:" + code] = data.token;
-  localStorage["duck:" + code + side] = data.token;
+
   history.replaceState(null, "", "/?room=" + code);
   $("#info").textContent = "POKÓJ " + code;
-  $("#hint").textContent =
-    (side ? "Prawa · turkusowa" : "Lewa · żółta") +
-    " · do " +
-    data.settings.limit +
-    " pkt";
+  setSide(side);
 });
+import { roomUI } from "./room.js";
+const showLobby = roomUI(socket, rules, copy);
+function setSide(value) {
+  side = value;
+  frames = [];
+  input = null;
+  $("#hint").textContent = side < 0 ? "Widz" : side ? "Drużyna B" : "Drużyna A";
+  $("#legend").style.visibility = side < 0 ? "hidden" : "visible";
+}
+socket.on("side", setSide);
 socket.on("disconnect", () => {
+  $("#room").hidden = true;
   $("#draft").hidden = true;
   mouse.update(null);
   soundtrack("menu");
@@ -143,7 +148,7 @@ socket.on("errorRoom", (msg) => {
 async function copy() {
   try {
     await navigator.clipboard.writeText(location.href);
-    button.textContent = "Skopiowano ✓";
+    notice("Skopiowano ✓", NOTICE);
   } catch {
     window.prompt("Skopiuj link", location.href);
   }
@@ -161,11 +166,16 @@ socket.on("state", (s) => {
   soundtrack(["waiting", "over"].includes(s.phase) ? "menu" : "match");
   const prev = frames.at(-1)?.s;
   const own = s.paddles[side];
+  $("#room").hidden = s.phase !== "waiting";
   draft(s, side);
-  updateLegend(own);
-  mouse.update(s.paused && !s.mousePaused ? "paused" : s.phase);
+  updateLegend(own ?? {});
+  if (s.phase === "waiting") showLobby(s, side);
+
+  mouse.update(
+    side < 0 ? null : s.paused && !s.mousePaused ? "paused" : s.phase,
+  );
   predicted =
-    !prev || s.paused || s.phase === "over" || prev.phase === "over"
+    side < 0 || !prev || s.paused || s.phase === "over" || prev.phase === "over"
       ? { ...own }
       : inputs.correct(predicted, own, s.acks[side], performance.now());
   if (s.phase === "over" || (s.paused && !s.mousePaused)) {
@@ -188,14 +198,7 @@ socket.on("state", (s) => {
         "Czekamy na powrót do " + RETURN / 1000 + " s",
       );
     else if (s.phase === "waiting") {
-      message(
-        side ? "Dołączasz do gry" : "Czekamy na rywala",
-        rules(s.settings),
-        side ? "Graj" : "Kopiuj link",
-        side ? () => socket.emit("ready") : copy,
-      );
-      $("p").prepend(portrait(player.avatar));
-      lobby.hidden = false;
+      message("");
     } else if (s.phase === "over") {
       const result = s.result;
       const change = !result
@@ -206,12 +209,15 @@ socket.on("state", (s) => {
             ? " · Bez Elo"
             : " · Elo " + delta(side ? -result.change : result.change);
       message(
-        (s.winner === side ? "Wygrana" : "Przegrana") +
-          (s.forfeit ? " walkowerem" : "!"),
+        (side < 0
+          ? "Koniec meczu"
+          : s.winner === side
+            ? "Wygrana"
+            : "Przegrana") + (s.forfeit ? " walkowerem" : "!"),
         s.score.join(" : ") +
           change +
           (s.ready[side] ? " · Czekamy na rywala" : ""),
-        s.forfeit || !result || s.ready[side] ? "" : "Rewanż",
+        s.bot && result ? "Rewanż" : "",
         () => socket.emit("again"),
       );
     } else message("");
@@ -223,7 +229,7 @@ socket.on("state", (s) => {
   if (frames.length > 30) frames.shift();
 });
 document.addEventListener("keydown", (e) => {
-  if (e.code === "Space" && frames.at(-1)?.s.phase === "play") {
+  if (side >= 0 && e.code === "Space" && frames.at(-1)?.s.phase === "play") {
     e.preventDefault();
     if (!e.repeat && socket.connected) socket.emit("special");
   }
@@ -249,6 +255,7 @@ const mouse = pointer(
 );
 canvas.onmousedown = (e) => {
   e.preventDefault();
+  if (side < 0) return;
   if (mouse.capture()) return;
   if (mouse.absolute()) trackMouse(e);
   if (e.button === 0) charging = true;
@@ -281,6 +288,7 @@ document.onmousemove = (e) =>
 function sendInput(reliable = false) {
   const state = frames.at(-1)?.s;
   if (
+    side < 0 ||
     !input ||
     !socket.connected ||
     !state ||
@@ -312,7 +320,8 @@ function paint(t) {
     }
     const newest = frames.at(-1);
     const s = newest.s;
-    if (!s.paused && s.phase === "play") advanceCooldown(predicted, dt);
+    if (side >= 0 && !s.paused && s.phase === "play")
+      advanceCooldown(predicted, dt);
     if (input && !s.paused && s.phase !== "over")
       move(predicted, { ...input, charging }, dt);
     const paddles = s.paddles.map((p, i) =>

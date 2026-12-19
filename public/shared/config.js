@@ -179,3 +179,5 @@ export const MAGNET_TIME = 3 * HZ,
   TELEPORT_PART = 0.75,
   SHADOW_ANGLE = Math.PI / 15,
   SHADOW_ALPHA = 0.35;
+export const WATCHERS = 8,
+  SUMMARY = 15 * HZ;

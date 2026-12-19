@@ -72,6 +72,10 @@ test("draftPick i pauza po rozłączeniu", { timeout: 4000 }, async (t) => {
     [{ code }] = await once(a, "joined"),
     b = join({ code }),
     [{ token }] = await once(b, "joined");
+  b.emit("seat", 1);
+  await once(b, "side");
+  b.emit("ready");
+  a.emit("ready");
   t.after(async () => {
     a.disconnect();
     b.disconnect();

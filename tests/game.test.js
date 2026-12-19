@@ -127,6 +127,10 @@ test("pokój, odmowa, pauza i powrót", { timeout: 18000 }, async (t) => {
   assert.deepEqual(await response.json(), settings);
   const b = join({ code, settings: { wall: true, bonuses: true } }),
     [{ token, settings: guest, icons }] = await once(b, "joined");
+  b.emit("seat", 1);
+  await once(b, "side");
+  b.emit("ready");
+  a.emit("ready");
   assert.deepEqual(guest, settings);
   assert.equal(icons.length, 15);
   await Promise.all(
@@ -134,9 +138,6 @@ test("pokój, odmowa, pauza i powrót", { timeout: 18000 }, async (t) => {
       state(c, (s) => s.phase === "count" && s.balls.length === 1),
     ),
   );
-  assert.deepEqual(await once(join({ code }), "errorRoom"), [
-    "Pokój jest pełny",
-  ]);
   await state(a, (s) => s.phase === "play" && s.balls[0].x !== W / 2);
   a.emit("mousePause", true);
   assert.equal((await once(a, "state"))[0].paused, false);

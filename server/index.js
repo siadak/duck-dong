@@ -1,7 +1,8 @@
 import { connectionError, unavailable } from "./connection.js";
 import { finish, forfeit } from "./results.js";
 import { specials } from "../public/shared/specials/index.js";
-import { BOT } from "../public/shared/config.js";
+import { seat, ready, resetRoom, roster } from "./lobby.js";
+import { WATCHERS, SUMMARY, BOT } from "../public/shared/config.js";
 import { makeBot, runBot } from "./bot.js";
 import { database } from "./postgres.js";
 import { memory } from "./memory.js";
@@ -88,11 +89,14 @@ export function createApp(db = memory()) {
       let code = data?.code;
       const nick = user?.nick || normalize(data?.nick);
       if (!nick) return reject("Podaj nick");
+      const creator = !code;
       if (!code) {
         do {
           code = randomBytes(3).toString("hex").toUpperCase();
         } while (rooms.has(code));
         rooms.set(code, {
+          elapsed: 0,
+          viewers: new Set(),
           players: [
             null,
             typeof data.botLevel === "string" &&
@@ -104,34 +108,35 @@ export function createApp(db = memory()) {
         });
       }
       const room = rooms.get(code);
-      if (room?.state.forfeit) return reject("Mecz zakończony walkowerem");
+
       if (!room) return reject("Pokój nie istnieje");
       const ps = room.players;
       let side = ps.findIndex((p) => p && !p.online && p.token === data.token);
-      if (side < 0 && Array.isArray(data.tokens))
-        side = ps.findIndex(
-          (p) => p && !p.online && data.tokens.includes(p.token),
-        );
       if (side >= 0 && ps[side].id !== user?.id) side = -1;
-      if (side < 0 && user && ps.some((p) => p?.id === user.id))
+      if (
+        side < 0 &&
+        user &&
+        [...ps, ...room.viewers].some((p) => p?.id === user.id)
+      )
         return reject("Ten profil już gra");
-      if (side < 0) side = ps.indexOf(null);
-      if (side < 0) return reject("Pokój jest pełny");
+      if (creator) side = 0;
+      if (side < 0 && (ps[1]?.bot || room.viewers.size >= WATCHERS))
+        return reject("Pokój jest pełny");
       joined = true;
-      const player = (ps[side] ??= {
+      const player = ps[side] ?? {
         nick,
         avatar: user?.avatar || {},
         id: user?.id,
         elo: user?.elo,
         token: randomUUID(),
-        input: { ...room.state.paddles[side] },
-        lobby: side === 1 && data.lobby === true,
-
+        input: { ...room.state.paddles[0] },
         ready: false,
-      });
+      };
+      if (side < 0) room.viewers.add(player);
+      else ps[side] = player;
       clearTimeout(player.timer);
       player.online = true;
-      room.state.mousePaused = false;
+      if (side >= 0) room.state.mousePaused = false;
       player.ack = 0;
       socket.join(code);
       socket.emit("joined", {
@@ -141,19 +146,22 @@ export function createApp(db = memory()) {
         settings: room.state.settings,
         icons,
       });
-      const start = () => {
-        if (ps.every((p) => p?.online && !p.lobby))
-          playersConnected(room.state);
-      };
-      start();
-      socket.on("draftPick", (data) => {
-        if (ps.every((p) => p?.online) && !room.state.mousePaused)
-          pick(room.state, side, data?.id);
+      if (
+        side >= 0 &&
+        ps.every((p) => p?.online) &&
+        (ps[1]?.bot || room.state.phase !== "waiting")
+      )
+        playersConnected(room.state);
+      socket.on("seat", (to) => {
+        if (seat(room, player, to)) {
+          side = to;
+          socket.emit("side", side);
+        }
       });
-      socket.on("ready", () => {
-        if (room.state.phase !== "waiting") return;
-        player.lobby = false;
-        start();
+      socket.on("ready", () => ready(room, player));
+      socket.on("draftPick", (data) => {
+        if (side >= 0 && ps.every((p) => p?.online) && !room.state.mousePaused)
+          pick(room.state, side, data?.id);
       });
       socket.on("mousePause", (value) => {
         if (
@@ -165,6 +173,7 @@ export function createApp(db = memory()) {
         room.state.mousePaused = value;
       });
       const playing = () =>
+        side >= 0 &&
         room.state.phase === "play" &&
         !room.state.mousePaused &&
         ps.every((p) => p?.online);
@@ -179,6 +188,8 @@ export function createApp(db = memory()) {
       }
       socket.on("input", (v) => {
         if (
+          side < 0 ||
+          !["count", "play", "break"].includes(room.state.phase) ||
           !Number.isFinite(v?.x) ||
           !Number.isFinite(v.y) ||
           !Number.isSafeInteger(v.seq) ||
@@ -206,33 +217,31 @@ export function createApp(db = memory()) {
       });
       socket.on("again", () => {
         if (
-          room.state.phase !== "over" ||
-          !room.state.result ||
-          room.state.forfeit ||
-          !ps.every((p) => p.online)
+          side === 0 &&
+          ps[1]?.bot &&
+          room.state.phase === "over" &&
+          room.state.result &&
+          !room.state.forfeit
         )
-          return;
-        player.ready = true;
-        if (ps.every((p) => p.ready)) {
-          ps.forEach((p) => (p.ready = !!p.bot));
-          if (room.state.result.change != null)
-            ps.forEach((p, i) => {
-              p.elo += (i ? -1 : 1) * room.state.result.change;
-            });
-          room.state = game(room.state.settings);
-
-          playersConnected(room.state);
-        }
+          resetRoom(room);
       });
       socket.on("disconnect", () => {
         if (!rooms.has(code)) return;
         player.online = false;
+        if (side < 0 || room.state.phase === "waiting") {
+          if (side < 0) room.viewers.delete(player);
+          else {
+            ps[side] = null;
+            for (const p of ps) if (p) p.ready = false;
+          }
+          if (!ps.some(Boolean) && !room.viewers.size) closeRoom(code);
+          return;
+        }
         player.timer = setTimeout(() => {
           if (!rooms.has(code) || player.online) return;
-          if (forfeit(room.state, side)) {
-            void finish(db, ps, room.state);
-          } else if (!room.state.forfeit) closeRoom(code);
-          if (ps.every((p) => !p?.online || p.bot)) closeRoom(code);
+          if (forfeit(room.state, side)) void finish(db, ps, room.state);
+          if (ps.every((p) => !p?.online || p.bot) && !room.viewers.size)
+            closeRoom(code);
         }, RETURN);
       });
     });
@@ -240,7 +249,19 @@ export function createApp(db = memory()) {
   let frame = 0;
   function step() {
     frame++;
-    for (const [code, { players, state }] of rooms) {
+    for (const [code, room] of rooms) {
+      const { players, state } = room;
+      if (
+        state.phase === "over" &&
+        state.result &&
+        !players[1]?.bot &&
+        ++room.elapsed >= SUMMARY
+      ) {
+        resetRoom(room);
+        room.elapsed = 0;
+        if (!players.some(Boolean) && !room.viewers.size) closeRoom(code);
+        continue;
+      }
       const paused =
         state.phase !== "over" &&
         (!!state.mousePaused || players.some((p) => p && !p.online));
@@ -259,6 +280,8 @@ export function createApp(db = memory()) {
       if (frame % (HZ / SEND) === 0)
         io.to(code).volatile.emit("state", {
           ...state,
+          bot: !!players[1]?.bot,
+          lobby: state.phase === "waiting" ? roster(room) : undefined,
           paused,
           elos: players.map((p) => p?.elo ?? null),
           avatars: players.map((p) => p?.avatar),

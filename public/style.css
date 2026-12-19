@@ -535,3 +535,53 @@ header strong {
 .choices .banned small {
   text-decoration: none;
 }
+#room {
+  position: absolute;
+  inset: 0;
+  background: #13132c;
+  padding: 2cqw 6cqw;
+  font-size: 1.55cqw;
+  overflow: auto;
+}
+#rules {
+  text-align: center;
+  margin: 2cqw 0;
+  color: #d9ceff;
+}
+#teams {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2cqw;
+  text-align: center;
+}
+#teams div {
+  padding: 1cqw;
+  background: #262342;
+  color: #ffdb58;
+  border: 2px solid currentColor;
+}
+#teams div + div {
+  color: #50ecd7;
+}
+#room span {
+  display: flex;
+  align-items: center;
+  gap: 1cqw;
+  justify-content: center;
+  min-height: 5cqw;
+  color: white;
+}
+#teams span {
+  font-size: 2cqw;
+  margin: 1cqw 0;
+}
+#bench {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  align-items: center;
+  min-height: 16cqw;
+  color: #bfaef8;
+}
+#bench .portrait {
+  width: 3.5cqw;
+}
