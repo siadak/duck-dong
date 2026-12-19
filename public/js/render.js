@@ -144,7 +144,87 @@ export function effect(e) {
   )
     hit = { ...e, t: performance.now() };
 }
+import { INTRO, IMPACT } from "../shared/config.js";
+function duel(s) {
+  const age = INTRO - s.ticks,
+    arrival = Math.min(1, age / IMPACT),
+    beat = (age - IMPACT) / HZ;
+  const shake = beat < 0 ? 0 : Math.max(0, 1 - beat * 4);
+  const dx = Math.round(4 * shake * Math.sin(age * 3)),
+    dy = Math.round(3 * shake * Math.cos(age * 2));
+  c.save();
+  c.translate(dx, dy);
+  rect(-5, -5, 490, 280, "#12112c");
+  for (const i of [0, 1]) {
+    const dir = i ? -1 : 1,
+      x = i ? 360 : 120,
+      color = colors[i];
+    const offset = Math.round((1 - arrival) ** 3 * 180);
+    c.save();
+    c.beginPath();
+    c.rect(i ? 240 : 0, 0, 240, 158);
+    c.clip();
+    for (let y = 0; y < 158; y++) {
+      rect(i ? 240 : 0, y, 240, 1, color + "0c");
+      for (let j = -1; j < 6; j++)
+        rect(
+          x + dir * (j * 58 - 145 - y / 2 + ((age / 3) % 58)),
+          y,
+          20,
+          1,
+          color + "0a",
+        );
+    }
+    for (let j = 0; j < 20; j++)
+      rect(
+        x + dir * (((age + j * 73) % 240) - 120),
+        (j * 57) % 150,
+        5,
+        1,
+        color + "77",
+      );
+    c.restore();
+    const center = x - dir * offset;
+    c.save();
+    c.translate(center - 32, 42);
+    c.scale(4, 4);
+    avatar(c, s.avatars[i], 0, 0);
+    c.restore();
+    label(s.names[i], center + dx, 127 + dy, 12, color, 206);
+    if (s.elos[i] != null)
+      label("Elo " + s.elos[i], center + dx, 145 + dy, 8, "white");
+  }
+  if (beat >= 0) {
+    const zoom = Math.round(18 * Math.sin(Math.min(1, beat * 3) * Math.PI));
+    label("VS", 240 + dx, 94 + dy, 32 + zoom, "#ff815e", 132);
+  }
+  rect(0, 157, 480, 2, "#615593");
+  const def = registry.get(s.paddles[0].special);
+  glyph(def.sprite, 233, 165, "#ffdb58", 2);
+  label("Supermoc meczu: " + def.name, 240, 195, 10, "#ffdb58", 462);
+  label(def.description, 240, 210, 8, "white", 460);
+  const { draft, bonuses } = s.settings;
+  label(
+    {
+      ban: "Zbanowane",
+      pick: "W grze",
+      random: "Wylosowane",
+      off: "Bonusy wyłączone",
+    }[bonuses],
+    240,
+    230,
+    8,
+    "#b8b2e9",
+  );
+  draft.forEach((id, j) => icon(id, 180 + j * 32, 238));
+  if (shake) {
+    c.globalAlpha = 0.5 * shake;
+    rect(-5, -5, 490, 280, "white");
+  }
+  c.restore();
+}
 export function draw(s, t) {
+  if (s?.phase === "intro") return duel(s);
   if (!s) return scene(t);
   rect(0, 0, WIDTH, HEIGHT, "#12132e");
   c.save();
@@ -457,7 +537,7 @@ export function draw(s, t) {
     const def = registry.get(s.paddles[0].special);
     rect(40, 79, 400, 114, "#25234b");
     glyph(def.sprite, 230, 88, "#ffdb58", 3);
-    label("W tym meczu: " + def.name, 240, 129, 12, "#ffdb58", 390);
+    label("Supermoc meczu: " + def.name, 240, 129, 12, "#ffdb58", 390);
     label(def.description, 240, 146, 8, "white", 384);
     label(Math.ceil(s.ticks / HZ), 240, 182, 26, "white");
   }

@@ -122,6 +122,7 @@ export function createApp(db = memory()) {
         nick,
         avatar: user?.avatar || {},
         id: user?.id,
+        elo: user?.elo,
         token: randomUUID(),
         input: { ...room.state.paddles[side] },
         lobby: side === 1 && data.lobby === true,
@@ -214,6 +215,10 @@ export function createApp(db = memory()) {
         player.ready = true;
         if (ps.every((p) => p.ready)) {
           ps.forEach((p) => (p.ready = !!p.bot));
+          if (room.state.result.change != null)
+            ps.forEach((p, i) => {
+              p.elo += (i ? -1 : 1) * room.state.result.change;
+            });
           room.state = game(room.state.settings);
 
           playersConnected(room.state);
@@ -255,6 +260,7 @@ export function createApp(db = memory()) {
         io.to(code).volatile.emit("state", {
           ...state,
           paused,
+          elos: players.map((p) => p?.elo ?? null),
           avatars: players.map((p) => p?.avatar),
           names: players.map((p) => p?.nick),
           acks: players.map((p) => p?.ack ?? 0),

@@ -13,7 +13,14 @@ import {
   extrapolateBall,
 } from "../shared/physics.js";
 import { draw, effect, setIcons } from "./render.js";
-import { unlock, toggle, play, musicControl, soundtrack } from "./audio.js";
+import {
+  percussion,
+  unlock,
+  toggle,
+  play,
+  musicControl,
+  soundtrack,
+} from "./audio.js";
 const $ = (q) => document.querySelector(q);
 const canvas = $("canvas"),
   form = $("#setup"),
@@ -209,7 +216,7 @@ socket.on("state", (s) => {
     } else message("");
   }
   const count = s.phase === "count" ? Math.ceil(s.ticks / HZ) : 0;
-  if (count && count !== lastCount) play("count");
+  percussion(s, prev, count && count !== lastCount);
   lastCount = count;
   frames.push({ s, t: performance.now() });
   if (frames.length > 30) frames.shift();
