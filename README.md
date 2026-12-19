@@ -111,3 +111,32 @@ Bez Pointer Lock gra korzysta z pozycji kursora nad planszą. Jeśli po Esc prze
 - **1–4** wysyła emotkę nad paletką lub na ławce na 1,5 s, najwyżej raz na 3 s. W menu można ukryć emotki innych osób.
 - **Niewidzialność** pokazuje rywalowi dym, kolor całej strefy i upływ czasu zamiast pozycji paletki. **Znikająca piłka** po 1,5 s znika na 2 s. Widać dym, winietę, przekreślone oko z licznikiem i błysk powrotu. Właściciel widzi półprzezroczysty obiekt, widz pełny.
 - Po golu z ulti lub zwycięskim punkcie serwer wstrzymuje grę. Klient odtwarza ostatnie 1,5 s akcji w tempie 0,5× i zatrzymuje kadr na 0,3 s. **Spacja** lub **Pomiń** oddaje głos za zakończeniem powtórki. Potrzebne są oba głosy, bot głosuje automatycznie. Widzowie nie głosują.
+
+## Turnieje i boiska w wersji 0.10.0
+
+Pierwszy raz na stronie? Wybierz nick i PIN, a następnie **Zarejestruj się**. Jeśli masz konto, wybierz **Masz już konto? Zaloguj się**. Na urządzeniu, na którym używano konta, domyślnie otwiera się logowanie. Gość nadal może rozegrać zwykły mecz i kibicować.
+
+1. W menu wybierz **Turnieje → Utwórz turniej**. Ustaw nazwę, pojemność 4–32, format, BO1 lub BO3, osobną serię finałową do BO5 i zasady meczu. Udostępnij link `/t/KOD`.
+2. Każdy zawodnik wybiera **Zapisz się**, także organizator, jeśli chce grać. Przed startem można się wypisać. Organizator może usuwać graczy i odwołać turniej. Start od trzech osób.
+3. Domyślnie 3–4 osoby grają ligę, od 5 osób są grupy z awansem dwóch najlepszych i drabinka. Można też od razu zagrać pojedynczą eliminację. Za serię jest jeden punkt. Remisy rozstrzygają bilans, zdobyte bramki, bezpośrednie spotkania i losowanie. Przegrani półfinałów grają o brąz.
+4. Po wezwaniu kliknij **Graj** w ciągu 2 minut. Jeśli nie wejdzie nikt, po kolejnych 2 minutach obaj przegrywają. Rozłączenie na 30 s oznacza przegraną jednej gry. Przerwa między grami trwa 10 s. Każda gra liczy się do Elo i statystyk. Telefon i gość mają dostęp do tabel, czatu oraz opcji **Oglądaj**.
+
+**Profil i awatar → Boisko** pozwala wybrać darmowe Klasyczne lub odblokowane tło. W pokoju decyduje właściciel, z botem gracz, w turnieju losujemy spośród dwóch wyborów. **Efekty tła** wyłączają animacje i dźwięki boiska lokalnie. Zakupy nie są dostępne.
+
+Opcjonalna zmienna serwera `UNLOCK_ALL_FIELDS_FOR` zawiera nicki oddzielone przecinkami, bez rozróżniania wielkości liter. Przy starcie i logowaniu serwer zapisuje wszystkie odblokowania w `players.unlocked_fields`. Usunięcie nicku z listy nie cofa zapisanego dostępu. Wybrane boisko przechowuje `players.field`.
+
+Uruchamiaj jedną instancję serwera. Do trwałego zapisu turniejów ustaw `DATABASE_URL`. Schemat aktualizuje się przy starcie. Po restarcie trwające gry zaczynają się od 0:0 z nowym terminem zgłoszenia i dotychczasowym wynikiem serii. Bez PostgreSQL restart usuwa dane. Testy integracyjne używają wyłącznie osobnej bazy `TEST_DATABASE_URL`.
+
+### Zrzuty z Chromium
+
+Ta sama sytuacja na każdym boisku pozwala porównać widoczność piłki, paletek, znajdźki, gwiazdki, ściany i wyniku.
+
+| Klasyczne | Bayern |
+| --- | --- |
+| ![Klasyczne](docs/fields/classic.png) | ![Bayern](docs/fields/bayern.png) |
+| Plaża | Więzienie |
+| ![Plaża](docs/fields/beach.png) | ![Więzienie](docs/fields/prison.png) |
+| Dżungla | Kosmos |
+| ![Dżungla](docs/fields/jungle.png) | ![Kosmos](docs/fields/space.png) |
+| Staw | Zima |
+| ![Staw](docs/fields/pond.png) | ![Zima](docs/fields/winter.png) |

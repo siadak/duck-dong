@@ -161,3 +161,27 @@ Czułość 0,5–2,0 (krok 0,1, start 1,0) jest wspólna dla profilu i ustawień
 - Po golu z ulti lub zwycięskim punkcie serwer wstrzymuje grę. Klient odtwarza ostatnie 1,5 s akcji w tempie 0,5× i zatrzymuje kadr na 0,3 s. **Spacja** lub **Pomiń** oddaje głos za zakończeniem powtórki. Potrzebne są oba głosy, bot głosuje automatycznie. Widzowie nie głosują.
 
 Klient przechowuje 3 s stanów. Podczas gry serwer usuwa ukryte współrzędne z pakietów rywala. Dopiero zdarzenie gola z powtórką uzupełnia próbki według czasu serwera. Opóźnienie obejmuje również podsumowanie, a serwer ignoruje sterowanie w czasie powtórki. Helmet ustawia CSP z zasobami lokalnymi, obrazami data: i połączeniami Socket.IO do tego samego hosta. Osadzanie strony w ramkach jest wyłączone.
+
+## Turnieje
+
+Od wersji 0.10.0 nowy gracz najpierw widzi rejestrację. Po użyciu konta na danym urządzeniu formularz otwiera logowanie. Można zmienić tryb bez kasowania pól. Gość i użytkownik telefonu mogą oglądać turniej i pisać na czacie. Tworzenie i udział w grze wymagają profilu i komputera z precyzyjnym wskaźnikiem. Boty nie uczestniczą.
+
+Organizator wybiera nazwę, pojemność od 4 do 32 osób, format, serie i ustawienia pokoju z resetem CLASSIC. Udostępnia link `/t/KOD`. Udział organizatora jest opcjonalny. Przed startem gracz może się wypisać, organizator może usunąć uczestnika z blokadą ponownego zapisu lub odwołać turniej. Start od trzech zapisów losuje rozstawienie. Format automatyczny zależy od faktycznej liczby uczestników.
+
+- 3–4 osoby grają ligę każdy z każdym. Miejsca końcowe wynikają z tabeli.
+- Przy 5–32 osobach liczba grup to sufit z n/4, a jeśli najmniejsza miałaby mniej niż trzy osoby, podłoga z n/3. Grupy są możliwie równe. Dla pięciu osób powstaje jedna grupa i finał dwóch najlepszych. Kolejne miejsca wyznacza tabela.
+- Każda wygrana seria daje punkt. Rozstrzygają kolejno bilans bramek ze wszystkich gier, zdobyte bramki, zwycięstwa bezpośrednie wśród remisujących i losowa kolejność rozstawienia.
+- Z każdej grupy awansują dwie osoby. Rozmiar drabinki to najmniejsza wystarczająca potęga dwóch. Wolne losy otrzymują najlepsi zwycięzcy według punktów, bilansu i goli, potem ewentualnie najlepsi wicemistrzowie. Pozostałe pary krzyżują grupy A1–B2, B1–A2 itd. Przy nieparzystej liczbie grup ostatnia trójka rotuje. W pierwszej rundzie rywale nie pochodzą z tej samej grupy.
+- Zamiast automatycznego formatu można wybrać pojedynczą eliminację z losową kolejnością i lustrzanym układem rozstawienia. Wolne losy nie spotykają się ze sobą. Zwycięzca przechodzi do następnego meczu, przegrani półfinałów do meczu o trzecie miejsce. Brak przeciwnika daje automatyczny awans. Finał i mecz o brąz ustalają miejsca 1–4, dalej pozycje są współdzielone według rundy odpadnięcia (5–8, 9–16, 17–32). Odpadających w grupie porządkuje miejsce, następnie bilans i gole.
+- BO1 i BO3 wymagają jednej lub dwóch wygranych. Tylko finał korzysta z osobnego wyboru BO1, BO3 albo BO5 (trzy wygrane). Pary tej samej kolejki grają równolegle. Kolejki grupowe unikają podwójnego przydziału. Miejsca w pokoju są przypisane do kont. Wejście obu graczy wystarcza do startu. Po każdej grze obowiązuje 10 s przerwy, ponowny wybór ulti według ustawień i start po kliknięciu.
+- Gotowość sygnalizują okno z przyciskiem Graj, dźwięk, migający tytuł karty i powiadomienie systemowe po zgodzie. Po 120 s jedyny obecny wygrywa serię. Brak obu daje jedną dogrywkę czasową 120 s. Po niej obaj przegrywają bez dodatkowych bramek i bez awansu za ten mecz. Przeciwnik w kolejnej rundzie przechodzi automatycznie. Rozłączenie w grze na 30 s kosztuje jedną grę. Jeśli seria trwa, kolejna gra dostaje nowy termin 120 s.
+- Widok turnieju pokazuje ustawienia, uczestników online, tabele, drabinkę, drogę zwycięzcy, następny mecz i listę spotkań. Widz może przejść na ławkę. Po serii wszyscy wracają do turnieju. Osobny czat turnieju ma limit 200 znaków, jedną wiadomość na sekundę, historię 50 wpisów oraz komunikaty o startach i wynikach.
+- Socket.IO rozsyła aktualizacje w pokoju `t:KOD`. Jeden proces serwera szereguje zmiany. PostgreSQL zapisuje turnieje w `tournaments`, uczestników w `tournament_players`, serie i przejścia w `tournament_matches`. Każda gra ma `matches.tournament_match_id` i zmienia Elo oraz statystyki w tej samej transakcji co seria. Po restarcie gra w toku wraca do gotowości z nowym zegarem i stanem 0:0. Zakończone gry zostają w serii. Tryb pamięciowy nie przetrwa wyłączenia procesu.
+
+## Boiska
+
+Rejestr `public/shared/fields/` określa paletę, rysowanie, animację i celebrację każdego boiska. Przeglądarka zapamiętuje statyczny obraz, przyciemnia tło i rysuje grę oraz HUD na wierzchu. Efekty tła można lokalnie wyłączyć razem z dźwiękami stadionu i alarmu. Powtórki zachowują boisko. Podium korzysta z tła finału lub ostatniego meczu ligi.
+
+Klasyczne jest darmowe. Bayern ma trybuny z szalikami, bawarskie romby, fajerwerki i szum tłumu, bez herbu. Plaża ma fale i mewę, Więzienie reflektor i syrenę, Dżungla świetliki, papugę i małpę, Kosmos paralaksę, kometę i UFO, Staw lilie i żabę, a Zima śnieżycę i bałwana.
+
+W profilu widać wszystkie miniatury. Zablokowane boiska pokazują kłódkę i informację „Płatne – wkrótce”. Płatności nie są obsługiwane. Serwer sprawdza uprawnienia przed zapisem. Pokój używa boiska właściciela, gra z botem boiska człowieka, a w turnieju serwer losuje jeden z wyborów pary na serię. Obie strony i widzowie widzą ten sam wybór.
