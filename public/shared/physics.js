@@ -20,7 +20,9 @@ import {
   DASH_CD,
   CURVE_SPIN,
   POWER_HIT,
-  MAGNET_PULL,
+  MAGNET_PUSH,
+  SWING_THRESHOLD,
+  SWING_SPIN,
   WIND_FORCE,
   HALF_LIFE,
   MIN_X,
@@ -86,11 +88,31 @@ export function advanceCooldown(p, dt) {
   p.cooldown = Math.max(0, p.cooldown - dt);
   if (p.cooldown < Number.EPSILON * DASH_CD * HZ) p.cooldown = 0;
 }
-export function paddleStep(p, input, dt) {
+export function controlledMove(p, input, dt, balls = [], opponent) {
+  move(p, input, dt);
+  if (!opponent?.magnet || p.frozen) return;
+  let nearest;
+  for (const b of balls) {
+    if (!b.vx || Number(b.vx > 0) !== p.side || (p.x - b.x) * b.vx < 0)
+      continue;
+    if (
+      !nearest ||
+      Math.hypot(p.x - b.x, p.y - b.y) <
+        Math.hypot(p.x - nearest.x, p.y - nearest.y)
+    )
+      nearest = b;
+  }
+  if (nearest)
+    p.y = target(p, {
+      x: p.x,
+      y: p.y + (p.y >= nearest.y ? 1 : -1) * MAGNET_PUSH * dt,
+    }).y;
+}
+export function paddleStep(p, input, dt, balls, opponent) {
   const { x, y } = p;
   advanceCooldown(p, dt);
   p.dashHit = Math.max(0, (p.dashHit || 0) - dt);
-  move(p, input, dt);
+  controlledMove(p, input, dt, balls, opponent);
   p.vx = (p.x - x) / dt;
   p.vy = (p.y - y) / dt;
 }
@@ -106,12 +128,9 @@ export function revealed(b) {
   return !!b.fake;
 }
 export function fly(b, dt, speedFactor = 1, paddles = []) {
-  const receiver = paddles[Number(b.vx > 0)];
   const wind =
     Number(!!paddles[0]?.hurricane) - Number(!!paddles[1]?.hurricane);
-  if (wind || receiver?.magnet) {
-    if (receiver?.magnet)
-      b.vy += MAGNET_PULL * clamp((receiver.y - b.y) / LENGTH, -1, 1) * dt;
+  if (wind) {
     b.vx += wind * WIND_FORCE * dt;
     const speed = Math.hypot(b.vx, b.vy);
     if (speed > SUPER_MAX) {
@@ -137,7 +156,13 @@ export function reflect(b, p) {
   b.curve = !!p.curve;
   b.spin = b.curve
     ? CURVE_SPIN * (Math.sign(p.vy) || Math.sign(H / 2 - b.y) || 1)
-    : 0;
+    : Math.sign(p.vy || 0) *
+      SWING_SPIN *
+      clamp(
+        (Math.abs(p.vy || 0) / MOVE - SWING_THRESHOLD) / (1 - SWING_THRESHOLD),
+        0,
+        1,
+      );
   const speed = Math.min(
     burst || b.boost ? SUPER_MAX : MAX,
     Math.hypot(b.vx, b.vy) * GAIN * (b.boost ? POWER_HIT : 1) * push,
@@ -180,11 +205,13 @@ export function simulate(s, inputs, dt, emit, onHit = () => false, hooks = {}) {
     SUPER_MAX,
     ...s.balls.map((b) => Math.hypot(b.vx, b.vy)),
   );
-  const n = Math.ceil(((fastest + Math.hypot(MOVE, DASH_SPEED)) * dt) / STEP),
+  const n = Math.ceil(
+      ((fastest + Math.hypot(MOVE + MAGNET_PUSH, DASH_SPEED)) * dt) / STEP,
+    ),
     h = dt / n;
   const starts = s.paddles.map(({ x, y }) => ({ x, y }));
   s.paddles.forEach((p, j) => {
-    paddleStep(p, inputs[j], dt);
+    paddleStep(p, inputs[j], dt, s.balls, s.paddles[1 - j]);
   });
   for (let i = 0; i < n; i++) {
     s.paddles.forEach((p, j) => {

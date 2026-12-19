@@ -15,6 +15,6 @@ export default {
           ? -1
           : 1) * SHADOW_ANGLE,
     );
-    s.balls.push(copy);
+    s.balls = [b, copy];
   },
 };

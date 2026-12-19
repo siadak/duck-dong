@@ -34,16 +34,6 @@ test("Gigant ma 5 s i zachowuje inne mnożniki", () => {
   for (let i = 0; i < 5 * HZ; i++) tick(s, s.paddles, () => {});
   assert.equal(p.length, 1.5);
 });
-test("Magnes przyciąga tylko nadlatujące piłki", () => {
-  const { s, p, b } = activate("magnet");
-  assert.equal(p.magnet, 3 * HZ);
-  b.y = 100;
-  fly(b, 0.1, 1, s.paddles);
-  assert.equal(b.y, 100);
-  b.vx = -400;
-  fly(b, 0.1, 1, s.paddles);
-  assert.ok(b.y > 100);
-});
 test("Lustro", () => {
   const s = game(),
     b = { x: 300, y: 90 };

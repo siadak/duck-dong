@@ -108,3 +108,51 @@ test("start po dwóch kliknięciach, 10 s lub kliknięciu przeciw botowi", () =>
     assert.equal(s.phase, "count");
   }
 });
+import {
+  reflect,
+  controlledMove,
+  paddleStep,
+} from "../public/shared/physics.js";
+import { rounds } from "../server/rounds/index.js";
+import { grant, advanceBonuses } from "../server/bonuses.js";
+import { opacity } from "../public/js/visibility.js";
+test("machnięcie, próg i Podkręt", () => {
+  const p = game().paddles[0];
+  for (const [vy, spin] of [
+    [890, 0],
+    [900, 0],
+    [1200, 1],
+    [-1500, -2],
+  ]) {
+    const b = { vx: -400, vy: 0, y: p.y };
+    reflect(b, { ...p, vy });
+    assert.ok(Math.abs(b.spin - spin) < 1e-8);
+    reflect(b, { ...p, vy, curve: true });
+    assert.equal(Math.abs(b.spin), 6);
+  }
+});
+test("Magnes i predykcja, niewidzialność i brak multi", () => {
+  assert.ok(!rounds.has("multi"));
+  const s = game(),
+    [p, q] = s.paddles,
+    b = s.balls[0],
+    client = { ...q };
+  p.magnet = 180;
+  b.vx = 300;
+  b.y = 100;
+  paddleStep(q, q, 0.1, [b], p);
+  controlledMove(client, client, 0.1, [b], p);
+  assert.equal(q.y, 275);
+  assert.equal(q.y, client.y);
+  b.vx = -100;
+  paddleStep(q, q, 0.1, [b], p);
+  assert.equal(q.y, 275);
+  b.last = 0;
+  grant(s, b, "invisible");
+  assert.deepEqual(
+    [0, 1, -1].map((i) => opacity(p, i)),
+    [0.45, 0, 1],
+  );
+  for (let i = 0; i < 240; i++) advanceBonuses(s);
+  assert.equal(opacity(p, 1), 1);
+});

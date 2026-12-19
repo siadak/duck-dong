@@ -12,7 +12,7 @@ import { visibility } from "../public/js/visibility.js";
 import { HZ } from "../public/shared/config.js";
 import { registry } from "../public/shared/bonuses/index.js";
 test("losowanie, jedna znajdźka, czas i punkt", () => {
-  assert.equal(registry.size, 5);
+  assert.equal(registry.size, 6);
   assert.equal(
     delay(() => 0.5),
     null,

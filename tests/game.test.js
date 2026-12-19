@@ -132,7 +132,7 @@ test("pokój, odmowa, pauza i powrót", { timeout: 18000 }, async (t) => {
   b.emit("ready");
   a.emit("ready");
   assert.deepEqual(guest, settings);
-  assert.equal(icons.length, 5);
+  assert.equal(icons.length, 6);
   await state(a, (s) => s.phase === "start");
   a.emit("start");
   b.emit("start");

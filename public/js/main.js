@@ -7,7 +7,7 @@ import { NOTICE } from "../shared/config.js";
 import { InputHistory } from "./input-history.js";
 import { SUMMARY, W, H, BUFFER, HZ, RETURN, WIN } from "../shared/config.js";
 import {
-  move,
+  controlledMove,
   dash,
   advanceCooldown,
   extrapolateBall,
@@ -382,7 +382,13 @@ function paint(t) {
       !s.paused &&
       ["count", "play", "break"].includes(s.phase)
     )
-      move(predicted, input, dt);
+      controlledMove(
+        predicted,
+        input,
+        dt,
+        s.phase === "play" ? s.balls : [],
+        s.paddles[1 - side],
+      );
     if (
       input &&
       ["count", "play", "break"].includes(s.phase) &&
