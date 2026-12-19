@@ -1,9 +1,18 @@
 import { pingColor } from "./ping.js";
 import { portrait } from "./avatar.js";
 import { WATCHERS } from "../shared/config.js";
-export function roomUI(socket, rules, copy) {
+import { pixel, duration } from "./guide.js";
+export function roomUI(socket, rules, copy, catalog) {
   const $ = (q) => document.querySelector(q);
   $("#copy").onclick = copy;
+  for (const d of catalog.bonuses) {
+    const item = document.createElement("div");
+    item.append(
+      pixel(d.sprite),
+      d.name + " · " + duration(d) + " · " + d.description,
+    );
+    $("#loot div").append(item);
+  }
 
   let previous, uid, me;
   socket.on("joined", (data) => {
@@ -67,6 +76,10 @@ export function roomUI(socket, rules, copy) {
       b.onclick = fn;
       controls.append(b);
     }
+    $("#loot summary").textContent =
+      "Znajdźki w grze · " +
+      (s.settings.pickups ? catalog.bonuses.length : "wyłączone");
+    $("#loot div").hidden = !s.settings.pickups;
     $("#rules").textContent = rules(s.settings);
     $("#teams").replaceChildren(
       ...teams.map((p, i) => {

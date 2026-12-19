@@ -728,3 +728,22 @@ article:has(#summary:not([hidden])) {
   white-space: nowrap;
   z-index: 3;
 }
+#loot {
+  padding: 0.75cqw;
+  color: #ffdb58;
+  cursor: pointer;
+}
+#loot div div {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  padding: 0.5em;
+  color: white;
+}
+#loot canvas {
+  width: 3cqw;
+  flex-shrink: 0;
+}
+#bench {
+  min-height: 8cqw;
+}

@@ -14,8 +14,9 @@ import { opacity, visibility } from "./visibility.js";
 const registry = new Map();
 import { ROLL, SHADOW_ALPHA, TELEPORT_STOP } from "../shared/config.js";
 import { play } from "./audio.js";
-let pool, lastCard;
+let loot, pool, lastCard;
 export function setIcons(items, defs) {
+  loot = items;
   pool = defs;
   const icons = [...items, ...defs];
   registry.clear();
@@ -208,6 +209,16 @@ function duel(s) {
   glyph(def.sprite, 233, 165, "#ffdb58", 2);
   label("Ulti meczu: " + def.name, 240, 195, 10, "#ffdb58", 462);
   label(def.description, 240, 210, 8, "white", 460);
+  label(
+    s.settings.pickups ? "Znajdźki" : "Bez znajdźek",
+    62,
+    16,
+    8,
+    "white",
+    118,
+  );
+  if (s.settings.pickups)
+    loot.forEach((d, i) => icon(d.id, 116 + 18 * i, 5, 14));
   if (s.settings.draft.length) {
     label("Zbanowane", 240, 230, 8, "#b8b2e9");
     s.settings.draft.forEach((id, j) => {

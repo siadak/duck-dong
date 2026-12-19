@@ -154,7 +154,7 @@ socket.on("joined", (data) => {
   setSide(side);
 });
 import { roomUI } from "./room.js";
-const showLobby = roomUI(socket, rules, copy);
+const showLobby = roomUI(socket, rules, copy, catalog);
 function setSide(value) {
   side = value;
   frames = [];
