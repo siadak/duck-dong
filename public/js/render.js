@@ -9,7 +9,7 @@ import {
 import { SMASH_FX, GHOSTS } from "../shared/config.js";
 const ghosts = [[], []];
 import { avatar } from "./avatar.js";
-import { visible, fogged } from "./visibility.js";
+import { visibility } from "./visibility.js";
 const registry = new Map();
 export function setIcons(icons) {
   registry.clear();
@@ -355,7 +355,7 @@ export function draw(s, t) {
         ((j % HUD.perRow) - (count - 1) / 2) * (HUD.icon + HUD.iconGap) -
         HUD.icon / 2;
       const top = HUD.effectsY + row * (HUD.icon + HUD.iconGap + 3);
-      const frame = registry.get(e.id).target === "ja" ? "#4ae792" : "#ff435f";
+      const frame = !e.negative ? "#4ae792" : "#ff435f";
       rect(left - 1, top - 1, HUD.icon + 2, HUD.icon + 2, frame);
       icon(e.id, left, top);
       const ratio =
@@ -367,8 +367,6 @@ export function draw(s, t) {
     });
     layer = c;
     if (p.defense) rect(i ? WIDTH - 4 : 0, 0, 4, HEIGHT, "#be91ff");
-    if (p.shield)
-      rect(i ? WIDTH - HUD.barWidth : 0, 0, HUD.barWidth, HEIGHT, colors[i]);
     const len = LENGTH * p.length;
     const px = p.x * scale,
       top = (p.y - len / 2) * scale;
@@ -416,10 +414,22 @@ export function draw(s, t) {
   });
   let fastest = 0;
   for (const b of s.balls) {
-    const speed =
-      Math.hypot(b.vx, b.vy) * (s.paddles[Number(b.vx > 0)].slow ? SLOW : 1);
+    const speed = Math.hypot(b.vx, b.vy);
     if (!b.fake) fastest = Math.max(fastest, speed);
-    if (!visible(b, s.viewer)) {
+    const view = visibility(b, s.viewer, s.time);
+    if (view !== "normal") {
+      if (view === "outline") {
+        c.globalAlpha = 0.32;
+        c.strokeStyle = "white";
+        c.lineWidth = 1;
+        c.strokeRect(
+          Math.round(b.x * scale) - 3,
+          Math.round(b.y * scale) - 3,
+          6,
+          6,
+        );
+        c.globalAlpha = 1;
+      }
       trails.delete(b.id);
       continue;
     }
@@ -462,13 +472,15 @@ export function draw(s, t) {
           y * scale - 2,
           4,
           4,
-          b.curve
-            ? colors[b.last]
-            : b.fire
-              ? i < path.length / 2
-                ? "#ff4521"
-                : "#ffb833"
-              : color,
+          b.boost
+            ? "#ff374f"
+            : b.curve
+              ? colors[b.last]
+              : b.fire
+                ? i < path.length / 2
+                  ? "#ff4521"
+                  : "#ffb833"
+                : color,
         );
       });
       c.globalAlpha = 1;
@@ -483,29 +495,23 @@ export function draw(s, t) {
         "#ffd42a",
       );
     if (b.fire) rect(b.x * scale - 7, b.y * scale - 5, 14, 10, "#ff762d88");
-    if (b.duck != null)
-      sprite(
-        c,
-        Math.round(b.x * scale) - HUD.duckSize / 2,
-        Math.round(b.y * scale) - HUD.duckSize / 2,
-        1,
-        Number(b.vx < 0),
-      );
-    else
-      rect(
-        (b.x - r) * scale,
-        (b.y - r) * scale,
-        2 * r * scale,
-        2 * r * scale,
-        color,
-      );
+    rect(
+      (b.x - r) * scale,
+      (b.y - r) * scale,
+      2 * r * scale,
+      2 * r * scale,
+      color,
+    );
     c.globalAlpha = 1;
   }
-  if (fogged(s.paddles, s.viewer)) {
-    c.globalAlpha = FOG_ALPHA;
-    rect((s.viewer * WIDTH) / 2, 0, WIDTH / 2, HEIGHT, "#656286");
-    c.globalAlpha = 1;
-  }
+  if (hit?.boost && age < SMASH_FX)
+    label(
+      "SUPER!",
+      Math.max(30, Math.min(WIDTH - 30, hit.x * scale)),
+      Math.max(15, hit.y * scale - 12),
+      8,
+      "#ff5264",
+    );
   if (hit?.fire && age < SMASH_FX)
     label(
       "DASH!",

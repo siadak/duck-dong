@@ -2,7 +2,6 @@ import { chooseRound, finishRound } from "./rounds/index.js";
 import * as bonuses from "./bonuses.js";
 import { specials } from "../public/shared/specials/index.js";
 import {
-  MODES,
   FULL,
   ARM,
   HIT_METER,
@@ -55,13 +54,7 @@ export function game(options = {}) {
       rounds: options?.rounds !== false,
       limit: LIMITS.includes(options?.limit) ? options.limit : WIN,
       wall: options?.wall !== false,
-      bonuses:
-        options?.bonuses === false
-          ? "off"
-          : typeof options?.bonuses === "string" &&
-              Object.hasOwn(MODES, options.bonuses)
-            ? options.bonuses
-            : "all",
+      pickups: options?.pickups !== false,
     },
     effects: [],
     items: [],

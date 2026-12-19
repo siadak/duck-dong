@@ -42,10 +42,8 @@ const menu = $("#menu"),
   lobby = $("#lobby");
 import { guide } from "./guide.js";
 const catalog = await fetch("/catalog").then((r) => r.json());
-import { MODES } from "../shared/config.js";
+
 import { draftScreen } from "./draft.js";
-for (const [id, name] of Object.entries(MODES))
-  $("#bonuses").add(new Option(name, id));
 const draft = draftScreen($("#draft"), catalog.specials, socket);
 const help = guide(catalog);
 for (const def of catalog.specials)
@@ -57,7 +55,7 @@ function rules(settings) {
       (catalog.specials.find((d) => d.id === settings.special)?.name ??
         (settings.special === "ban" ? "Bany" : "Losowe")),
     "Do " + settings.limit + " pkt",
-    "Bonusy · " + MODES[settings.bonuses],
+    "Znajdźki " + (settings.pickups ? "wł." : "wył."),
     ...["Ściana", "Rundy"].map(
       (name, i) =>
         name + " " + ([settings.wall, settings.rounds][i] ? "wł." : "wył."),
@@ -94,7 +92,7 @@ socket.on("connect", () =>
       special: $("#special").value,
       rounds: $("#rounds").checked,
       limit: Number($("#limit").value),
-      bonuses: $("#bonuses").value,
+      pickups: $("#pickups").checked,
       wall: $("#wall").checked,
     },
     nick: player.nick,

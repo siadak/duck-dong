@@ -28,6 +28,7 @@ import {
   DASH_SPEED,
   DASH_CD,
   CURVE_SPIN,
+  POWER_HIT,
   MAGNET_PULL,
   WIND_FORCE,
   HALF_LIFE,
@@ -130,15 +131,6 @@ export function fly(b, dt, speedFactor = 1, paddles = []) {
       b.vy *= SUPER_MAX / speed;
     }
   }
-  if (b.duck != null) {
-    b.duck -= dt;
-    if (b.duck <= 0) {
-      const speed = Math.hypot(b.vx, b.vy);
-      b.vx = Math.sign(b.vx) * speed * Math.cos(DUCK_ANGLE);
-      b.vy = -(Math.sign(b.vy) || 1) * speed * Math.sin(DUCK_ANGLE);
-      b.duck += DUCK_INTERVAL;
-    }
-  }
   if (b.spin) {
     rotate(b, b.spin * dt);
     b.spin *= Math.pow(0.5, dt / HALF_LIFE);
@@ -153,10 +145,14 @@ export function reflect(b, p) {
   const push = burst
     ? DASH_GAIN
     : 1 + PUSH * clamp((dir * (p.vx || 0)) / MOVE, 0, 1);
-  b.spin = 0;
+  b.boost = !!p.boost;
+  b.curve = !!p.curve;
+  b.spin = b.curve
+    ? CURVE_SPIN * (Math.sign(p.vy) || Math.sign(H / 2 - b.y) || 1)
+    : 0;
   const speed = Math.min(
-    burst ? SUPER_MAX : MAX,
-    Math.hypot(b.vx, b.vy) * GAIN * p.power * push,
+    burst || b.boost ? SUPER_MAX : MAX,
+    Math.hypot(b.vx, b.vy) * GAIN * (b.boost ? POWER_HIT : 1) * push,
   );
   const angle = ANGLE * clamp((b.y - p.y) / ((LENGTH * p.length) / 2), -1, 1);
 
@@ -214,27 +210,13 @@ export function simulate(s, inputs, dt, emit, onHit = () => false, hooks = {}) {
     for (const b of s.balls) {
       if (b.gone) continue;
       const r = b.radius ?? R;
-      if (b.held != null) {
-        const owner = s.paddles[b.held],
-          pressed = inputs[b.held].charging;
-        b.x = owner.x + (owner.side ? -1 : 1) * (THICK / 2 + r);
-        b.y = owner.y;
-        b.hold -= h;
-        if (b.hold <= 0 || (b.pressed && !pressed)) {
-          delete b.held;
-          delete b.hold;
-          delete b.pressed;
-          b.stop = 0;
-        } else b.pressed = pressed;
-        continue;
-      }
       if (b.stop > 0) {
         b.stop = Math.max(0, b.stop - h * 1000);
         continue;
       }
       delete b.origin;
       const oldX = b.x;
-      fly(b, h, s.paddles[Number(b.vx > 0)].slow ? SLOW : 1, s.paddles);
+      fly(b, h, 1, s.paddles);
       if (wallBounce(b, oldX, s.wall, !b.fake)) {
         hooks.endFlight?.(s, b);
         emit("wall", b);
@@ -258,16 +240,12 @@ export function simulate(s, inputs, dt, emit, onHit = () => false, hooks = {}) {
         const incoming = Math.hypot(b.vx, b.vy);
         reflect(b, p);
         b.last = p.side;
-        if (p.glue && !p.armed)
-          hooks.consume?.(s, "glue", p, b, inputs[p.side]);
+        hooks.consume?.(s, p);
         const special = onHit(b, p, incoming, s);
         emit(special ? "super" : b.fire ? "dashHit" : "hit", b);
-      } else if (
-        (p.shield || p.defense) &&
-        (p.side ? b.x >= W - r : b.x <= r)
-      ) {
+      } else if (p.defense && (p.side ? b.x >= W - r : b.x <= r)) {
         hooks.endFlight?.(s, b);
-        if (!p.defense) hooks.consume?.(s, "shield", p, b);
+
         b.vx *= -1;
         b.last = p.side;
         emit("wall", b);
@@ -311,7 +289,7 @@ export function extrapolateBall(ball, elapsedMs, paddles = [], wall) {
       : Math.ceil((Math.hypot(b.vx, b.vy) * dt) / STEP);
   for (let i = 0; i < n; i++) {
     const before = b.x;
-    fly(b, dt / n, paddles[Number(b.vx > 0)]?.slow ? SLOW : 1, paddles);
+    fly(b, dt / n, 1, paddles);
     wallBounce(b, before, wall);
     if (b.y < r || b.y > H - r) {
       b.y = 2 * (b.y < r ? r : H - r) - b.y;

@@ -9,7 +9,7 @@ for (const r of rounds.values())
     const s = game();
     s.phase = "break";
     s.items = [{ id: "big" }];
-    s.spawn = 0;
+    s.spawn = null;
     beginRound(s, r);
     assert.equal(s.ticks, 2 * HZ);
     assert.equal(s.round.id, r.id);

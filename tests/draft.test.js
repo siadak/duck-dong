@@ -12,7 +12,7 @@ test("bany ulti, kolejność i rewanż", () => {
   assert.equal(s.phase, "waiting");
   playersConnected(s);
   assert.equal(s.phase, "draft");
-  assert.equal(s.settings.pool.length, 15);
+
   assert.ok(!pick(s, 1, "super"));
   assert.ok(!pick(s, 0, "long"));
   assert.ok(pick(s, 0, "super"));
@@ -32,20 +32,6 @@ test("bany ulti, kolejność i rewanż", () => {
   assert.equal(next.phase, "draft");
   assert.deepEqual(next.settings.draft, []);
 });
-for (const [bonuses, size] of Object.entries({ all: 15, random: 4, off: 0 }))
-  test("pula bonusów " + bonuses, () => {
-    const s = game({ special: "random", bonuses });
-    playersConnected(s);
-    assert.equal(s.phase, "intro");
-    assert.equal(new Set(s.settings.pool).size, size);
-    for (let i = 0; i < 50; i++) {
-      s.spawn = 0;
-      s.items = [];
-      advanceBonuses(s);
-      assert.equal(s.items.length, size ? 1 : 0);
-      assert.ok(s.items.every((b) => s.settings.pool.includes(b.id)));
-    }
-  });
 test("losowy ban po 20 s i bot po 1–2 s", () => {
   const s = game();
   playersConnected(s);

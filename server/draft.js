@@ -1,8 +1,6 @@
-import { registry } from "../public/shared/bonuses/index.js";
 import { specials } from "../public/shared/specials/index.js";
 import {
   DRAFT_SIZE,
-  RANDOM_BONUSES,
   TURN,
   BOT_MIN,
   BOT_MAX,
@@ -25,16 +23,7 @@ function intro(s) {
   delete s.botAt;
 }
 export function begin(s) {
-  const mode = s.settings.bonuses;
   s.settings.draft = [];
-  const all = [...registry.keys()];
-  s.settings.pool = mode === "all" ? all : [];
-  if (mode === "random")
-    while (s.settings.pool.length < RANDOM_BONUSES) {
-      const id = random(all);
-      all.splice(all.indexOf(id), 1);
-      s.settings.pool.push(id);
-    }
   if (s.settings.special === "ban") {
     s.phase = "draft";
     turn(s);

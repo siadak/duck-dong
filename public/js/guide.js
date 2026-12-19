@@ -43,7 +43,11 @@ export function guide(data) {
       if (entry.target && entry.duration !== undefined)
         name.append(
           " · " +
-            (entry.target === "ja" ? "Ty" : "Rywal") +
+            (entry.target === "losowo"
+              ? "Ty lub rywal"
+              : entry.target === "ja"
+                ? "Ty"
+                : "Rywal") +
             " · " +
             duration(entry),
         );
@@ -82,10 +86,10 @@ export function guide(data) {
     ],
     ...data.specials,
   ]);
-  section("Bonusy", [
+  section("Znajdźki", [
     [
-      "Pula",
-      "Wszystkie, losowe cztery albo wyłączone. Skille i gwiazdki pojawiają się zawsze.",
+      "Jedna na wymianę",
+      "Szansa 50% w każdej wymianie. Pojawia się 2–6 s po serwisie, znika po 10 s lub punkcie. Zbiera ostatni odbijający.",
     ],
     ...data.bonuses,
   ]);
