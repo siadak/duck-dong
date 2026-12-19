@@ -1,0 +1,63 @@
+# Historia wydań Duck Dong
+
+## 0.1.0
+
+- Pierwsze pokoje dla dwóch graczy, zaproszenia i powrót po rozłączeniu.
+- Serwerowa fizyka, predykcja ruchu i testy opóźnienia.
+- Dash, ładowane uderzenia i bonusy na planszy.
+
+## 0.2.0
+
+- Profile z PIN-em, awatary, Elo i zapis w PostgreSQL.
+- Gra z botem, rundy specjalne, muzyka i przejmowanie myszy.
+- Obsługa chwilowej utraty połączenia z bazą.
+
+## 0.3.0
+
+- Czytelniejsze moce i zmieniony dash.
+- Wspólny specjal meczu oraz rozbijana ściana.
+
+## 0.4.0
+
+- Draft bonusów i animowana zapowiedź pojedynku.
+- Osobne płótno na wynik i napisy w rozdzielczości ekranu.
+
+## 0.5.0
+
+- Smash i Podkręt do zebrania oraz dash pod prawym przyciskiem.
+- Bany wspólnego ulti i osiem mocy pod spacją.
+- Wolniejsze ładowanie paska oraz zwalnianie piłki z Kleju lewym przyciskiem.
+
+## 0.6.0
+
+- Lobby z poczekalnią dla widzów i gotowością graczy.
+- Nowe znajdźki, zmiany ulti i statystyki po meczu.
+
+## 0.7.0
+
+- Role, czat, ławka widzów i start po kliknięciu.
+- Niewidzialność, delikatna rotacja po mocnym ruchu oraz usunięcie potrójnego strzału.
+- Pule i częstotliwości rund specjalnych oraz muzyka reagująca na wynik.
+
+## 0.8.0
+
+- Łączenie efektów mocy, progi POWER i ULTRA oraz stopniowe wytracanie prędkości.
+- Dwukolumnowe ustawienia i reset CLASSIC.
+
+## 0.9.0
+
+- Przewaga dwóch punktów, sygnalizacja piłki meczowej i emotki.
+- Powtórki najważniejszych goli i poprawiona widoczność efektów.
+
+## 0.10.0
+
+- Turnieje z ligą, grupami, drabinką i seriami spotkań.
+- Wybór boisk w profilu i wskazówki rejestracji dla nowych osób.
+
+## 1.0.0-alpha
+
+- Wspólna czcionka pixelowa, suwaki, dymki i zamykanie okien przez X lub Esc.
+- Większy podgląd awatara, odznaka Bayern i lokalne ustawienia w profilu.
+- Odświeżanie uprawnień do boisk przy sesjach z tokenem.
+- Prostsze lobby i pięć częstotliwości znajdźek, w tym dwie naraz w CHAOS.
+- Powtórki dwóch ostatnich odbić z prędkością i nazwą mocy.
