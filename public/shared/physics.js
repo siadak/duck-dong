@@ -355,3 +355,6 @@ export function extrapolateBall(ball, elapsedMs, paddles = [], wall) {
   }
   return b;
 }
+import { START as BASE_SPEED } from "./config.js";
+export const pitch = (speed) =>
+  2 ** clamp((speed - BASE_SPEED) / (ULTRA_MAX - BASE_SPEED), 0, 1);

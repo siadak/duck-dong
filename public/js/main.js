@@ -254,7 +254,12 @@ socket.on("fx", (e) => {
     $("#notice").style.color = e.side ? "#50ecd7" : "#ffdb58";
   }
   effect(e);
-  play(e.type);
+  play(
+    e.type,
+    ["wall", "hit", "dashHit", "super"].includes(e.type)
+      ? (e.speed ?? Math.hypot(e.vx || 0, e.vy || 0))
+      : 0,
+  );
 });
 socket.on("state", (s) => {
   record(s, side, skip);

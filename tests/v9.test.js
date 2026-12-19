@@ -79,3 +79,11 @@ test("powtórka finału i ulti, wspólne pominięcie", () => {
   skipReplay(end, 0);
   assert.ok(!end.replay);
 });
+import { START, ULTRA_MAX } from "../public/shared/config.js";
+import { pitch } from "../public/shared/physics.js";
+test("od tonu bazowego do oktawy", () => {
+  assert.equal(pitch(START), 1);
+  assert.equal(pitch(ULTRA_MAX), 2);
+  assert.equal(pitch(2 * ULTRA_MAX), 2);
+  assert.equal(pitch((START + ULTRA_MAX) / 2), Math.SQRT2);
+});

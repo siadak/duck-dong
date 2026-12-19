@@ -16,7 +16,8 @@ export function toggle(button, change = false) {
   }
   button.textContent = muted ? "♪ Dźwięki wył." : "♪ Dźwięki wł.";
 }
-export function play(type) {
+import { pitch } from "../shared/physics.js";
+export function play(type, speed = 0) {
   if (!ctx || muted) return;
   const notes = {
     dashHit: DASH_HIT_NOTES,
@@ -39,8 +40,8 @@ export function play(type) {
       gain = ctx.createGain(),
       t = ctx.currentTime + i * 0.07;
     osc.type = "square";
-    osc.frequency.value = freq;
-    gain.gain.setValueAtTime(0.045, t);
+    osc.frequency.value = freq * pitch(speed);
+    gain.gain.setValueAtTime(type === "wall" ? 0.022 : 0.045, t);
     gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
     osc.connect(gain).connect(ctx.destination);
     osc.start(t);
