@@ -20,7 +20,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { Server } from "socket.io";
 import { HZ, SEND, RETURN, MAX_STEPS } from "../public/shared/config.js";
-import { inherit, configure, manage, back } from "./lobby.js";
+import { post, inherit, configure, manage, back } from "./lobby.js";
 import { pick } from "./draft.js";
 import { arm, game, tick, playersConnected } from "./game.js";
 
@@ -96,6 +96,7 @@ export function createApp(db = memory()) {
           code = randomBytes(3).toString("hex").toUpperCase();
         } while (rooms.has(code));
         rooms.set(code, {
+          chat: [],
           order: 0,
           blocked: new Set(),
           elapsed: 0,
@@ -153,6 +154,13 @@ export function createApp(db = memory()) {
       if (side >= 0) room.state.mousePaused = false;
       player.ack = 0;
       socket.join(code);
+      function say(text, author) {
+        const entry = post(room, text, author);
+        if (entry) io.to(code).emit("chat", entry);
+      }
+      socket.emit("history", room.chat);
+      say(player.nick + " dołącza do pokoju");
+      socket.on("chat", (text) => say(text, player));
       function probe() {
         const start = performance.now();
         socket.timeout(PING_INTERVAL).emit("pingCheck", (err) => {
@@ -177,9 +185,25 @@ export function createApp(db = memory()) {
         (ps[1]?.bot || room.state.phase !== "waiting")
       )
         playersConnected(room.state);
-      socket.on("configure", (options) => configure(room, player, options));
+      socket.on("configure", (options) => {
+        if (configure(room, player, options))
+          say(player.nick + " zmienia ustawienia pokoju");
+      });
       socket.on("manage", (data) => {
         const q = manage(room, player, data?.uid, data?.role);
+        if (q)
+          say(
+            player.nick +
+              " → " +
+              q.nick +
+              " · " +
+              {
+                admin: "Admin",
+                mod: "Moderator",
+                member: "odebranie roli",
+                kick: "wyrzucenie",
+              }[data.role],
+          );
         if (q && data.role === "kick") {
           q.socket.emit("errorRoom", "Usunięto Cię z pokoju");
           q.socket.disconnect(true);
@@ -188,10 +212,18 @@ export function createApp(db = memory()) {
       socket.on("seat", (to) => {
         if (seat(room, player, to)) {
           side = to;
+          say(player.nick + " → " + ["poczekalnia", "A", "B"][to + 1]);
           socket.emit("side", side);
         }
       });
-      socket.on("ready", () => ready(room, player));
+      socket.on("ready", () => {
+        if (side < 0 || room.state.phase !== "waiting") return;
+        ready(room, player);
+        say(
+          player.nick +
+            (player.ready ? " · gotowość" : " · cofnięcie gotowości"),
+        );
+      });
       socket.on("draftPick", (data) => {
         if (side >= 0 && ps.every((p) => p?.online) && !room.state.mousePaused)
           if (
@@ -267,6 +299,7 @@ export function createApp(db = memory()) {
       socket.on("disconnect", () => {
         if (!rooms.has(code)) return;
         player.online = false;
+        say(player.nick + " opuszcza pokój");
         if (side < 0 || room.state.phase === "waiting") {
           if (side < 0) room.viewers.delete(player);
           else {

@@ -28,6 +28,8 @@ const canvas = $("#board"),
   button = $("#action");
 const updateLegend = legend($("#legend"));
 const socket = io({ autoConnect: false });
+import { chat } from "./chat.js";
+const updateChat = chat(socket);
 let code =
   new URLSearchParams(location.search).get("room")?.toUpperCase() || "";
 let predicted, lastPaint;
@@ -164,6 +166,7 @@ socket.on("side", setSide);
 socket.on("disconnect", () => {
   $("#room").hidden = true;
   $("#draft").hidden = true;
+  updateChat(null);
   mouse.update(null);
   soundtrack("menu");
   frames = [];
@@ -204,6 +207,7 @@ socket.on("state", (s) => {
   const prev = frames.at(-1)?.s;
   const own = s.paddles[side];
   $("#room").hidden = s.phase !== "waiting";
+  updateChat(s, side);
   draft(s, side);
   updateLegend(own ?? {});
   if (s.phase === "waiting") showLobby(s, side);

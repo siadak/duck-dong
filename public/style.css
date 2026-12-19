@@ -645,3 +645,46 @@ article:has(#summary:not([hidden])) {
   margin: 0;
   padding: 0.3cqw 0.8cqw;
 }
+#social {
+  display: flex;
+  align-items: end;
+  gap: 2cqw;
+  margin-top: 1.3cqw;
+  font-size: clamp(11px, 1.35cqw, 17px);
+}
+#chat {
+  background: #171632;
+  border: 1px solid #625889;
+  flex: 1;
+  min-width: 0;
+  padding: 0.6cqw;
+}
+#chat summary {
+  cursor: pointer;
+  color: #50ecd7;
+}
+#messages {
+  height: 6em;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+#chat form {
+  position: static;
+  transform: none;
+  width: auto;
+  display: flex;
+  font: inherit;
+  gap: 0.5em;
+}
+#chat input,
+#chat button {
+  padding: 0.45em;
+  margin: 0;
+}
+#chat button {
+  width: auto;
+}
+.system {
+  color: #baaee9;
+}

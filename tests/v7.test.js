@@ -78,3 +78,16 @@ test("wyrzucony gość nie wraca", { timeout: 4000 }, async (t) => {
   await once(b.c, "disconnect");
   await join(a.code, b.token, "errorRoom");
 });
+import { post } from "../server/lobby.js";
+test("czat, limity, wpisy systemowe i historia", () => {
+  const r = { chat: [] },
+    p = { nick: "Duck", uid: 1 };
+  assert.ok(!post(r, "x".repeat(201), p));
+  assert.ok(post(r, "x".repeat(200), p, 0));
+  assert.ok(!post(r, "spam", p, 999));
+  assert.ok(post(r, "ok", p, 1000));
+  for (let i = 0; i < 51; i++) post(r, String(i));
+  assert.equal(r.chat.length, 50);
+  assert.equal(r.chat[0].text, "1");
+  assert.ok(!r.chat[0].uid);
+});

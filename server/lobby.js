@@ -116,3 +116,16 @@ export function manage(r, p, uid, role) {
   else return;
   return q;
 }
+import { CHAT_LIMIT, CHAT_SIZE, CHAT_DELAY } from "../public/shared/config.js";
+export function post(room, text, p, now = Date.now()) {
+  if (typeof text !== "string" || !text.trim() || text.length > CHAT_LIMIT)
+    return;
+  if (p) {
+    if (now - p.lastChat < CHAT_DELAY) return;
+    p.lastChat = now;
+  }
+  const entry = { text: text.trim(), uid: p?.uid, nick: p?.nick };
+  room.chat.push(entry);
+  if (room.chat.length > CHAT_SIZE) room.chat.shift();
+  return entry;
+}

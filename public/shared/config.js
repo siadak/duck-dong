@@ -160,3 +160,7 @@ export const ITEM_CHANCE = 0.5,
   OUTLINE = 0.32;
 
 export const RECORD_LIMIT = 10;
+export const CHAT_LIMIT = 200,
+  CHAT_SIZE = 50,
+  CHAT_DELAY = 1000,
+  BUBBLE = 3000;
