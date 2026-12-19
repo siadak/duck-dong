@@ -228,9 +228,7 @@ section > form {
   gap: 1cqw;
   margin: 1.5cqw 0;
 }
-#options label:first-child {
-  grid-column: span 2;
-}
+
 #lobby {
   margin-top: 1.5cqw;
 }
@@ -495,10 +493,6 @@ canvas.absolute {
 header strong {
   font-size: 16px;
 }
-#setup {
-  max-height: 98%;
-  overflow: auto;
-}
 @container (max-width:850px) {
   h1 {
     font-size: 48px;
@@ -623,7 +617,6 @@ article:has(#summary:not([hidden])) {
 #teams span {
   font-size: 1.55cqw;
 }
-#setup.editing,
 #manage {
   z-index: 6;
   background: #201e40;
@@ -769,17 +762,6 @@ article:has(#summary:not([hidden])) {
 #selection {
   font-size: 1.35cqw;
 }
-#setup {
-  max-height: 99%;
-  overflow: auto;
-  padding: 0.6cqw;
-}
-#setup label {
-  margin-top: 0.65cqw;
-}
-#setup button {
-  padding: 0.8cqw;
-}
 #rules {
   margin: 1cqw 0;
 }
@@ -789,16 +771,8 @@ article:has(#summary:not([hidden])) {
   padding: 1.2cqw 2cqw;
   color: #ffdb58;
 }
-#setup.editing {
-  left: 20%;
-  width: 60%;
-}
 #setup.editing .speed {
   display: none;
-}
-#setup.editing #go {
-  position: sticky;
-  bottom: 0;
 }
 #room span {
   overflow-wrap: anywhere;
@@ -807,4 +781,127 @@ article:has(#summary:not([hidden])) {
   max-width: 16em;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+#setup {
+  z-index: 6;
+  left: 5%;
+  width: 90%;
+  max-height: 96%;
+  padding: 2cqw 2.5cqw;
+  display: flex;
+  flex-direction: column;
+  background: #15142ffb;
+  border: 2px solid #625889;
+  box-shadow: 0 0.6cqw #08081d;
+  font-size: clamp(12px, 1.52cqw, 20px);
+}
+#setup h2 {
+  color: #ffdb58;
+  padding-bottom: 1.2cqw;
+  border-bottom: 2px solid #3c365c;
+}
+.fields,
+#selection,
+.setupActions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1cqw 2.5cqw;
+}
+.fields {
+  align-items: center;
+  overflow-y: auto;
+  min-height: 0;
+  padding: 0.4cqw 0.6cqw;
+}
+.fields > label:not(.speed) {
+  display: grid;
+  grid-template-columns: 45% 55%;
+  align-items: center;
+}
+#setup select {
+  min-width: 0;
+  margin: 0;
+  padding: 0.65cqw;
+  background: #242144;
+}
+#setup select:focus-visible,
+#setup input:focus-visible {
+  outline: 2px solid #50ecd7;
+}
+#setup .speed,
+#options {
+  margin: 0;
+  justify-content: space-between;
+}
+#options label,
+#selection label {
+  cursor: pointer;
+}
+#selection {
+  grid-column: 1/-1;
+  gap: 0.65cqw 1cqw;
+  font: 500 clamp(11px, 1.34cqw, 18px)/1.3 system-ui;
+}
+#selection label {
+  padding: 0.65cqw;
+  background: #232042;
+  border-left: 3px solid #494367;
+}
+#selection label:has(:checked) {
+  background: #193345;
+  border-color: #50ecd7;
+}
+#selection input {
+  margin: 0;
+  accent-color: #50ecd7;
+}
+.setupActions {
+  flex: none;
+  padding-top: 1.25cqw;
+  margin-top: 1.4cqw;
+  border-top: 2px solid #3c365c;
+}
+.setupActions button {
+  margin: 0;
+  padding: 1cqw;
+}
+#go {
+  grid-column: 2;
+  grid-row: 1;
+}
+.fields::-webkit-scrollbar {
+  width: 7px;
+}
+.fields::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+.fields::-webkit-scrollbar-thumb {
+  background: #50ecd7;
+  border-radius: 4px;
+}
+.fields::-webkit-scrollbar-track {
+  background: #28254b;
+}
+@supports (-moz-appearance: none) {
+  .fields {
+    scrollbar-width: thin;
+    scrollbar-color: #50ecd7 #28254b;
+  }
+}
+@container (max-width:650px) {
+  .fields,
+  #selection {
+    grid-template-columns: 1fr;
+  }
+  #setup {
+    width: 98%;
+    left: 1%;
+  }
+  #options input {
+    width: 14px;
+    height: 14px;
+  }
 }
