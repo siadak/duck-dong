@@ -193,3 +193,6 @@ export const MATCH_NOTICE = 1.5 * HZ;
 export const EMOTES = ["KWAK!", "GG", "TY KURWO!", "🔥"],
   EMOTE_MS = 1500,
   EMOTE_DELAY = 3000;
+export const REPLAY_MS = 1500,
+  FREEZE_MS = 300,
+  HISTORY_MS = 3000;

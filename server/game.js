@@ -30,7 +30,8 @@ import {
   LIMITS,
   CLASSIC,
 } from "../public/shared/config.js";
-import { simulate, move } from "../public/shared/physics.js";
+import { REPLAY_MS, FREEZE_MS } from "../public/shared/config.js";
+import { kmh, simulate, move } from "../public/shared/physics.js";
 const serve = (side) => [
   { id: 0, x: W / 2, y: H / 2, vx: side ? START : -START, vy: 0, stop: 0 },
 ];
@@ -129,7 +130,16 @@ export function onHit(b, p, incoming, s) {
   );
   return false;
 }
+export function skipReplay(s, side) {
+  if (!s.replay || ![0, 1].includes(side)) return;
+  s.replay.skipped[side] = true;
+  if (s.replay.skipped.every(Boolean)) delete s.replay;
+}
 export function tick(s, inputs, emit, bot) {
+  if (s.replay) {
+    if (!--s.replay.ticks) delete s.replay;
+    return;
+  }
   if (s.phase === "draft") return advanceDraft(s, bot);
   if (s.phase === "roulette") {
     if (!--s.ticks) {
@@ -189,6 +199,15 @@ export function tick(s, inputs, emit, bot) {
   for (const p of s.paddles) if (p.armed && !--p.armed) p.meter = FULL;
   if (winner === undefined) return;
   for (const p of s.paddles) Object.assign(p, { dashHit: 0, dash: 0 });
+  const goal = structuredClone({
+    balls: s.balls,
+    paddles: s.paddles,
+    effects: s.effects,
+    wall: s.wall,
+    score: s.score,
+    round: s.round,
+    time: s.time,
+  });
   const previous = s.round;
   const points = finishRound(s);
   if (fromUlti) s.stats.sides[winner].goals += points;
@@ -213,6 +232,23 @@ export function tick(s, inputs, emit, bot) {
   ) {
     s.wall = { warn: WALL_WARN, bricks: Array(BRICKS).fill(1) };
   }
-  emit("point", { side: winner });
+  const reason = s.phase === "over" ? "final" : fromUlti ? "ulti" : null;
+  if (reason)
+    s.replay = {
+      reason,
+      ticks: (HZ * (2 * REPLAY_MS + FREEZE_MS)) / 1000,
+      skipped: [false, !!bot],
+      title:
+        reason === "final"
+          ? "PUNKT MECZOWY"
+          : specials.get(scorer.special).name,
+      speed: kmh(Math.hypot(ball.vx, ball.vy)),
+    };
+  emit("point", {
+    side: winner,
+    replay: !!reason,
+    reason,
+    goal: reason ? goal : undefined,
+  });
 }
 import { wins } from "../public/shared/score.js";

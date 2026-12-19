@@ -22,7 +22,7 @@ import { Server } from "socket.io";
 import { HZ, SEND, RETURN, MAX_STEPS } from "../public/shared/config.js";
 import { emote, post, inherit, configure, manage, back } from "./lobby.js";
 import { pick } from "./draft.js";
-import { arm, game, tick, playersConnected } from "./game.js";
+import { skipReplay, arm, game, tick, playersConnected } from "./game.js";
 
 export function createApp(db = memory()) {
   const app = express();
@@ -293,6 +293,7 @@ export function createApp(db = memory()) {
       socket.on("input", (v) => {
         if (
           side < 0 ||
+          room.state.replay ||
           !["count", "play", "break"].includes(room.state.phase) ||
           !Number.isFinite(v?.x) ||
           !Number.isFinite(v.y) ||
@@ -319,7 +320,8 @@ export function createApp(db = memory()) {
         pendingDash = seq;
         tryDash();
       });
-      socket.on("back", () => back(room, player));
+      socket.on("skipReplay", () => skipReplay(room.state, side));
+      socket.on("back", () => !room.state.replay && back(room, player));
       socket.on("again", () => {
         if (
           side === 0 &&
@@ -389,8 +391,9 @@ export function createApp(db = memory()) {
         state.phase !== "over" &&
         (!!state.mousePaused || players.some((p) => p && !p.online));
       if (!paused) {
-        const emit = (type, b) => io.to(code).emit("fx", { type, ...b });
-        if (players[1]?.bot) runBot(state, players[1], emit);
+        const emit = (type, b) =>
+          io.to(code).emit("fx", { type, ...b, at: Date.now() });
+        if (!state.replay && players[1]?.bot) runBot(state, players[1], emit);
         tick(
           state,
           players.map((p, i) => p?.input ?? state.paddles[i]),
@@ -398,7 +401,12 @@ export function createApp(db = memory()) {
           players[1]?.bot,
         );
       }
-      if (state.phase === "over" && !state.result && !state.saving)
+      if (
+        !state.replay &&
+        state.phase === "over" &&
+        !state.result &&
+        !state.saving
+      )
         void finish(db, players, state);
       const final = state.phase === "over" && state.result && !room.reportSent;
       if (final || frame % (HZ / SEND) === 0) {
@@ -411,6 +419,7 @@ export function createApp(db = memory()) {
         if (final) room.reportSent = true;
         (final ? target : target.volatile).emit("state", {
           ...state,
+          phase: state.replay ? "replay" : state.phase,
           deadline: missing?.deadline,
           disconnected: missing?.nick,
           serverNow: Date.now(),

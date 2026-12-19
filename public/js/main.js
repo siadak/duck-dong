@@ -239,7 +239,16 @@ async function copy() {
     window.prompt("Skopiuj link", location.href);
   }
 }
+import { record, startReplay, playback } from "./replay.js";
+function skip() {
+  if (side >= 0) socket.emit("skipReplay");
+}
 socket.on("fx", (e) => {
+  if (e.replay) {
+    startReplay(e);
+    play("rewind");
+    return;
+  }
   if (e.type === "bonus") {
     notice(e.name + " · " + e.description, NOTICE);
     $("#notice").style.color = e.side ? "#50ecd7" : "#ffdb58";
@@ -248,6 +257,7 @@ socket.on("fx", (e) => {
   play(e.type);
 });
 socket.on("state", (s) => {
+  record(s, side, skip);
   if (s.phase === "waiting" && performance.now() < until) return;
   if (s.phase !== "waiting" && s.phase !== "over") until = 0;
   if (s.phase !== "waiting") {
@@ -273,7 +283,13 @@ socket.on("state", (s) => {
     side < 0 ? null : s.paused && !s.mousePaused ? "paused" : s.phase,
   );
   predicted =
-    side < 0 || !prev || s.paused || s.phase === "over" || prev.phase === "over"
+    side < 0 ||
+    !prev ||
+    s.replay ||
+    prev.replay ||
+    s.paused ||
+    s.phase === "over" ||
+    prev.phase === "over"
       ? { ...own }
       : inputs.correct(predicted, own, s.acks[side], performance.now(), input);
   if (s.phase === "over" || (s.paused && !s.mousePaused)) {
@@ -334,6 +350,15 @@ socket.on("state", (s) => {
   if (frames.length > 30) frames.shift();
 });
 document.addEventListener("keydown", (e) => {
+  if (
+    e.code === "Space" &&
+    frames.at(-1)?.s.replay &&
+    !e.target.matches("input,textarea")
+  ) {
+    e.preventDefault();
+    if (!e.repeat) skip();
+    return;
+  }
   if (side >= 0 && e.code === "Space" && frames.at(-1)?.s.phase === "play") {
     e.preventDefault();
     if (!e.repeat && socket.connected) socket.emit("special");
@@ -361,6 +386,7 @@ canvas.onmousedown = (e) => {
   e.preventDefault();
   if (side < 0) return;
   if (e.button === 0) {
+    if (frames.at(-1)?.s.replay) return skip();
     mouse.capture();
     return;
   }
@@ -391,6 +417,7 @@ function sendInput(reliable = false) {
     !input ||
     !socket.connected ||
     !state ||
+    state.replay ||
     state.paused ||
     state.phase === "over"
   )
@@ -432,6 +459,11 @@ function paint(t) {
     }
     const newest = frames.at(-1);
     const s = newest.s;
+    if (s.replay) {
+      draw(playback(s, t - newest.t), t);
+      requestAnimationFrame(paint);
+      return;
+    }
     if (side >= 0 && !s.paused && s.phase === "play")
       advanceCooldown(predicted, dt);
     if (

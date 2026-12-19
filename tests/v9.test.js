@@ -43,3 +43,39 @@ test("emotki, indeksy i limit na osobę", () => {
   assert.ok(emote({}, 2, 1));
   assert.ok(emote(p, 3, 3000));
 });
+import { skipReplay } from "../server/game.js";
+test("powtórka finału i ulti, wspólne pominięcie", () => {
+  function goal(score, ulti, bot = false) {
+    const s = game();
+    s.phase = "play";
+    s.score[0] = score;
+    Object.assign(s.balls[0], { x: 820, last: 0, ulti });
+    let e;
+    tick(
+      s,
+      s.paddles,
+      (type, b) => {
+        if (type === "point") e = b;
+      },
+      bot,
+    );
+    assert.equal(e.replay, !!s.replay);
+    return s;
+  }
+  assert.ok(!goal(0, false).replay);
+  const s = goal(0, true);
+  assert.equal(s.replay.reason, "ulti");
+  const delay = s.ticks;
+  skipReplay(s, -1);
+  skipReplay(s, 0);
+  tick(s, s.paddles, () => {});
+  assert.equal(s.ticks, delay);
+  assert.ok(s.replay);
+  skipReplay(s, 1);
+  tick(s, s.paddles, () => {});
+  assert.equal(s.ticks, delay - 1);
+  const end = goal(6, false, true);
+  assert.equal(end.replay.reason, "final");
+  skipReplay(end, 0);
+  assert.ok(!end.replay);
+});
