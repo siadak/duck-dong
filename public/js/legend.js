@@ -24,8 +24,7 @@ export function legend(root) {
     (name, i) => {
       const el = document.createElement("span"),
         icon = document.createElement("canvas");
-      icon.width = i === 2 ? 15 : 8;
-      icon.height = i === 2 ? 6 : 10;
+      icon.width = icon.height = 16;
       const c = icon.getContext("2d");
       (i === 2 ? space : mouse).forEach((row, y) =>
         [...row].forEach((pixel, x) => {
@@ -33,7 +32,7 @@ export function legend(root) {
           else if (y >= 1 && y < 5 && i === 1 && x > 4 && x < 7)
             c.fillStyle = "#ffdb58";
           else return;
-          c.fillRect(x, y, 1, 1);
+          c.fillRect(i === 2 ? x : x + 4, y + (i === 2 ? 5 : 3), 1, 1);
         }),
       );
       el.append(icon, name);
@@ -41,12 +40,16 @@ export function legend(root) {
       return el;
     },
   );
-  const esc = document.createElement("span");
-  esc.textContent = "ESC: zwolnij mysz";
-  root.append(esc, "F: pełny ekran", "1–4: emotki");
-  const chat = document.createElement("span");
-  chat.textContent = "ENTER · Czat";
-  root.append(chat);
+  function shortcut(text) {
+    const item = document.createElement("span");
+    item.textContent = text;
+    root.append(item);
+    return item;
+  }
+  shortcut("ESC: zwolnij mysz");
+  shortcut("F: pełny ekran");
+  shortcut("1–4: emotki");
+  const chat = shortcut("ENTER · Czat");
   return (p, bot) => {
     chat.hidden = !!bot;
     entries[1].lastChild.textContent = p.cooldown
