@@ -111,11 +111,8 @@ export function rotate(b, angle) {
   b.vx = dir * speed * Math.cos(a);
   b.vy = speed * Math.sin(a);
 }
-export function revealed(b, viewer) {
-  return (
-    b.fake &&
-    (viewer === b.last || (viewer ? b.x >= W - ZONE / 2 : b.x <= ZONE / 2))
-  );
+export function revealed(b) {
+  return !!b.fake;
 }
 export function fly(b, dt, speedFactor = 1, paddles = []) {
   const receiver = paddles[Number(b.vx > 0)];

@@ -53,7 +53,7 @@ for (const mode of ["memory", "postgres"])
         b = await db.register("Ola", randomUUID(), "x");
       const s = game({ bonuses: "random" });
       playersConnected(s);
-      pick(s, 0, "triple");
+      pick(s, 0, "shadow");
       pick(s, 1, "defense");
       s.score = [7, 3];
       s.phase = "over";

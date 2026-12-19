@@ -82,7 +82,7 @@ export function guide(data) {
   section("Ulti meczu", [
     [
       "Bany",
-      "Gospodarz i rywal banują po jednym ulti. Po 20 s serwer banuje losowo. Z pozostałych losuje wspólne ulti.",
+      "Obaj banujecie jednocześnie. Przy konflikcie wybierz inne ulti. Po 20 s serwer banuje losowo. Z pozostałych losuje wspólne ulti.",
     ],
     ...data.specials,
   ]);

@@ -23,9 +23,11 @@ export function draftScreen(root, defs, socket) {
       def.description,
     );
     submit.disabled =
-      state.settings.draft.length % 2 !== viewer ||
+      viewer < 0 ||
+      state.settings.draft[viewer] ||
       state.settings.draft.includes(def.id);
   }
+  socket.on("banError", (msg) => (root.querySelector("b").textContent = msg));
   submit.onclick = () => {
     if (socket.connected) socket.emit("draftPick", { id: selected.id });
   };
@@ -55,25 +57,22 @@ export function draftScreen(root, defs, socket) {
     viewer = side;
     root.querySelector("time").textContent = Math.ceil(s.ticks / HZ) + " s";
     const { draft } = s.settings;
-    if (previous === draft.length) return;
+    if (previous === draft.join()) return;
     pinned = false;
-    previous = draft.length;
-    const turn = draft.length % 2;
+    previous = draft.join();
     root.querySelector("b").textContent =
-      "Bany ulti" +
-      " · " +
-      (draft.length + 1) +
-      "/" +
-      DRAFT_SIZE +
-      " · " +
-      (turn === side ? "Twój ruch" : s.names[turn] + " banuje");
+      side < 0
+        ? "Bany jednoczesne"
+        : draft[side]
+          ? "Czekasz na rywala"
+          : "Zbanuj jedno ulti";
     submit.textContent = "Zbanuj";
     moves.replaceChildren();
     for (let i = 0; i < DRAFT_SIZE; i++) {
       const item = document.createElement("span"),
         def = defs.find((d) => d.id === draft[i]);
       item.className = i % 2 ? "right" : "left";
-      item.append(portrait(s.avatars[i % 2]), def?.name ?? "—");
+      item.append(portrait(s.avatars[i]), s.names[i] + " · ", def?.name ?? "—");
       moves.append(item);
     }
     buttons.forEach((b, i) => {

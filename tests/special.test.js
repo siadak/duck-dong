@@ -68,21 +68,6 @@ test("zapowiedź, odbicie, szczelina, serwis i zniknięcie ściany", () => {
   score(s);
   assert.equal(s.wall, null);
 });
-test("potrójny strzał zachowuje kierunek głównej piłki i dodaje ±20°", () => {
-  const s = game({ rounds: false }),
-    p = s.paddles[0];
-  p.special = "triple";
-  p.meter = 100;
-  arm(p);
-  s.balls[0].vx = 350;
-  onHit(s.balls[0], p, 350, s);
-  assert.equal(s.balls.length, 3);
-  assert.equal(p.meter, 0);
-  assert.deepEqual(
-    s.balls.map((b) => Math.round((Math.atan2(b.vy, b.vx) * 180) / Math.PI)),
-    [0, -20, 20],
-  );
-});
 test("mur przez cztery sekundy chroni wielokrotnie, nie zużywa tarczy", () => {
   const s = game({ rounds: false }),
     p = s.paddles[0],

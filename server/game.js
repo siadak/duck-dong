@@ -2,6 +2,7 @@ import { chooseRound, finishRound } from "./rounds/index.js";
 import * as bonuses from "./bonuses.js";
 import { specials } from "../public/shared/specials/index.js";
 import {
+  INTRO,
   FULL,
   ARM,
   HIT_METER,
@@ -95,6 +96,7 @@ export function onHit(b, p, incoming, s) {
     return true;
   }
   p.meter = Math.min(
+    INTRO,
     FULL,
     p.meter +
       HIT_METER +
@@ -105,6 +107,13 @@ export function onHit(b, p, incoming, s) {
 }
 export function tick(s, inputs, emit, bot) {
   if (s.phase === "draft") return advanceDraft(s, bot);
+  if (s.phase === "roulette") {
+    if (!--s.ticks) {
+      s.phase = "intro";
+      s.ticks = INTRO;
+    }
+    return;
+  }
   if (s.phase === "intro") {
     if (!--s.ticks) countdown(s);
     return;

@@ -26,6 +26,8 @@ export function play(type) {
     super: SUPER_NOTES,
     star: STAR_NOTES,
     bonus: BONUS_NOTES,
+    tick: [1100],
+    accent: [523, 784, 1047],
     hit: [420, 660],
     wall: [240],
     point: [523, 659, 784, 1047],

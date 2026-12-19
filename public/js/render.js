@@ -11,7 +11,12 @@ const ghosts = [[], []];
 import { avatar } from "./avatar.js";
 import { visibility } from "./visibility.js";
 const registry = new Map();
-export function setIcons(icons) {
+import { ROLL, SHADOW_ALPHA, TELEPORT_STOP } from "../shared/config.js";
+import { play } from "./audio.js";
+let pool, lastCard;
+export function setIcons(items, defs) {
+  pool = defs;
+  const icons = [...items, ...defs];
   registry.clear();
   for (const icon of icons) registry.set(icon.id, icon);
 }
@@ -220,6 +225,32 @@ function duel(s) {
 }
 export function draw(s, t) {
   beginFrame();
+  if (s?.phase === "roulette") {
+    rect(0, 0, 480, 270, "#14102e");
+    const list = pool.filter((d) => !s.settings.draft.includes(d.id)),
+      n = list.length;
+    const goal = n * 3 + list.findIndex((d) => d.id === s.paddles[0].special);
+    const pos = goal * (1 - (s.ticks / ROLL) ** 2),
+      center = Math.round(pos);
+    if (lastCard !== center) play("tick");
+    lastCard = center;
+    label("LOSOWANIE ULTI", 240, 55, 16, "#ffdb58", 400);
+    for (let i = center - 2; i <= center + 2; i++) {
+      const d = list[(i + n) % n],
+        x = Math.round(240 + (i - pos) * 144),
+        active = i === center;
+      rect(x - 69, 85, 138, 104, active ? "#ffdb58" : "#554f80");
+      rect(x - 66, 88, 132, 98, "#29244b");
+      glyph(d.sprite, x - 21, 102, active ? "#ffdb58" : "#afa7bc", 6);
+      label(d.name, x, 168, 8, "white", 130);
+    }
+    rect(236, 199, 8, 8, "#ffdb58");
+    return;
+  }
+  if (lastCard != null) {
+    if (s?.phase === "intro") play("accent");
+    lastCard = null;
+  }
   if (s?.phase === "intro") return duel(s);
   if (!s) return scene(t);
   rect(0, 0, WIDTH, HEIGHT, "#12132e");
@@ -484,6 +515,17 @@ export function draw(s, t) {
         );
       });
       c.globalAlpha = 1;
+    }
+    if (b.fake) {
+      c.globalAlpha = 0.35 + 0.25 * Math.sin(t / 55);
+      c.strokeStyle = "white";
+      c.lineWidth = 1;
+      c.strokeRect(
+        Math.round((b.x - r) * scale) - 1,
+        Math.round((b.y - r) * scale) - 1,
+        2 * r * scale + 2,
+        2 * r * scale + 2,
+      );
     }
     c.globalAlpha = alpha;
     if (s.round?.id === "gold")

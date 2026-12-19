@@ -7,42 +7,47 @@ import { game, tick, playersConnected } from "../server/game.js";
 import { pick } from "../server/draft.js";
 import { advanceBonuses } from "../server/bonuses.js";
 import { HZ } from "../public/shared/config.js";
-test("bany ulti, kolejność i rewanż", () => {
+test("bany ulti, jednoczesne i rewanż", () => {
   const s = game();
   assert.equal(s.phase, "waiting");
   playersConnected(s);
   assert.equal(s.phase, "draft");
 
-  assert.ok(!pick(s, 1, "super"));
   assert.ok(!pick(s, 0, "long"));
   assert.ok(pick(s, 0, "super"));
-  assert.ok(!pick(s, 0, "triple"));
-  assert.ok(!pick(s, 1, "super"));
-  assert.ok(pick(s, 1, "triple"));
-  assert.equal(s.phase, "intro");
-  assert.deepEqual(s.settings.draft, ["super", "triple"]);
+  assert.ok(!pick(s, 0, "shadow"));
+
+  assert.ok(pick(s, 1, "shadow"));
+  assert.equal(s.phase, "roulette");
+  assert.deepEqual(s.settings.draft, ["super", "shadow"]);
   assert.ok(!s.settings.draft.includes(s.paddles[0].special));
   assert.equal(s.paddles[0].special, s.paddles[1].special);
-  for (let i = 0; i < 4 * HZ; i++) tick(s);
+  for (let i = 0; i < 6.5 * HZ; i++) tick(s);
   assert.equal(s.phase, "count");
   for (let i = 0; i < 3 * HZ; i++) tick(s, s.paddles);
   assert.equal(s.phase, "play");
   const next = game(s.settings);
   playersConnected(next);
   assert.equal(next.phase, "draft");
-  assert.deepEqual(next.settings.draft, []);
+  assert.deepEqual(next.settings.draft, [null, null]);
 });
 test("losowy ban po 20 s i bot po 1–2 s", () => {
   const s = game();
   playersConnected(s);
   for (let i = 0; i < 20 * HZ - 1; i++) tick(s);
-  assert.equal(s.settings.draft.length, 0);
+  assert.equal(s.settings.draft.filter(Boolean).length, 0);
   tick(s);
+  assert.equal(s.phase, "roulette");
+  assert.equal(new Set(s.settings.draft).size, 2);
+  Object.assign(s, game());
+  playersConnected(s);
   for (let i = 0; i < HZ - 1; i++) tick(s, null, null, "hard");
-  assert.equal(s.settings.draft.length, 1);
+  assert.equal(s.settings.draft.filter(Boolean).length, 0);
   for (let i = 0; i <= HZ && s.phase === "draft"; i++)
     tick(s, null, null, "hard");
-  assert.equal(s.phase, "intro");
+  assert.ok(s.settings.draft[1]);
+  pick(s, 0, s.settings.draft[1] === "super" ? "shadow" : "super");
+  assert.equal(s.phase, "roulette");
   assert.equal(new Set(s.settings.draft).size, 2);
 });
 test("draftPick i pauza po rozłączeniu", { timeout: 4000 }, async (t) => {
@@ -74,10 +79,12 @@ test("draftPick i pauza po rozłączeniu", { timeout: 4000 }, async (t) => {
     }
   }
   await until((s) => s.phase === "draft");
-  b.emit("draftPick", { id: "defense" });
+
   await once(a, "state");
   a.emit("draftPick", { id: "super" });
   await until((s) => s.settings.draft[0] === "super");
+  b.emit("draftPick", { id: "super" });
+  assert.equal((await once(b, "banError"))[0], "Już zbanowane, wybierz inne");
   b.disconnect();
   const paused = await until((s) => s.paused);
   assert.equal((await once(a, "state"))[0].ticks, paused.ticks);
@@ -85,5 +92,5 @@ test("draftPick i pauza po rozłączeniu", { timeout: 4000 }, async (t) => {
   t.after(() => c.disconnect());
   const resumed = await until((s) => !s.paused);
   assert.ok(resumed.ticks < paused.ticks);
-  assert.deepEqual(resumed.settings.draft, ["super"]);
+  assert.deepEqual(resumed.settings.draft, ["super", null]);
 });

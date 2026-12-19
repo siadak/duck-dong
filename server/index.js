@@ -161,7 +161,12 @@ export function createApp(db = memory()) {
       socket.on("ready", () => ready(room, player));
       socket.on("draftPick", (data) => {
         if (side >= 0 && ps.every((p) => p?.online) && !room.state.mousePaused)
-          pick(room.state, side, data?.id);
+          if (
+            !pick(room.state, side, data?.id) &&
+            room.state.phase === "draft" &&
+            room.state.settings.draft.includes(data?.id)
+          )
+            socket.emit("banError", "Już zbanowane, wybierz inne");
       });
       socket.on("mousePause", (value) => {
         if (

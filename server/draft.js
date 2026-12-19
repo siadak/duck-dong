@@ -1,6 +1,6 @@
 import { specials } from "../public/shared/specials/index.js";
 import {
-  DRAFT_SIZE,
+  ROLL,
   TURN,
   BOT_MIN,
   BOT_MAX,
@@ -18,14 +18,16 @@ function intro(s) {
   const { special } = s.settings;
   const id = specials.has(special) ? special : random(available(s));
   for (const p of s.paddles) p.special = id;
-  s.phase = "intro";
-  s.ticks = INTRO;
+  const roll = !specials.has(special);
+  s.phase = roll ? "roulette" : "intro";
+  s.ticks = roll ? ROLL : INTRO;
   delete s.botAt;
 }
 export function begin(s) {
   s.settings.draft = [];
   if (s.settings.special === "ban") {
     s.phase = "draft";
+    s.settings.draft = [null, null];
     turn(s);
     return;
   }
@@ -35,20 +37,22 @@ export function pick(s, side, id) {
   const moves = s.settings.draft;
   if (
     s.phase !== "draft" ||
-    side !== moves.length % 2 ||
+    moves[side] !== null ||
     !specials.has(id) ||
     moves.includes(id)
   )
     return false;
-  moves.push(id);
-  if (moves.length === DRAFT_SIZE) intro(s);
-  else turn(s);
+  moves[side] = id;
+  if (moves.every(Boolean)) intro(s);
+
   return true;
 }
 export function advanceDraft(s, bot) {
-  const side = s.settings.draft.length % 2;
   s.ticks--;
-  if (s.ticks > 0 && !(side === 1 && bot && s.ticks <= s.botAt)) return;
-  const options = available(s);
-  pick(s, side, random(options));
+  for (const side of [0, 1])
+    if (
+      !s.settings.draft[side] &&
+      (!s.ticks || (bot && side === 1 && s.ticks <= s.botAt))
+    )
+      pick(s, side, random(available(s)));
 }

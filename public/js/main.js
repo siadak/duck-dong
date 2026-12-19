@@ -109,7 +109,7 @@ function notice(text, timeout = 0) {
 }
 socket.on("joined", (data) => {
   notice("");
-  setIcons([...data.icons, ...catalog.specials]);
+  setIcons(data.icons, catalog.specials);
   side = data.side;
   code = data.code;
   sessionStorage["duck:" + code] = data.token;
