@@ -1,3 +1,5 @@
+import { drawField } from "./fields.js";
+import { fieldById } from "../shared/fields/index.js";
 import { pingColor } from "./ping.js";
 import { revealed, kmh } from "../shared/physics.js";
 import {
@@ -226,6 +228,8 @@ function duel(s) {
     "white",
     138,
   );
+  if (s.cup) label(s.cup.label, 240, 35, 8, "white", 450);
+  label("Boisko · " + fieldById(s.field).name, 240, 54, 8, "#50ecd7", 178);
   if (beat >= 0) {
     const zoom = Math.round(18 * Math.sin(Math.min(1, beat * 3) * Math.PI));
     label("VS", 240 + dx, 94 + dy, 32 + zoom, "#ff815e", 132);
@@ -309,7 +313,7 @@ export function draw(s, t) {
   }
   if (s?.phase === "intro") return duel(s);
   if (!s) return scene(t);
-  rect(0, 0, WIDTH, HEIGHT, "#12132e");
+  drawField(c, s.field, t);
   c.save();
   const age = t - hit?.t;
   if (age < 150) {
@@ -677,6 +681,8 @@ export function draw(s, t) {
     }
     c.drawImage(mask.canvas, 0, 0);
   }
+  if (s.cup && s.phase === "play")
+    label(s.cup.label, 240, 244, 8, "white", 420);
   if (s.phase === "play" && !s.replaying) {
     const [a, b] = matchPoints(s);
     if (a || b) {

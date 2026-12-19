@@ -1,3 +1,4 @@
+import { tournaments } from "./tournament/service.js";
 import { project, transitions, remember, safeEffect } from "./visibility.js";
 import { connectionError, unavailable } from "./connection.js";
 import { finish, forfeit } from "./results.js";
@@ -15,6 +16,7 @@ const { version } = JSON.parse(
 import { rounds } from "./rounds/index.js";
 import { bonuses, icons } from "../public/shared/bonuses/index.js";
 import { dash } from "../public/shared/physics.js";
+import { selectField } from "./fields.js";
 import helmet from "helmet";
 import express from "express";
 import { createServer } from "node:http";
@@ -85,6 +87,12 @@ export function createApp(db = memory()) {
   const http = createServer(app),
     io = new Server(http, { maxHttpBufferSize: 4096 });
   const rooms = new Map();
+  const cups = tournaments(io, db, auth, rooms);
+  app.get("/t/:code", (_, res) =>
+    res.sendFile(
+      fileURLToPath(new URL("../public/index.html", import.meta.url)),
+    ),
+  );
   app.get("/rooms/:code/settings", (req, res) => {
     const room = rooms.get(req.params.code);
     if (!room) return res.sendStatus(404);
@@ -114,6 +122,14 @@ export function createApp(db = memory()) {
         if (joined || !socket.connected) return;
       }
       let code = data?.code;
+      if (typeof code === "string" && code.length === 10) {
+        try {
+          await cups.ensure();
+        } catch {
+          return reject(unavailable);
+        }
+        if (joined || !socket.connected) return;
+      }
       const nick = user?.nick || normalize(data?.nick);
       if (!nick) return reject("Podaj nick");
       const spectatorOnly = data?.spectatorOnly === true;
@@ -154,10 +170,23 @@ export function createApp(db = memory()) {
       let side = spectatorOnly
         ? -1
         : ps.findIndex((p) => p && !p.online && p.token === data.token);
+      if (room.cup) {
+        side =
+          user && !spectatorOnly
+            ? ps.findIndex((p) => p.id === user.id && !p.online)
+            : -1;
+        if (side >= 0)
+          Object.assign(ps[side], {
+            avatar: user.avatar,
+            elo: user.elo,
+            field: user.field,
+          });
+      }
       if (side >= 0 && ps[side].id !== user?.id) side = -1;
       if (
         side < 0 &&
         user &&
+        !(room.cup && spectatorOnly) &&
         [...ps, ...room.viewers].some((p) => p?.id === user.id)
       )
         return reject("Ten profil już gra");
@@ -168,6 +197,7 @@ export function createApp(db = memory()) {
       const player = ps[side] ?? {
         nick,
         avatar: user?.avatar || {},
+        field: user?.field ?? "classic",
         id: user?.id,
         elo: user?.elo,
         order: room.order++,
@@ -183,6 +213,7 @@ export function createApp(db = memory()) {
       clearTimeout(player.timer);
       delete player.deadline;
       player.online = true;
+      if (room.cup) cups.presence(room.cup);
       player.socket = socket;
       if (side >= 0) room.state.mousePaused = false;
       player.ack = 0;
@@ -224,6 +255,7 @@ export function createApp(db = memory()) {
       socket.once("disconnect", () => clearInterval(pingTimer));
       socket.emit("joined", {
         uid: player.uid,
+        cup: room.cup,
         side,
         code,
         token: player.token,
@@ -261,7 +293,7 @@ export function createApp(db = memory()) {
         }
       });
       socket.on("seat", (to) => {
-        if (!spectatorOnly && seat(room, player, to)) {
+        if (!room.cup && !spectatorOnly && seat(room, player, to)) {
           side = to;
           spectators();
           say(player.nick + " → " + ["poczekalnia", "A", "B"][to + 1]);
@@ -347,7 +379,10 @@ export function createApp(db = memory()) {
         tryDash();
       });
       socket.on("skipReplay", () => skipReplay(room.state, side));
-      socket.on("back", () => !room.state.replay && back(room, player));
+      socket.on(
+        "back",
+        () => !room.cup && !room.state.replay && back(room, player),
+      );
       socket.on("again", () => {
         if (
           side === 0 &&
@@ -361,6 +396,13 @@ export function createApp(db = memory()) {
       socket.on("disconnect", () => {
         if (!rooms.has(code)) return;
         player.online = false;
+        if (room.cup) cups.presence(room.cup);
+        if (
+          room.cup &&
+          side >= 0 &&
+          ["over", "cupWait"].includes(room.state.phase)
+        )
+          return;
         say(player.nick + " opuszcza pokój");
         if (side >= 0 && room.state.phase === "over" && !ps[1]?.bot)
           room.returning = true;
@@ -385,6 +427,10 @@ export function createApp(db = memory()) {
         player.deadline = Date.now() + RETURN;
         player.timer = setTimeout(() => {
           if (!rooms.has(code) || player.online) return;
+          if (room.cup) {
+            forfeit(room.state, side);
+            return;
+          }
           if (forfeit(room.state, side)) void finish(db, ps, room.state);
           if (ps.every((p) => !p?.online || p.bot) && !room.viewers.size)
             closeRoom(code);
@@ -400,6 +446,7 @@ export function createApp(db = memory()) {
     for (const [code, room] of rooms) {
       const { players, state } = room;
       if (
+        !room.cup &&
         state.phase === "over" &&
         state.result &&
         room.reportSent &&
@@ -414,9 +461,10 @@ export function createApp(db = memory()) {
         continue;
       }
       const paused =
+        state.phase !== "cupWait" &&
         state.phase !== "over" &&
         (!!state.mousePaused || players.some((p) => p && !p.online));
-      if (!paused) {
+      if (!paused && state.phase !== "cupWait") {
         const emit = (type, b) =>
           io.to(code).emit("fx", {
             ...safeEffect(type, b, state),
@@ -442,7 +490,17 @@ export function createApp(db = memory()) {
         !state.result &&
         !state.saving
       )
-        void finish(db, players, state);
+        void finish(room.cup ? cups.store(room) : db, players, state).then(
+          () => {
+            if (room.cup && state.result?.error) {
+              state.saving = true;
+              setTimeout(() => {
+                state.saving = false;
+                delete state.result;
+              }, 3000).unref();
+            }
+          },
+        );
       const final = state.phase === "over" && state.result && !room.reportSent;
       if (final || frame % (HZ / SEND) === 0) {
         const missing =
@@ -452,6 +510,8 @@ export function createApp(db = memory()) {
             .sort((a, b) => a.deadline - b.deadline)[0];
         const target = io.to(code);
         if (final) room.reportSent = true;
+        if (!room.cup && (!state.field || state.phase === "waiting"))
+          state.field = selectField(players, room.viewers);
         const packet = {
           ...state,
           phase: state.replay ? "replay" : state.phase,

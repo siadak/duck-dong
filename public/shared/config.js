@@ -198,3 +198,12 @@ export const REPLAY_MS = 1500,
   HISTORY_MS = 3000;
 export const PLAYER_COLORS = ["#ffdb58", "#50ecd7"],
   VEIL = { zone: 0.105, edge: 0.32, smoke: 400, flash: 180 };
+export const CUP = {
+  min: 3,
+  max: 32,
+  wait: 120000,
+  intermission: 10000,
+  returnDelay: 3500,
+  poll: 500,
+};
+export const FIELD_GOAL_MS = 1000;

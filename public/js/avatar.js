@@ -89,7 +89,9 @@ export function portrait(a) {
   }
   return el;
 }
+import { picker } from "./fields.js";
 export function editAvatar(done) {
+  const field = picker(player);
   const form = document.querySelector("#editor"),
     values = { duck: 0, hat: 0, badge: 0, ...player.avatar };
   form.hidden = false;
@@ -112,7 +114,8 @@ export function editAvatar(done) {
   form.onsubmit = async (e) => {
     e.preventDefault();
     try {
-      player.avatar = await api("/avatar", values);
+      player.avatar = await api("/avatar", { ...values, field: field() });
+      player.field = field();
       form.hidden = true;
       done();
     } catch (err) {

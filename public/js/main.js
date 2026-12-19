@@ -79,9 +79,11 @@ $("#rounds").onchange = () =>
 
 for (const def of catalog.specials)
   $("#special").add(new Option(def.name, def.id));
+let returnCup;
+socket.on("cupReturn", (code) => location.replace("/t/" + code));
 function leave() {
   socket.disconnect();
-  location.assign("/");
+  location.assign(returnCup ? "/t/" + returnCup : "/");
 }
 $("#home").onclick = $("#exitRoom").onclick = leave;
 window.addEventListener("pagehide", () => socket.disconnect());
@@ -160,6 +162,7 @@ $("#settings").onclick = () => {
 };
 form.onsubmit = (e) => {
   e.preventDefault();
+  if (!$("#cupOptions").disabled) return createCup(form, readOptions());
   if (form.classList.contains("editing")) {
     socket.emit("configure", readOptions());
     closeSettings();
@@ -199,6 +202,7 @@ socket.on("joined", (data) => {
   setIcons(data.icons, catalog.specials, catalog.rounds);
   side = data.side;
   code = data.code;
+  returnCup = data.cup;
   sessionStorage["duck:" + code] = data.token;
 
   history.replaceState(null, "", "/?room=" + code);
@@ -247,7 +251,9 @@ socket.on("veil", (e) => {
   effect({ ...e, type: "veil" });
   if (!e.flash) play("puff");
 });
+import { celebrate } from "./fields.js";
 socket.on("fx", (e) => {
+  if (e.type === "point") celebrate(frames.at(-1)?.s.field);
   if (e.replay) {
     effect(e);
     startReplay(e);
@@ -336,7 +342,7 @@ socket.on("state", (s) => {
             ? "Wygrana"
             : "Przegrana") + (s.forfeit ? " walkowerem" : "!"),
         s.score.join(" : ") + change,
-        s.bot ? (result ? "Rewanż" : "") : "Wróć do lobby",
+        s.cup ? "" : s.bot ? (result ? "Rewanż" : "") : "Wróć do lobby",
         () => {
           until = 0;
           socket.emit(s.bot ? "again" : "back");
@@ -347,6 +353,22 @@ socket.on("state", (s) => {
       summary(report, s);
     } else message("");
   }
+  if (s.phase === "cupWait") {
+    const pause = s.cup.readyAt > s.serverNow;
+    message(
+      pause ? "Przerwa w serii" : "Czekamy na rywala",
+      s.cup.label +
+        " · " +
+        Math.max(
+          0,
+          Math.ceil(
+            ((pause ? s.cup.readyAt : s.cup.deadline) - s.serverNow) / 1000,
+          ),
+        ) +
+        " s",
+    );
+  }
+  if (s.cup && s.phase === "over") $("p").textContent = s.cup.label;
   if (s.deadline)
     $("article h2").textContent =
       s.disconnected +
@@ -553,6 +575,8 @@ for (const kind of ["history", "ranking", "statistics", "best"])
     records(kind);
   };
 function showMenu() {
+  $("#cupOptions").hidden = $("#cupOptions").disabled = true;
+  $("#setup h2").textContent = "Ustawienia gry";
   $("#records").hidden = true;
   form.hidden = true;
   $("#editor").hidden = true;
@@ -589,7 +613,19 @@ $("#profile").onclick = () => {
 for (const back of document.querySelectorAll(".back"))
   back.onclick = () =>
     form.classList.contains("editing") ? closeSettings() : showMenu();
+import { cupUI } from "./cup.js";
+const createCup = cupUI({
+  rules,
+  setup: () => {
+    setup(false);
+    setOptions(CLASSIC);
+    $("#cupOptions").hidden = $("#cupOptions").disabled = false;
+    $("#setup h2").textContent = "Nowy turniej";
+    $("#go").textContent = "Utwórz turniej";
+  },
+});
 account(() => {
+  if (createCup.init(code)) return;
   if (code) {
     $("#levelLabel").hidden = true;
     form.requestSubmit();

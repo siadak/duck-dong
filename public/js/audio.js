@@ -224,3 +224,20 @@ export function percussion(s, prev, count) {
   } else if (Math.floor((age * 12) / HZ) !== Math.floor((last * 12) / HZ))
     noise(0.13, 950, 0.06 + (0.2 * age) / IMPACT);
 }
+export function fieldSound(id) {
+  if (!ctx || muted) return;
+  if (id === "bayern") noise(0.85, 1500, 0.14);
+  if (id === "prison") {
+    const osc = ctx.createOscillator(),
+      gain = ctx.createGain(),
+      t = ctx.currentTime;
+    osc.frequency.setValueAtTime(420, t);
+    osc.frequency.linearRampToValueAtTime(820, t + 0.32);
+    osc.frequency.linearRampToValueAtTime(420, t + 0.64);
+    gain.gain.setValueAtTime(0.055, t);
+    gain.gain.linearRampToValueAtTime(0, t + 0.65);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start();
+    osc.stop(t + 0.66);
+  }
+}

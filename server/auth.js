@@ -1,3 +1,4 @@
+import { recipients, allowed, allIds } from "./fields.js";
 import { ducks } from "../public/shared/avatar/ducks.js";
 import { hats } from "../public/shared/avatar/hats.js";
 import { badges } from "../public/shared/avatar/badges.js";
@@ -14,8 +15,17 @@ const digest = (token) =>
   createHash("sha256")
     .update(typeof token === "string" ? token : "")
     .digest("hex");
-export function profile({ id, nick, avatar, elo, wins, losses }) {
-  return { id, nick, avatar, elo, wins, losses };
+export function profile({
+  id,
+  nick,
+  avatar,
+  elo,
+  wins,
+  losses,
+  field = "classic",
+  unlocked_fields = [],
+}) {
+  return { id, nick, avatar, elo, wins, losses, field, unlocked_fields };
 }
 export function normalize(value) {
   const nick = typeof value === "string" ? value.trim().normalize("NFC") : "";
@@ -47,7 +57,10 @@ export function authRoutes(app, db) {
         return res.status(400).json({ error: "Niepoprawny awatar" });
       a[key] = id;
     }
-    await db.avatar(req.player, a);
+    const field = req.body.field ?? req.player.field;
+    if (!allowed(req.player, field))
+      return res.status(403).json({ error: "Boisko zablokowane" });
+    await db.avatar(req.player, a, field);
     res.json(a);
   });
   app.get("/ranking", async (req, res) => {
@@ -105,6 +118,10 @@ export function authRoutes(app, db) {
         )
           return res.status(401).json({ error: "Niepoprawny nick lub PIN" });
         failures.delete(key);
+      }
+      if (recipients().includes(key)) {
+        await db.unlock(p);
+        p.unlocked_fields = allIds;
       }
       const token = randomBytes(32).toString("hex");
       await db.session(digest(token), p);

@@ -24,6 +24,7 @@
       <div id="capture" hidden></div>
       <form id="auth" hidden>
         <h1>DUCK<br /><span>DONG</span></h1>
+        <div id="accountHint"></div>
         <input
           id="nick"
           placeholder="Wpisz nick"
@@ -40,12 +41,11 @@
           inputmode="numeric"
           autocomplete="current-password"
         />
-        <div class="row">
-          <button value="login">Zaloguj</button
-          ><button value="register">Załóż profil</button>
-        </div>
-        <button class="alt" value="guest">Graj jako gość</button
-        ><output id="problem"></output>
+        <button id="submitAccount" value="register">Zarejestruj się</button
+        ><button type="button" class="alt" id="switchAccount">
+          Masz już konto? Zaloguj się</button
+        ><button class="alt" value="guest">Graj jako gość</button
+        ><output role="alert" id="problem"></output>
       </form>
       <form id="editor" hidden>
         <h2>Profil i awatar</h2>
@@ -56,14 +56,23 @@
         <label>Emblemat<select name="badge"></select></label>
         <label class="speed"
           >Czułość myszy
-          <input type="range" class="sensitivity" /><output></output></label
-        ><small></small><button>Zapisz</button
+          <input type="range" class="sensitivity" /><output></output
+        ></label>
+        <div id="fieldPicker">
+          <b>Boisko</b>
+          <div id="fieldGrid"></div>
+          <div id="fieldHint" role="status"></div>
+        </div>
+        <small></small><button>Zapisz</button
         ><button type="button" class="back alt">Wróć</button>
       </form>
       <div class="screen" id="menu" hidden>
         <h2 id="who"></h2>
         <label id="emoteSetting"
           ><input type="checkbox" />Pokazuj emotki innych</label
+        >
+        <label id="fieldToggle"
+          ><input type="checkbox" id="fieldEffects" /> Efekty tła</label
         >
         <div id="mobileInfo" hidden>
           Duck Dong działa na komputerze z myszką. Na telefonie możesz oglądać
@@ -79,7 +88,8 @@
             maxlength="6"
           /><button class="alt">Dołącz kodem</button>
         </form>
-        <button id="bot">Graj z botem</button>
+        <button id="cups">Turnieje</button
+        ><button id="bot">Graj z botem</button>
         <div class="row">
           <button id="best" class="alt">Rekordy</button
           ><button id="ranking" class="alt">Ranking</button
@@ -88,9 +98,55 @@
         <button class="help alt">Jak grać?</button
         ><button id="profile" class="alt">Profil i awatar</button>
       </div>
+      <div id="cup" hidden>
+        <div id="cupBody"></div>
+        <form id="cupChat" hidden>
+          <h3>Czat turnieju</h3>
+          <div role="log"></div>
+          <input
+            aria-label="Wiadomość turniejowa"
+            maxlength="200"
+            placeholder="Napisz wiadomość"
+            required
+          /><button>Wyślij</button>
+        </form>
+        <output role="alert"></output
+        ><button class="alt" id="cupExit">Wróć do menu</button>
+      </div>
       <form id="setup" hidden>
         <h2>Ustawienia gry</h2>
         <div class="fields">
+          <fieldset hidden disabled id="cupOptions">
+            <label>Nazwa<input name="cupName" maxlength="50" required /></label
+            ><label
+              >Gracze do<input
+                name="capacity"
+                type="number"
+                min="4"
+                max="32"
+                value="8"
+                required
+            /></label>
+            <label
+              >Format<select name="cupFormat">
+                <option value="auto">Auto · liga do 4, potem grupy</option>
+                <option value="single_elim">Pojedyncza eliminacja</option>
+              </select></label
+            >
+            <label
+              >Serie<select name="series">
+                <option>BO1</option>
+                <option>BO3</option>
+              </select></label
+            >
+            <label
+              >Finał<select name="finalSeries">
+                <option>BO1</option>
+                <option selected>BO3</option>
+                <option>BO5</option>
+              </select></label
+            >
+          </fieldset>
           <label id="levelLabel"
             >Poziom bota<select id="level">
               <option value="easy">Łatwy</option>

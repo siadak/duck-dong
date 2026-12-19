@@ -1116,3 +1116,374 @@ button:disabled {
 #replay strong:not(:empty) {
   padding: 0.55em;
 }
+#accountHint {
+  color: #ece7ff;
+  line-height: 1.45;
+  margin: 0.8em 0;
+  text-align: left;
+}
+#auth button[value="guest"] {
+  background: none;
+  box-shadow: none;
+  border: 0;
+  color: #c5c1de;
+  font-size: 0.92em;
+}
+#auth button[value="guest"]:hover {
+  text-decoration: underline;
+}
+#auth h1 {
+  font-size: clamp(16px, 3vw, 32px);
+  line-height: 1.15;
+  margin-bottom: 0.5em;
+}
+#auth {
+  max-height: 96%;
+  overflow: auto;
+}
+#problem {
+  color: #ff997e;
+}
+#cup {
+  position: absolute;
+  inset: 0;
+  background: #14132d;
+  color: #ece7ff;
+  overflow: auto;
+  padding: 2%;
+  font: 16px/1.5 system-ui;
+  z-index: 3;
+  overflow-wrap: anywhere;
+}
+#cup button,
+#cup input,
+#cupOptions input {
+  width: auto;
+  max-width: 100%;
+  margin: 4px;
+  padding: 0.55em 0.85em;
+  font: 600 14px system-ui;
+}
+#cup h3 {
+  color: #50ecd7;
+  margin: 1em 0 0.4em;
+}
+#cupOptions {
+  grid-column: 1/-1;
+  border: 1px solid #625889;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  padding: 8px;
+}
+#cupOptions input {
+  min-width: 0;
+  width: 58%;
+}
+#menu button {
+  margin-top: 0.55em;
+}
+#cup output {
+  color: #ff997e;
+}
+#cupExit {
+  display: block;
+}
+#cupCall {
+  background: #211e40;
+  color: white;
+  border: 3px solid #ffdb58;
+  text-align: center;
+  padding: 2em;
+}
+#cupCall::backdrop {
+  background: #09081cbd;
+}
+#cupCall div {
+  margin: 0.8em;
+  color: #50ecd7;
+}
+#cupCall button:last-child {
+  background: #504873;
+  color: white;
+}
+#cup {
+  scrollbar-color: #7868a9 #181734;
+  scrollbar-width: thin;
+}
+#cup h2 {
+  line-height: 1.55;
+  font-size: 16px;
+  margin: 0.6em 0;
+}
+#cup .portrait {
+  width: 34px;
+  margin-right: 6px;
+  image-rendering: pixelated;
+}
+#cup small {
+  color: #c8c0eb;
+}
+#cup .cupFormat,
+#cup .winner,
+#cup .system {
+  color: #ffdb58;
+}
+#cup .leagues {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(310px, 100%), 1fr));
+  gap: 16px;
+}
+#cup table {
+  width: 100%;
+  border-collapse: collapse;
+  font: 14px/1.6 system-ui;
+}
+#cup td {
+  padding: 4px;
+  text-align: right;
+}
+#cup td:first-child {
+  text-align: left;
+}
+#cup tr:first-child {
+  color: #50ecd7;
+}
+#cup tr:nth-child(even),
+.cupLine:nth-child(even) {
+  background: #262443;
+}
+#cup .bracket {
+  display: flex;
+  gap: 22px;
+  overflow: auto;
+  scrollbar-color: #7868a9 #181734;
+  padding: 10px 0;
+}
+.bracket > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  gap: 14px;
+  min-width: 215px;
+}
+.pair,
+.nextGame {
+  padding: 10px;
+  background: #282349;
+  border: 2px solid #554f80;
+  box-shadow: 3px 3px #09091c;
+}
+.pair {
+  position: relative;
+}
+.pair:after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 100%;
+  width: 24px;
+  border-top: 2px solid #554f80;
+}
+.bracket > div:last-child .pair:after {
+  display: none;
+}
+.pair.live,
+.nextGame {
+  border-color: #50ecd7;
+}
+.pair.champion {
+  border-color: #ffdb58;
+}
+.pair div,
+.cupLine,
+.nextGame {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cupLine,
+.nextGame {
+  flex-wrap: wrap;
+  padding: 8px;
+}
+.nextGame {
+  margin: 12px 0;
+}
+.cupLine span,
+.pair span,
+.nextGame div {
+  flex: 1;
+}
+#cupChat div[role="log"] {
+  height: 9em;
+  overflow: auto;
+  background: #0d0e25;
+  padding: 10px;
+}
+#cupChat input {
+  width: 70%;
+  font-size: 16px;
+}
+@media not (pointer: fine) {
+  section:has(#cup:not([hidden])) {
+    min-height: 75dvh;
+  }
+  #cup {
+    font-size: 14px;
+  }
+  .cupLine small {
+    flex-basis: 100%;
+  }
+}
+#fieldToggle {
+  display: flex;
+  align-items: center;
+  color: #50ecd7;
+  gap: 0.7em;
+}
+#fieldToggle input {
+  margin: 0;
+  width: auto;
+  accent-color: #50ecd7;
+}
+#fieldPicker {
+  margin-top: 1em;
+}
+#fieldGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}
+#fieldGrid button {
+  align-self: stretch;
+  font: 600 12px/1.35 system-ui;
+  color: white;
+  background: #2c274b;
+  border: 2px solid #554f80;
+  padding: 4px;
+  box-shadow: none;
+}
+#fieldGrid canvas {
+  width: 100%;
+  display: block;
+  image-rendering: pixelated;
+  margin-bottom: 4px;
+}
+#fieldGrid button[aria-pressed="true"] {
+  border-color: #ffdb58;
+  color: #ffdb58;
+}
+#fieldGrid button.locked {
+  filter: grayscale(1);
+  color: #cccad6;
+}
+#fieldHint {
+  color: #50ecd7;
+  min-height: 1.6em;
+  font: 14px/1.5 system-ui;
+}
+#editor {
+  max-height: 96%;
+  overflow: auto;
+  scrollbar-color: #7868a9 #181734;
+}
+@media (pointer: fine) {
+  #editor {
+    width: 84%;
+    left: 8%;
+    background: #15142ffb;
+    padding: 1.6cqw 2.4cqw;
+    border: 2px solid #625889;
+    display: grid;
+    grid-template-columns: 35% minmax(0, 1fr);
+    gap: 0 2cqw;
+    align-items: center;
+  }
+  #editor > * {
+    grid-column: 1;
+    min-width: 0;
+  }
+  #editor #fieldPicker {
+    grid-column: 2;
+    grid-row: 1/8;
+  }
+  #editor button:not(#statistics):not([data-id]) {
+    grid-column: 2;
+  }
+  #editor #statistics {
+    grid-row: 8;
+  }
+  #editor .speed {
+    grid-row: 7;
+  }
+  #editor output canvas {
+    width: 8cqw;
+  }
+  #editor .back {
+    grid-row: 9;
+  }
+}
+#menu {
+  max-height: 97%;
+  overflow: auto;
+}
+#menu button {
+  padding-block: 0.58em;
+}
+@media not (pointer: fine) {
+  #fieldGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+#cup .podium {
+  display: flex;
+  position: relative;
+  align-items: end;
+  justify-content: center;
+  aspect-ratio: 16/9;
+  max-width: 560px;
+  isolation: isolate;
+  margin: 0 auto;
+}
+.podium > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  z-index: -1;
+}
+.podium > div {
+  width: 30%;
+  display: grid;
+  text-align: center;
+  justify-items: center;
+  min-width: 0;
+}
+#cup .podium .portrait {
+  width: 45%;
+  margin: 0;
+}
+.podium b {
+  width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: clamp(11px, 1.8cqw, 17px);
+}
+.podium strong {
+  background: #5e608c;
+  width: 100%;
+  padding: 12% 0;
+}
+.podium .place1 strong {
+  background: #ffdb58;
+  color: #15142f;
+  padding: 30% 0;
+}
+.podium .place3 strong {
+  background: #985e42;
+  color: white;
+  padding: 7% 0;
+}

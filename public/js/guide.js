@@ -1,5 +1,7 @@
 import { HZ } from "../shared/config.js";
 const symbols = [
+  "..###../###.###/#.###.#/.#####./...#.../...#.../..###..",
+  "#######/#..#..#/#.###.#/#.#.#.#/#.###.#/#..#..#/#######",
   "..##.../.####../#.#..#./######./#....#./#....#./.####..",
   "...#.../..###../#######/.#####./..###../.##.##./.#...#.",
   "...#.../..##.../.##..../######./...##../..##.../.#.....",
@@ -55,6 +57,47 @@ export function guide(data) {
       box.append(row);
     }
   }
+  section("Turnieje", [
+    [
+      "Konto",
+      "Pierwszy raz? Zarejestruj się, podając nick i własny czterocyfrowy PIN. Masz profil? Wybierz Zaloguj się. Gość i telefon mogą oglądać.",
+    ],
+    [
+      "Zapisy",
+      "Otwórz link i wybierz Zapisz się. Organizator też zapisuje się osobno. Do startu potrzeba co najmniej 3 graczy. Przed startem możesz się wypisać.",
+    ],
+    [
+      "Format",
+      "3–4 graczy gra każdy z każdym. Od 5 osób z grupy wychodzą dwie najlepsze osoby. Organizator może wybrać pojedynczą eliminację. Przegrani półfinałów grają o brąz.",
+    ],
+    [
+      "Tabela",
+      "Wygrana seria daje punkt. Przy remisie liczą się bilans bramek, zdobyte bramki, bezpośrednie spotkanie i losowanie.",
+    ],
+    [
+      "Serie",
+      "BO1, BO3 i finałowe BO5 wymagają 1, 2 i 3 zwycięstw. Po każdej grze zmienia się Elo. Przerwa trwa 10 s. Bany i kliknięcie startowe wracają w każdej grze.",
+    ],
+    [
+      "Graj",
+      "Wejdź w 2 minuty. Jedyny obecny wygrywa serię. Gdy nie ma nikogo, po kolejnych 2 minutach obaj przegrywają. Rozłączenie w grze na 30 s kosztuje jedną grę.",
+    ],
+    [
+      "Kibicowanie",
+      "Kliknij Oglądaj przy trwającym meczu. Po serii wrócisz do tabel i czatu turnieju.",
+    ],
+  ]);
+  section("Boiska", [
+    [
+      "Wybór",
+      "Boisko wybierzesz w profilu. W pokoju decyduje właściciel, z botem gracz. W turnieju serwer losuje jeden z dwóch wyborów. Zmiana wyglądu nie wpływa na fizykę.",
+    ],
+    [
+      "Efekty tła",
+      "Wyłącz je w menu, żeby zatrzymać animacje i wyciszyć efekty boiska po golu. Kłódka oznacza niedostępne boisko. Zakupy są wyłączone.",
+    ],
+    ...fields,
+  ]);
   section("Sterowanie", [
     [
       "F",
@@ -195,3 +238,4 @@ export function guide(data) {
     };
   return box;
 }
+import { fields } from "../shared/fields/index.js";

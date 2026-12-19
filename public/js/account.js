@@ -15,7 +15,35 @@ export async function api(path, body) {
 export let player;
 export async function account(ready) {
   const auth = $("#auth");
+  let register = !localStorage.hasAccount;
+  function mode() {
+    $("#submitAccount").value = register ? "register" : "login";
+    $("#submitAccount").textContent = register
+      ? "Zarejestruj się"
+      : "Zaloguj się";
+    $("#switchAccount").textContent = register
+      ? "Masz już konto? Zaloguj się"
+      : "Pierwszy raz? Zarejestruj się";
+    $("#accountHint").textContent = register
+      ? "Pierwszy raz? Najpierw załóż konto, żeby grać w turniejach i zapisywać wyniki."
+      : "Witaj ponownie! Wpisz swój nick i PIN.";
+    $("#nick").placeholder = register
+      ? "Wybierz nick · 3–16 znaków"
+      : "Twój nick";
+    $("#pin").placeholder = register
+      ? "Ustal PIN · 4 cyfry"
+      : "Twój PIN · 4 cyfry";
+    $("#pin").autocomplete = register ? "new-password" : "current-password";
+    $("#problem").textContent = "";
+  }
+  mode();
+  $("#switchAccount").onclick = () => {
+    register = !register;
+    mode();
+    $("#nick").focus();
+  };
   function enter(user) {
+    if (user.id) localStorage.hasAccount = "yes";
     player = user;
     auth.reset();
     auth.hidden = true;
@@ -25,14 +53,17 @@ export async function account(ready) {
   $("#logout").onclick = async () => {
     if (player.id) await api("/logout", {});
     localStorage.removeItem("session");
-    location.assign("/");
+    location.assign(
+      location.pathname.startsWith("/t/") ? location.pathname : "/",
+    );
   };
   auth.onsubmit = async (e) => {
     e.preventDefault();
     const nick = $("#nick").value.trim();
     try {
-      if (e.submitter.value === "guest") return enter({ nick: nick || "Gość" });
-      const data = await api("/" + e.submitter.value, {
+      if (e.submitter?.value === "guest")
+        return enter({ nick: nick || "Gość" });
+      const data = await api("/" + $("#submitAccount").value, {
         nick,
         pin: $("#pin").value,
       });
