@@ -34,19 +34,23 @@ import {
 } from "../shared/config.js";
 import { sprite } from "./sprites.js";
 const mask = new OffscreenCanvas(WIDTH, HEIGHT).getContext("2d");
-const c = document.querySelector("canvas").getContext("2d");
+import { hud, beginFrame, label } from "./hud.js";
+const c = document.querySelector("#board").getContext("2d");
+let layer = c;
 c.imageSmoothingEnabled = false;
 const scale = WIDTH / W,
   colors = ["#ffdb58", "#50ecd7"];
 function rect(x, y, w, h, color) {
-  c.fillStyle = color;
-  c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
-}
-function label(text, x, y, size, color, max = 185) {
-  c.fillStyle = color;
-  c.textAlign = "center";
-  c.font = "bold " + size + 'px "Press Start 2P",monospace';
-  c.fillText(text, x, y, max);
+  const k = layer === hud ? hud.canvas.width / WIDTH : 1;
+  const left = Math.round(x * k),
+    top = Math.round(y * k);
+  layer.fillStyle = color;
+  layer.fillRect(
+    left,
+    top,
+    Math.round((x + w) * k) - left,
+    Math.round((y + h) * k) - top,
+  );
 }
 function scene(t) {
   const g = c.createLinearGradient(0, 0, 0, 200);
@@ -128,8 +132,9 @@ function glyph(rows, x, y, color, size = 1) {
   );
 }
 const trails = new Map();
-let hit, point;
+let hit, point, bonus;
 export function effect(e) {
+  if (e.type === "bonus") bonus = { ...e, t: performance.now() };
   if (e.type === "charged") charged[e.side] = performance.now();
   if (e.type === "star") stars[e.side] = { ...e, t: performance.now() };
   if (e.type === "point") {
@@ -144,7 +149,88 @@ export function effect(e) {
   )
     hit = { ...e, t: performance.now() };
 }
+import { INTRO, IMPACT, NOTICE } from "../shared/config.js";
+function duel(s) {
+  const age = INTRO - s.ticks,
+    arrival = Math.min(1, age / IMPACT),
+    beat = (age - IMPACT) / HZ;
+  const shake = beat < 0 ? 0 : Math.max(0, 1 - beat * 4);
+  const dx = Math.round(4 * shake * Math.sin(age * 3)),
+    dy = Math.round(3 * shake * Math.cos(age * 2));
+  c.save();
+  c.translate(dx, dy);
+  rect(-5, -5, 490, 280, "#12112c");
+  for (const i of [0, 1]) {
+    const dir = i ? -1 : 1,
+      x = i ? 360 : 120,
+      color = colors[i];
+    const offset = Math.round((1 - arrival) ** 3 * 180);
+    c.save();
+    c.beginPath();
+    c.rect(i ? 240 : 0, 0, 240, 158);
+    c.clip();
+    for (let y = 0; y < 158; y++) {
+      rect(i ? 240 : 0, y, 240, 1, color + "0c");
+      for (let j = -1; j < 6; j++)
+        rect(
+          x + dir * (j * 58 - 145 - y / 2 + ((age / 3) % 58)),
+          y,
+          20,
+          1,
+          color + "0a",
+        );
+    }
+    for (let j = 0; j < 20; j++)
+      rect(
+        x + dir * (((age + j * 73) % 240) - 120),
+        (j * 57) % 150,
+        5,
+        1,
+        color + "77",
+      );
+    c.restore();
+    const center = x - dir * offset;
+    c.save();
+    c.translate(center - dir * 32, 42);
+    c.scale(dir * 4, 4);
+    avatar(c, s.avatars[i], 0, 0);
+    c.restore();
+    label(s.names[i], center + dx, 127 + dy, 12, color, 206);
+    if (s.elos[i] != null)
+      label("Elo " + s.elos[i], center + dx, 145 + dy, 8, "white");
+  }
+  if (beat >= 0) {
+    const zoom = Math.round(18 * Math.sin(Math.min(1, beat * 3) * Math.PI));
+    label("VS", 240 + dx, 94 + dy, 32 + zoom, "#ff815e", 132);
+  }
+  rect(0, 157, 480, 2, "#615593");
+  const def = registry.get(s.paddles[0].special);
+  glyph(def.sprite, 233, 165, "#ffdb58", 2);
+  label("Supermoc meczu: " + def.name, 240, 195, 10, "#ffdb58", 462);
+  label(def.description, 240, 210, 8, "white", 460);
+  const { draft, bonuses } = s.settings;
+  label(
+    {
+      ban: "Zbanowane",
+      pick: "W grze",
+      random: "Wylosowane",
+      off: "Bonusy wyłączone",
+    }[bonuses],
+    240,
+    230,
+    8,
+    "#b8b2e9",
+  );
+  draft.forEach((id, j) => icon(id, 180 + j * 32, 238));
+  if (shake) {
+    c.globalAlpha = 0.5 * shake;
+    rect(-5, -5, 490, 280, "white");
+  }
+  c.restore();
+}
 export function draw(s, t) {
+  beginFrame();
+  if (s?.phase === "intro") return duel(s);
   if (!s) return scene(t);
   rect(0, 0, WIDTH, HEIGHT, "#12132e");
   c.save();
@@ -204,7 +290,14 @@ export function draw(s, t) {
   s.paddles.forEach((p, i) => {
     const x = i ? WIDTH * 0.75 : WIDTH * 0.25;
     rect(i ? WIDTH * 0.7 : 0, 0, WIDTH * 0.3, HEIGHT, "#ffffff05");
-    if (s.avatars[i]) avatar(c, s.avatars[i], x - 62, 24);
+    layer = hud;
+    if (s.avatars[i]) {
+      const k = hud.canvas.width / WIDTH;
+      hud.save();
+      hud.scale(k, k);
+      avatar(hud, s.avatars[i], x - 62, 24);
+      hud.restore();
+    }
     label(s.names[i] || "…", x, 16, 8, colors[i]);
     label(s.score[i], x, 42, 18, colors[i]);
     const meterX = x - HUD.meterWidth / 2;
@@ -255,6 +348,7 @@ export function draw(s, t) {
       rect(left, top + HUD.icon + 2, HUD.icon, 2, "#494464");
       rect(left, top + HUD.icon + 2, HUD.icon * ratio, 2, frame);
     });
+    layer = c;
     if (p.defense) rect(i ? WIDTH - 4 : 0, 0, 4, HEIGHT, "#be91ff");
     if (p.shield)
       rect(i ? WIDTH - HUD.barWidth : 0, 0, HUD.barWidth, HEIGHT, colors[i]);
@@ -438,6 +532,7 @@ export function draw(s, t) {
     c.drawImage(mask.canvas, 0, 0);
   }
   if (s.phase === "play") {
+    layer = hud;
     const pop = age < SMASH_FX && hit.type !== "hit";
     rect(192, 250, 96, 20, "#12132ed9");
     label(
@@ -448,19 +543,26 @@ export function draw(s, t) {
       pop ? "#ffdb58" : "white",
     );
   }
+  if (t - bonus?.t < NOTICE) {
+    layer = hud;
+    rect(176, 23, 128, 18, "#11112af0");
+    label(bonus.name, 240, 36, 7, colors[bonus.side], 124);
+    layer = c;
+  }
   if (s.phase === "break" && s.round) {
     rect(60, 106, 360, 56, "#13112b");
     label(s.round.name, 240, 129, 10, "#ffdb58");
-    label(s.round.description, 240, 149, 6, "white");
+    label(s.round.description, 240, 149, 6, "white", 350);
   }
   if (s.phase === "count") {
     const def = registry.get(s.paddles[0].special);
     rect(40, 79, 400, 114, "#25234b");
     glyph(def.sprite, 230, 88, "#ffdb58", 3);
-    label("W tym meczu: " + def.name, 240, 129, 12, "#ffdb58", 390);
+    label("Supermoc meczu: " + def.name, 240, 129, 12, "#ffdb58", 390);
     label(def.description, 240, 146, 8, "white", 384);
     label(Math.ceil(s.ticks / HZ), 240, 182, 26, "white");
   }
+  layer = c;
   const elapsed = t - point?.t;
   if (elapsed < FX.celebrate)
     sprite(

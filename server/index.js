@@ -19,7 +19,8 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { Server } from "socket.io";
 import { HZ, SEND, RETURN, MAX_STEPS } from "../public/shared/config.js";
-import { arm, game, tick, countdown, playersConnected } from "./game.js";
+import { pick } from "./draft.js";
+import { arm, game, tick, playersConnected } from "./game.js";
 
 export function createApp(db = memory()) {
   const app = express();
@@ -121,6 +122,7 @@ export function createApp(db = memory()) {
         nick,
         avatar: user?.avatar || {},
         id: user?.id,
+        elo: user?.elo,
         token: randomUUID(),
         input: { ...room.state.paddles[side] },
         lobby: side === 1 && data.lobby === true,
@@ -144,6 +146,10 @@ export function createApp(db = memory()) {
           playersConnected(room.state);
       };
       start();
+      socket.on("draftPick", (data) => {
+        if (ps.every((p) => p?.online) && !room.state.mousePaused)
+          pick(room.state, side, data?.id);
+      });
       socket.on("ready", () => {
         if (room.state.phase !== "waiting") return;
         player.lobby = false;
@@ -153,7 +159,7 @@ export function createApp(db = memory()) {
         if (
           !ps[1]?.bot ||
           typeof value !== "boolean" ||
-          room.state.phase === "over"
+          !["play", "break", "count"].includes(room.state.phase)
         )
           return;
         room.state.mousePaused = value;
@@ -209,9 +215,13 @@ export function createApp(db = memory()) {
         player.ready = true;
         if (ps.every((p) => p.ready)) {
           ps.forEach((p) => (p.ready = !!p.bot));
+          if (room.state.result.change != null)
+            ps.forEach((p, i) => {
+              p.elo += (i ? -1 : 1) * room.state.result.change;
+            });
           room.state = game(room.state.settings);
 
-          countdown(room.state);
+          playersConnected(room.state);
         }
       });
       socket.on("disconnect", () => {
@@ -241,6 +251,7 @@ export function createApp(db = memory()) {
           state,
           players.map((p, i) => p?.input ?? state.paddles[i]),
           emit,
+          players[1]?.bot,
         );
       }
       if (state.phase === "over" && !state.result && !state.saving)
@@ -249,6 +260,7 @@ export function createApp(db = memory()) {
         io.to(code).volatile.emit("state", {
           ...state,
           paused,
+          elos: players.map((p) => p?.elo ?? null),
           avatars: players.map((p) => p?.avatar),
           names: players.map((p) => p?.nick),
           acks: players.map((p) => p?.ack ?? 0),

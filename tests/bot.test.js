@@ -45,7 +45,7 @@ import { once } from "node:events";
 import { io } from "socket.io-client";
 test(
   "bot czeka po utracie myszy i wznawia odliczanie",
-  { timeout: 4000 },
+  { timeout: 9000 },
   async (t) => {
     const app = createApp();
     app.http.listen(0, "127.0.0.1");
@@ -55,11 +55,17 @@ test(
       c.disconnect();
       await app.io.close();
     });
-    c.emit("join", { nick: "Duck", botLevel: "hard" });
+    c.emit("join", {
+      nick: "Duck",
+      botLevel: "hard",
+      settings: { bonuses: "off" },
+    });
     await once(c, "joined");
-    c.emit("mousePause", true);
+
     const next = async () => (await once(c, "state"))[0];
     let s = await next();
+    while (s.phase !== "count") s = await next();
+    c.emit("mousePause", true);
     while (!s.mousePaused) s = await next();
     assert.ok(s.paused);
     assert.equal((await next()).ticks, s.ticks);

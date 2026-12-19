@@ -151,3 +151,15 @@ export const ELO_K = 32,
   TOP = 50,
   RECENT = 30;
 export const SENSITIVITY = { min: 0.5, max: 2, step: 0.1, default: 1 };
+export const MODES = {
+    ban: "Banowanie",
+    pick: "Wybieranie",
+    random: "Losowe",
+    off: "Wyłączone",
+  },
+  DRAFT_SIZE = 4,
+  TURN = 20 * HZ,
+  BOT_MIN = HZ,
+  BOT_MAX = 2 * HZ,
+  INTRO = 4 * HZ,
+  IMPACT = HZ;

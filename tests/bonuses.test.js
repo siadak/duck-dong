@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { game, tick } from "../server/game.js";
+import { game, tick, playersConnected } from "../server/game.js";
 import {
   grant,
   collect,
@@ -55,7 +55,13 @@ test("zebranie przez ostatniego odbijającego i niezależne wygasanie", () => {
 });
 test("spawn, limit i wyłączenie bonusów oraz ściany", () => {
   for (const enabled of [false, true]) {
-    const { s, b, step } = rally({ wall: enabled, bonuses: enabled });
+    const { s, b, step } = rally({
+      wall: enabled,
+      bonuses: enabled ? "random" : "off",
+    });
+    s.phase = "waiting";
+    playersConnected(s);
+    s.phase = "play";
     assert.ok(s.spawn >= 8 * HZ && s.spawn <= 15 * HZ);
     for (let i = 0; i < 120 * HZ; i++) advanceBonuses(s);
     assert.ok(

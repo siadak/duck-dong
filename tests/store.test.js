@@ -34,7 +34,7 @@ for (const mode of ["memory", "postgres"])
       assert.equal(await db.resolve(key), undefined);
     },
   );
-import { game } from "../server/game.js";
+import { game, playersConnected } from "../server/game.js";
 import { finish, forfeit, elo } from "../server/results.js";
 for (const mode of ["memory", "postgres"])
   test(
@@ -50,7 +50,8 @@ for (const mode of ["memory", "postgres"])
       t.after(() => db.close());
       const a = await db.register("Ala", randomUUID(), "x"),
         b = await db.register("Ola", randomUUID(), "x");
-      const s = game();
+      const s = game({ bonuses: "random" });
+      playersConnected(s);
       s.score = [7, 3];
       s.phase = "over";
       await Promise.all([finish(db, [a, b], s), finish(db, [a, b], s)]);
@@ -58,6 +59,10 @@ for (const mode of ["memory", "postgres"])
       assert.equal((await db.find(a.nick_lower)).elo, 1016);
       assert.equal((await db.find(b.nick_lower)).losses, 1);
       assert.equal((await db.history(b.id))[0].change, -16);
+      const { settings } = (await db.history(b.id))[0];
+      assert.deepEqual(settings.draft, s.settings.draft);
+      assert.deepEqual(settings.pool, s.settings.pool);
+      assert.equal(settings.pool.length, 4);
       const bot = game();
       bot.score = [1, 7];
       bot.phase = "over";

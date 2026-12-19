@@ -116,3 +116,54 @@ export function musicControl(button) {
   for (const event of ["pointerdown", "keydown"])
     document.addEventListener(event, unlock, { once: true });
 }
+import { INTRO, IMPACT, HZ } from "../shared/config.js";
+function drum(level) {
+  const t = ctx.currentTime,
+    osc = ctx.createOscillator(),
+    gain = ctx.createGain();
+  osc.frequency.setValueAtTime(175, t);
+  osc.frequency.exponentialRampToValueAtTime(44, t + 0.12);
+  gain.gain.setValueAtTime(level, t);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.38);
+  osc.connect(gain).connect(ctx.destination);
+  osc.start(t);
+  osc.stop(t + 0.4);
+}
+function noise(length, frequency, level) {
+  const t = ctx.currentTime,
+    source = ctx.createBufferSource(),
+    filter = ctx.createBiquadFilter(),
+    gain = ctx.createGain();
+  const buffer = ctx.createBuffer(
+    1,
+    Math.ceil(ctx.sampleRate * length),
+    ctx.sampleRate,
+  );
+  const samples = buffer.getChannelData(0);
+  for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+  source.buffer = buffer;
+  filter.type = "highpass";
+  filter.frequency.value = frequency;
+  gain.gain.setValueAtTime(level, t);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + length);
+  source.connect(filter).connect(gain).connect(ctx.destination);
+  source.start();
+}
+export function percussion(s, prev, count) {
+  if (!ctx || muted || s.paused) return;
+  if (count) drum(0.32);
+  if (s.phase === "play" && prev?.phase === "count") {
+    drum(0.48);
+    noise(0.55, 4900, 0.18);
+  }
+  if (s.phase !== "intro") return;
+  const age = INTRO - s.ticks,
+    last = prev?.phase === "intro" ? INTRO - prev.ticks : -1;
+  if (age >= IMPACT) {
+    if (last < IMPACT) {
+      drum(0.55);
+      noise(0.9, 5200, 0.24);
+    }
+  } else if (Math.floor((age * 12) / HZ) !== Math.floor((last * 12) / HZ))
+    noise(0.13, 950, 0.06 + (0.2 * age) / IMPACT);
+}

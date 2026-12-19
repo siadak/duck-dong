@@ -23,6 +23,13 @@ Bez `DATABASE_URL` serwer ostrzega o użyciu pamięci. Restart usuwa wtedy takż
 - **Graj z botem** pozwala wybrać łatwy, średni lub trudny poziom i te same reguły. Rewanż zachowuje ustawienia.
 - Po rozłączeniu wróć przez ten sam link w tym samym profilu przeglądarki przed upływem 30 s. Później tracisz mecz walkowerem. Mecze dwóch zalogowanych graczy zmieniają Elo. Bot trafia tylko do historii. Mecze z gościem są poza statystykami.
 
+## Draft i pojedynek w wersji 0.4.0
+Gospodarz wybiera tryb bonusów. **Banowanie** domyślnie usuwa 4 z 15 bonusów, **Wybieranie** pozostawia tylko 4 wskazane. **Losowe** losuje cztery bez draftu, a **Wyłączone** wyłącza bonusy. Gwiazdki pozostają dostępne.
+
+W drafcie zaczyna gospodarz. Każdy wykonuje po dwa ruchy na zmianę. Najedź na bonus, kliknij kafelek i zatwierdź przyciskiem **Zbanuj** lub **Wybierz**. Po 20 s serwer losuje ruch. Bot odpowiada po 1–2 s. Rozłączenie zatrzymuje zegar. Rewanż rozpoczyna nowy draft lub losowanie.
+
+Przed odliczaniem przez 4 s zobaczysz pojedynek awatarów, supermoc meczu i podsumowanie bonusów. Plansza skaluje się całkowicie, gdy mieści się co najmniej 960 × 540 px wraz z interfejsem. Osobna warstwa napisów uwzględnia gęstość pikseli ekranu.
+
 ## Sterowanie
 Kliknij planszę, aby przejąć mysz. Pierwsze kliknięcie nie wywołuje ataku. Czułość 0,5–2,0 ustawisz w profilu albo przed utworzeniem pokoju. Przeglądarka zapamiętuje czułość i niezależne przełączniki muzyki oraz dźwięków. Muzyka rusza po interakcji ze stroną.
 

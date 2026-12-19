@@ -61,7 +61,7 @@ export async function postgres(pool) {
     async history(id) {
       return (
         await query(
-          `select p.nick,p.avatar,m.bot_level,m.created_at,
+          `select p.nick,p.avatar,m.bot_level,m.created_at,m.settings,
  case when m.player1_id=$1 then score1 else score2 end as mine,
  case when m.player1_id=$1 then score2 else score1 end as theirs,
  (m.player1_id=$1)=(m.winner=0) as win,
