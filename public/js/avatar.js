@@ -68,7 +68,9 @@ export function avatar(c, a, x, y, withBadge = true) {
     );
   const [, badge, color] = badges[a?.badge] || [];
   if (withBadge && badge)
-    layer(badge.split("/"), 18, 4, () => color || "#ffdb58");
+    layer(badge.split("/"), 18, 4, (ch) =>
+      ch === "w" ? "#fff" : color || "#ffdb58",
+    );
 }
 export function portrait(a) {
   const el = document.createElement("canvas");
