@@ -32,7 +32,16 @@ export function tournaments(io, db, auth, rooms) {
   function publish(t) {
     const players = t.players
       .filter((p) => !p.removed)
-      .map((p) => ({ ...p, online: online.has(p.player_id) }));
+      .map((p) => ({
+        ...p,
+        online:
+          online.has(p.player_id) ||
+          t.matches.some((m) =>
+            rooms
+              .get(m.room_code)
+              ?.players.some((q) => q.online && q.id === p.player_id),
+          ),
+      }));
     const groups = [...new Set(players.map((p) => p.group).filter(Boolean))]
       .sort()
       .map((group) => ({ group, rows: standings(t, group) }));
@@ -43,6 +52,7 @@ export function tournaments(io, db, auth, rooms) {
     if (
       !socket.data.mobile &&
       m.status === "ready" &&
+      m.ready_at <= Date.now() &&
       sides(m).includes(id) &&
       !rooms.get(m.room_code)?.players.some((p) => p.id === id && p.online)
     )
@@ -152,6 +162,17 @@ export function tournaments(io, db, auth, rooms) {
           publish(t);
           return {};
         }
+        if (action === "chat" && socket.rooms.has("t:" + code)) {
+          const next = structuredClone(t);
+          const author = (socket.data.author ??= {
+            uid: socket.id,
+            nick: p?.nick ?? "Widz",
+          });
+          if (!post(next, data.text, author))
+            throw Error("Do 200 znaków, raz na sekundę");
+          await save(next);
+          return {};
+        }
         if (socket.data.mobile || !p) throw Error("Zaloguj się na komputerze");
         const next = registration(t, p, action, target, now);
         if (action === "start") post(next, "Turniej rozpoczęty!");
@@ -224,6 +245,7 @@ export function tournaments(io, db, auth, rooms) {
   io.httpServer.once("close", () => clearInterval(timer));
   check();
   return {
+    presence: (code) => publish(cups.get(code)),
     ensure: () => schedule(ensure),
     store(room) {
       return {

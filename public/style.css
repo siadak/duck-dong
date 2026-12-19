@@ -1207,3 +1207,132 @@ button:disabled {
   background: #504873;
   color: white;
 }
+#cup {
+  scrollbar-color: #7868a9 #181734;
+  scrollbar-width: thin;
+}
+#cup h2 {
+  line-height: 1.55;
+  font-size: 16px;
+  margin: 0.6em 0;
+}
+#cup .portrait {
+  width: 34px;
+  margin-right: 6px;
+  image-rendering: pixelated;
+}
+#cup small {
+  color: #c8c0eb;
+}
+#cup .cupFormat,
+#cup .winner,
+#cup .system {
+  color: #ffdb58;
+}
+#cup .leagues {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(310px, 100%), 1fr));
+  gap: 16px;
+}
+#cup table {
+  width: 100%;
+  border-collapse: collapse;
+  font: 14px/1.6 system-ui;
+}
+#cup td {
+  padding: 4px;
+  text-align: right;
+}
+#cup td:first-child {
+  text-align: left;
+}
+#cup tr:first-child {
+  color: #50ecd7;
+}
+#cup tr:nth-child(even),
+.cupLine:nth-child(even) {
+  background: #262443;
+}
+#cup .bracket {
+  display: flex;
+  gap: 22px;
+  overflow: auto;
+  scrollbar-color: #7868a9 #181734;
+  padding: 10px 0;
+}
+.bracket > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  gap: 14px;
+  min-width: 215px;
+}
+.pair,
+.nextGame {
+  padding: 10px;
+  background: #282349;
+  border: 2px solid #554f80;
+  box-shadow: 3px 3px #09091c;
+}
+.pair {
+  position: relative;
+}
+.pair:after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 100%;
+  width: 24px;
+  border-top: 2px solid #554f80;
+}
+.bracket > div:last-child .pair:after {
+  display: none;
+}
+.pair.live,
+.nextGame {
+  border-color: #50ecd7;
+}
+.pair.champion {
+  border-color: #ffdb58;
+}
+.pair div,
+.cupLine,
+.nextGame {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cupLine,
+.nextGame {
+  flex-wrap: wrap;
+  padding: 8px;
+}
+.nextGame {
+  margin: 12px 0;
+}
+.cupLine span,
+.pair span,
+.nextGame div {
+  flex: 1;
+}
+#cupChat div[role="log"] {
+  height: 9em;
+  overflow: auto;
+  background: #0d0e25;
+  padding: 10px;
+}
+#cupChat input {
+  width: 70%;
+  font-size: 16px;
+}
+@media not (pointer: fine) {
+  section:has(#cup:not([hidden])) {
+    min-height: 75dvh;
+  }
+  #cup {
+    font-size: 14px;
+  }
+  .cupLine small {
+    flex-basis: 100%;
+  }
+}

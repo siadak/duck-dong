@@ -1,3 +1,5 @@
+import { portrait } from "./avatar.js";
+import { stageName } from "../shared/cup.js";
 import { player } from "./account.js";
 import { spectatorOnly } from "./device.js";
 import { play, unlock } from "./audio.js";
@@ -116,7 +118,37 @@ export function cupUI({ setup, rules }) {
       }
     });
   };
+  const chat = $("#cupChat"),
+    log = chat.querySelector("div");
+  chat.onsubmit = (e) => {
+    e.preventDefault();
+    const input = chat.querySelector("input");
+    send("chat", { text: input.value }, () => (input.value = ""));
+  };
   socket.on("cup", (t) => {
+    chat.hidden = false;
+    log.replaceChildren(
+      ...t.chat.map((m) =>
+        el(
+          "div",
+          (m.nick ? m.nick + " · " : "◆ ") + m.text,
+          m.nick ? "" : "system",
+        ),
+      ),
+    );
+    log.scrollTop = log.scrollHeight;
+    const format = {
+      single_elim: "Pojedyncza eliminacja",
+      round_robin: "Każdy z każdym",
+      groups_elim: "Grupy i drabinka",
+    }[t.format];
+    if (
+      modal.open &&
+      !t.matches.some(
+        (m) => m.status === "ready" && m.deadline + m.room_code === lastCall,
+      )
+    )
+      modal.close();
     const mine = t.players.find((q) => q.player_id === player.id),
       owner = player.id === t.owner_id;
     body.replaceChildren(
@@ -125,7 +157,29 @@ export function cupUI({ setup, rules }) {
         "div",
         statuses[t.status] + " · " + t.players.length + "/" + t.max_players,
       ),
-      el("small", rules(t.settings)),
+      el(
+        "div",
+        format +
+          " · " +
+          t.series.toUpperCase() +
+          " · finał " +
+          t.final_series.toUpperCase(),
+        "cupFormat",
+      ),
+      el(
+        "small",
+        rules(t.settings) +
+          " · Rundy " +
+          {
+            off: "wyłączone",
+            all: "wszystkie",
+            random: "losowe",
+            selected: t.settings.selected.join(", "),
+          }[t.settings.rounds] +
+          " · " +
+          t.settings.frequency,
+      ),
+      el("br"),
     );
     const link = el("input");
     link.readOnly = true;
@@ -162,9 +216,12 @@ export function cupUI({ setup, rules }) {
           }),
         );
     }
+    if (t.matches.length) drawCup(t, body, canPlay());
     body.append(el("h3", "Uczestnicy"));
     for (const p of t.players) {
       const line = el("div", (p.online ? "● " : "○ ") + p.nick);
+      line.prepend(portrait(p.avatar));
+      if (p.final_place) line.append(" · miejsce " + p.final_place);
       if (owner && canPlay() && t.status === "registration")
         line.append(
           button("Usuń", () => send("remove", { target: p.player_id })),
@@ -205,4 +262,139 @@ export function cupUI({ setup, rules }) {
     return !!code;
   };
   return create;
+}
+function drawCup(t, root, playable) {
+  const profile = (id) => t.players.find((p) => p.player_id === id);
+  const champion = t.players.find((p) => p.final_place === 1);
+  const sides = (m) => [m.player1_id, m.player2_id],
+    finished = (m) => ["done", "walkover"].includes(m.status);
+  const mine = (m) => sides(m).includes(player.id);
+  const enter = (m) => location.assign("/?room=" + m.room_code);
+  const names = (m) =>
+    sides(m)
+      .map((id) => profile(id)?.nick ?? (finished(m) ? "wolny los" : "…"))
+      .join("  vs  ");
+  const next = t.matches
+    .filter((m) => mine(m) && !finished(m))
+    .sort(
+      (a, b) =>
+        Number(a.status === "pending") - Number(b.status === "pending") ||
+        a.round - b.round,
+    )[0];
+  const action = (m) =>
+    mine(m) && playable && ["ready", "live"].includes(m.status)
+      ? button("Graj", () => enter(m))
+      : m.status === "live"
+        ? button("Oglądaj", () => enter(m))
+        : null;
+  const state = (m) =>
+    ({
+      ready: "Gotowy",
+      live: "W grze",
+      pending: "Nadchodzący",
+      done: "Koniec",
+      walkover: "Walkower",
+    })[m.status];
+  if (next) {
+    const card = el("div", null, "nextGame");
+    card.append(
+      el("b", "Twój następny mecz"),
+      el("div", stageName(next) + " · " + names(next) + " · " + state(next)),
+    );
+    const b = action(next);
+    if (b) card.append(b);
+    root.append(card);
+  }
+  if (champion) root.append(el("h3", "★ Zwycięzca · " + champion.nick));
+  const tables = el("div", null, "leagues");
+  for (const { group, rows } of t.groups) {
+    const box = el("div"),
+      table = el("table");
+    box.append(
+      el("h3", t.format === "round_robin" ? "Tabela" : "Grupa " + group),
+    );
+    const head = table.insertRow();
+    for (const name of ["Gracz", "Pkt", "Bilans", "Gole"])
+      head.insertCell().textContent = name;
+    for (const p of rows) {
+      const row = table.insertRow();
+      row.insertCell().append(portrait(p.avatar), p.nick);
+      for (const key of ["points", "diff", "goals"])
+        row.insertCell().textContent = p[key];
+    }
+    box.append(table);
+    tables.append(box);
+  }
+  root.append(tables);
+  const bracket = el("div", null, "bracket"),
+    rounds = new Map();
+  for (const m of t.matches
+    .filter((m) => m.stage !== "group")
+    .sort((a, b) => a.round - b.round || a.slot - b.slot)) {
+    if (!rounds.has(m.round)) {
+      const column = el("div");
+      rounds.set(m.round, column);
+      bracket.append(column);
+    }
+    const card = el(
+      "div",
+      null,
+      "pair " +
+        m.status +
+        (champion && m.winner_id === champion.player_id ? " champion" : ""),
+    );
+    card.append(
+      el(
+        "small",
+        stageName(m) +
+          " · " +
+          m.series.toUpperCase() +
+          (m.status === "live" ? " ● LIVE" : ""),
+      ),
+    );
+    sides(m).forEach((id, i) => {
+      const p = profile(id),
+        line = el("div", null, id && m.winner_id === id ? "winner" : "");
+      line.append(
+        p ? portrait(p.avatar) : "–",
+        el("span", p?.nick ?? (finished(m) ? "Wolny los" : "Czekamy")),
+        el("b", m["wins" + (i + 1)]),
+      );
+      card.append(line);
+    });
+    rounds.get(m.round).append(card);
+  }
+  if (rounds.size) root.append(el("h3", "Drabinka"), bracket);
+  for (const [caption, states] of [
+    ["Trwające", ["live"]],
+    ["Gotowe", ["ready"]],
+    ["Nadchodzące", ["pending"]],
+    ["Zakończone", ["done", "walkover"]],
+  ]) {
+    const matches = t.matches.filter((m) => states.includes(m.status));
+    if (!matches.length) continue;
+    root.append(el("h3", caption));
+    for (const m of matches) {
+      const line = el("div", null, "cupLine");
+      line.append(
+        el("small", stageName(m) + " · " + m.series.toUpperCase()),
+        el("span", names(m)),
+        el(
+          "b",
+          m.wins1 + ":" + m.wins2 + (m.status === "walkover" ? " WO" : ""),
+        ),
+      );
+      const b = action(m);
+      if (b) line.append(b);
+      if (finished(m))
+        line.append(
+          el(
+            "small",
+            m.games.map((g) => g.join(":")).join("  ") +
+              (m.winner_id ? "  ✓ " + profile(m.winner_id).nick : ""),
+          ),
+        );
+      root.append(line);
+    }
+  }
 }

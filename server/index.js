@@ -206,6 +206,7 @@ export function createApp(db = memory()) {
       clearTimeout(player.timer);
       delete player.deadline;
       player.online = true;
+      if (room.cup) cups.presence(room.cup);
       player.socket = socket;
       if (side >= 0) room.state.mousePaused = false;
       player.ack = 0;
@@ -388,6 +389,7 @@ export function createApp(db = memory()) {
       socket.on("disconnect", () => {
         if (!rooms.has(code)) return;
         player.online = false;
+        if (room.cup) cups.presence(room.cup);
         if (
           room.cup &&
           side >= 0 &&
