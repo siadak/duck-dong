@@ -1144,3 +1144,48 @@ button:disabled {
 #problem {
   color: #ff997e;
 }
+#cup {
+  position: absolute;
+  inset: 0;
+  background: #14132d;
+  color: #ece7ff;
+  overflow: auto;
+  padding: 2%;
+  font: 16px/1.5 system-ui;
+  z-index: 3;
+  overflow-wrap: anywhere;
+}
+#cup button,
+#cup input,
+#cupOptions input {
+  width: auto;
+  max-width: 100%;
+  margin: 4px;
+  padding: 0.55em 0.85em;
+  font: 600 14px system-ui;
+}
+#cup h3 {
+  color: #50ecd7;
+  margin: 1em 0 0.4em;
+}
+#cupOptions {
+  grid-column: 1/-1;
+  border: 1px solid #625889;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  padding: 8px;
+}
+#cupOptions input {
+  min-width: 0;
+  width: 58%;
+}
+#menu button {
+  margin-top: 0.55em;
+}
+#cup output {
+  color: #ff997e;
+}
+#cupExit {
+  display: block;
+}

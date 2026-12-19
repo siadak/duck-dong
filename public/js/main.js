@@ -160,6 +160,7 @@ $("#settings").onclick = () => {
 };
 form.onsubmit = (e) => {
   e.preventDefault();
+  if (!$("#cupOptions").disabled) return createCup(form, readOptions());
   if (form.classList.contains("editing")) {
     socket.emit("configure", readOptions());
     closeSettings();
@@ -553,6 +554,8 @@ for (const kind of ["history", "ranking", "statistics", "best"])
     records(kind);
   };
 function showMenu() {
+  $("#cupOptions").hidden = $("#cupOptions").disabled = true;
+  $("#setup h2").textContent = "Ustawienia gry";
   $("#records").hidden = true;
   form.hidden = true;
   $("#editor").hidden = true;
@@ -589,7 +592,19 @@ $("#profile").onclick = () => {
 for (const back of document.querySelectorAll(".back"))
   back.onclick = () =>
     form.classList.contains("editing") ? closeSettings() : showMenu();
+import { cupUI } from "./cup.js";
+const createCup = cupUI({
+  rules,
+  setup: () => {
+    setup(false);
+    setOptions(CLASSIC);
+    $("#cupOptions").hidden = $("#cupOptions").disabled = false;
+    $("#setup h2").textContent = "Nowy turniej";
+    $("#go").textContent = "Utwórz turniej";
+  },
+});
 account(() => {
+  if (createCup.init(code)) return;
   if (code) {
     $("#levelLabel").hidden = true;
     form.requestSubmit();

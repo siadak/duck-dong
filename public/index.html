@@ -79,7 +79,8 @@
             maxlength="6"
           /><button class="alt">Dołącz kodem</button>
         </form>
-        <button id="bot">Graj z botem</button>
+        <button id="cups">Turnieje</button
+        ><button id="bot">Graj z botem</button>
         <div class="row">
           <button id="best" class="alt">Rekordy</button
           ><button id="ranking" class="alt">Ranking</button
@@ -88,9 +89,45 @@
         <button class="help alt">Jak grać?</button
         ><button id="profile" class="alt">Profil i awatar</button>
       </div>
+      <div id="cup" hidden>
+        <div id="cupBody"></div>
+        <output role="alert"></output
+        ><button class="alt" id="cupExit">Wróć do menu</button>
+      </div>
       <form id="setup" hidden>
         <h2>Ustawienia gry</h2>
         <div class="fields">
+          <fieldset hidden disabled id="cupOptions">
+            <label>Nazwa<input name="cupName" maxlength="50" required /></label
+            ><label
+              >Gracze do<input
+                name="capacity"
+                type="number"
+                min="4"
+                max="32"
+                value="8"
+                required
+            /></label>
+            <label
+              >Format<select name="cupFormat">
+                <option value="auto">Auto · liga do 4, potem grupy</option>
+                <option value="single_elim">Pojedyncza eliminacja</option>
+              </select></label
+            >
+            <label
+              >Serie<select name="series">
+                <option>BO1</option>
+                <option>BO3</option>
+              </select></label
+            >
+            <label
+              >Finał<select name="finalSeries">
+                <option>BO1</option>
+                <option selected>BO3</option>
+                <option>BO5</option>
+              </select></label
+            >
+          </fieldset>
           <label id="levelLabel"
             >Poziom bota<select id="level">
               <option value="easy">Łatwy</option>

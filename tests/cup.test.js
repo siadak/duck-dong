@@ -77,3 +77,28 @@ test("tabela: punkty, bilans, zdobyte, bezpośredni, los", () => {
   other.games = [other.player1_id === a ? [2, 5] : [5, 2]];
   assert.equal(row(), a);
 });
+import { create, registration } from "../server/tournament/registration.js";
+const owner = { id: "owner" },
+  options = {
+    name: "Liga",
+    series: "bo3",
+    final_series: "bo5",
+    max_players: 8,
+  };
+test("zapisy, wypisanie, usunięcie, start i odwołanie", () => {
+  assert.throws(() => create({}, options, 0));
+  let t = create(owner, options, 0);
+  const act = (p, a, id) => registration(t, p, a, id, 0);
+  assert.throws(() => act({}, "join"));
+  t = act(owner, "join");
+  t = act(owner, "leave");
+  assert.equal(t.players.length, 0);
+  for (const id of ["A", "B", "C", "D"]) t = act({ id }, "join");
+  assert.throws(() => act({ id: "B" }, "remove", "A"));
+  t = act(owner, "remove", "A");
+  assert.throws(() => act({ id: "A" }, "join"));
+  assert.equal(act(owner, "start").status, "running");
+  t = act({ id: "C" }, "leave");
+  assert.throws(() => act(owner, "start"));
+  assert.equal(act(owner, "cancel").status, "cancelled");
+});

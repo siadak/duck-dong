@@ -1,3 +1,4 @@
+import { tournaments } from "./tournament/service.js";
 import { project, transitions, remember, safeEffect } from "./visibility.js";
 import { connectionError, unavailable } from "./connection.js";
 import { finish, forfeit } from "./results.js";
@@ -85,6 +86,12 @@ export function createApp(db = memory()) {
   const http = createServer(app),
     io = new Server(http, { maxHttpBufferSize: 4096 });
   const rooms = new Map();
+  tournaments(io, db, auth, rooms);
+  app.get("/t/:code", (_, res) =>
+    res.sendFile(
+      fileURLToPath(new URL("../public/index.html", import.meta.url)),
+    ),
+  );
   app.get("/rooms/:code/settings", (req, res) => {
     const room = rooms.get(req.params.code);
     if (!room) return res.sendStatus(404);
