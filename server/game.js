@@ -94,6 +94,7 @@ export function arm(p) {
   }
 }
 export function onHit(b, p, incoming, s) {
+  b.ulti = !!p.armed && ["super", "teleport", "shadow"].includes(p.special);
   if (p.armed) {
     p.uses = (p.uses || 0) + 1;
     specials.get(p.special).apply(b, incoming, p, s);
@@ -153,6 +154,14 @@ export function tick(s, inputs, emit, bot) {
     onHit,
     bonuses,
   );
+  const scorer = s.paddles[winner],
+    ball = s.balls.find((b) => !b.fake);
+  const fromUlti =
+    scorer &&
+    (scorer.giant ||
+      scorer.magnet ||
+      scorer.hurricane ||
+      (ball?.ulti && ball.last === winner));
   for (const b of s.balls) measure(s.stats, b);
   for (const p of s.paddles) s.stats.sides[p.side].ultis = p.uses || 0;
   for (const p of s.paddles) {
@@ -165,6 +174,7 @@ export function tick(s, inputs, emit, bot) {
   for (const p of s.paddles) Object.assign(p, { dashHit: 0, dash: 0 });
   const previous = s.round;
   const points = finishRound(s);
+  if (fromUlti) s.stats.sides[winner].goals += points;
   if (previous) s.stats.sides[winner].points += points;
   s.score[winner] += points;
   s.stats.rally = 0;

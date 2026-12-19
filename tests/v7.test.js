@@ -162,3 +162,35 @@ test("dodatki kibica", () => {
   assert.equal(badges.at(-1)[0], "Bawarskie romby");
   assert.equal(hats.at(-1)[0], "Szalik kibica");
 });
+import { aggregate } from "../server/stats.js";
+import { onHit } from "../server/game.js";
+test("gole z ulti, złoty gol i sumy", () => {
+  for (const id of [
+    "shadow",
+    "teleport",
+    "super",
+    "defense",
+    "magnet",
+    "giant",
+    "hurricane",
+  ]) {
+    const s = game(),
+      p = s.paddles[0],
+      b = s.balls[0];
+    s.phase = "play";
+    s.round = { id: "gold" };
+    p.special = id;
+    if (["magnet", "giant", "hurricane"].includes(id)) p[id] = 1;
+    else {
+      p.armed = 10;
+      onHit(b, p, 500, s);
+    }
+    Object.assign(b, { last: 0, x: 820, vx: 400, stop: 0 });
+    tick(s, s.paddles, () => {});
+    assert.equal(s.stats.sides[0].goals, id === "defense" ? 0 : 2);
+    s.stats.ticks = 12000;
+    const m = { player1_id: "a", winner: 0, settings: { stats: s.stats } };
+    assert.equal(aggregate([m, m], "a").totalTicks, 24000);
+    if (id !== "defense") assert.equal(aggregate([m, m]).goals[0].value, 4);
+  }
+});

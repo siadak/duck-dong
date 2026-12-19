@@ -1,6 +1,10 @@
 import { api, player } from "./account.js";
 import { portrait } from "./avatar.js";
 import { HZ, BOT } from "../shared/config.js";
+function hours(ticks) {
+  const min = Math.floor(ticks / HZ / 60);
+  return Math.floor(min / 60) + " godz. " + (min % 60) + " min";
+}
 export const delta = (n) => (n > 0 ? "+" + n : String(n));
 export async function records(kind) {
   const ranking = kind === "ranking";
@@ -38,6 +42,8 @@ export async function records(kind) {
       ]);
       row(["Najdłuższa wymiana", p.longest]);
       row(["Najszybsza piłka", p.speed + " km/h"]);
+      row(["Łączny czas gry", hours(p.totalTicks)]);
+      row(["Gole z ulti", p.goals]);
       row(["Najdłuższy mecz", clock(p.seconds)]);
       row(["Seria wygranych · najlepsza / obecna", p.best + " / " + p.streak]);
       row(["Ulti w wygranych", p.favorite]);
@@ -51,6 +57,8 @@ export async function records(kind) {
         speed: "Piłka · km/h",
         longest: "Odbicia",
         best: "Seria zwycięstw",
+        goals: "Gole z ulti",
+        totalTicks: "Łączny czas gry",
       })) {
         const heading = table.insertRow().insertCell();
         heading.colSpan = 5;
@@ -62,7 +70,7 @@ export async function records(kind) {
             i + 1,
             portrait(r.avatar),
             r.nick,
-            r.value,
+            key === "totalTicks" ? hours(r.value) : r.value,
             new Date(r.date).toLocaleDateString("pl-PL"),
           ]),
         );
@@ -122,6 +130,7 @@ export function summary(table, s) {
     speed: "Max km/h",
     dashes: "Trafienia z dasha",
     ultis: "Użycia ulti",
+    goals: "Gole z ulti",
     items: "Znajdźki",
     stars: "Gwiazdki",
     points: "Punkty specjalne",

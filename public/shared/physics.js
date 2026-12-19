@@ -261,6 +261,7 @@ export function simulate(s, inputs, dt, emit, onHit = () => false, hooks = {}) {
       } else if (p.defense && (p.side ? b.x >= W - r : b.x <= r)) {
         hooks.endFlight?.(s, b);
 
+        b.ulti = false;
         b.vx *= -1;
         b.last = p.side;
         emit("wall", b);
