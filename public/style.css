@@ -1035,3 +1035,19 @@ button:disabled {
   font-size: 1.2em;
   line-height: 1;
 }
+#emoteSetting {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  margin: 0.55em 0;
+  color: #50ecd7;
+}
+#emoteSetting input {
+  margin: 0;
+  width: auto;
+  accent-color: #50ecd7;
+}
+#legend {
+  gap: 0.4em;
+  flex-wrap: wrap;
+}

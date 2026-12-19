@@ -20,7 +20,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { Server } from "socket.io";
 import { HZ, SEND, RETURN, MAX_STEPS } from "../public/shared/config.js";
-import { post, inherit, configure, manage, back } from "./lobby.js";
+import { emote, post, inherit, configure, manage, back } from "./lobby.js";
 import { pick } from "./draft.js";
 import { arm, game, tick, playersConnected } from "./game.js";
 
@@ -178,6 +178,13 @@ export function createApp(db = memory()) {
       }
       socket.emit("history", room.chat);
       say(player.nick + " dołącza do pokoju");
+      socket.on("emote", (index) => {
+        if (
+          ["play", "count", "break"].includes(room.state.phase) &&
+          emote(player, index)
+        )
+          io.to(code).emit("emote", { index, uid: player.uid, side });
+      });
       socket.on("chat", (text) => say(text, player));
       function probe() {
         const start = performance.now();

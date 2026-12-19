@@ -34,3 +34,12 @@ test("przewaga bez limitu i Złota piłka", () => {
   assert.deepEqual(s.score, [14, 12]);
   assert.equal(s.phase, "over");
 });
+import { emote } from "../server/lobby.js";
+test("emotki, indeksy i limit na osobę", () => {
+  const p = {};
+  for (const i of [-1, 4, 1.5, "1", null]) assert.ok(!emote(p, i, 0));
+  assert.ok(emote(p, 0, 0));
+  assert.ok(!emote(p, 3, 2999));
+  assert.ok(emote({}, 2, 1));
+  assert.ok(emote(p, 3, 3000));
+});

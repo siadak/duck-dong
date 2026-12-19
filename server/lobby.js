@@ -130,3 +130,15 @@ export function post(room, text, p, now = Date.now()) {
   if (room.chat.length > CHAT_SIZE) room.chat.shift();
   return entry;
 }
+import { EMOTES, EMOTE_DELAY } from "../public/shared/config.js";
+export function emote(player, index, now = Date.now()) {
+  if (
+    !Number.isInteger(index) ||
+    index < 0 ||
+    index >= EMOTES.length ||
+    now - player.lastEmote < EMOTE_DELAY
+  )
+    return false;
+  player.lastEmote = now;
+  return true;
+}

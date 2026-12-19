@@ -190,3 +190,6 @@ export const CLASSIC = Object.freeze({
   special: "ban",
 });
 export const MATCH_NOTICE = 1.5 * HZ;
+export const EMOTES = ["KWAK!", "GG", "TY KURWO!", "🔥"],
+  EMOTE_MS = 1500,
+  EMOTE_DELAY = 3000;

@@ -454,6 +454,13 @@ export function draw(s, t) {
       top = (p.y - len / 2) * scale;
     const path = ghosts[i];
     const alpha = opacity(p, s.viewer);
+    const bubble = bubbles[i];
+    if (!s.replaying && alpha && bubble?.until > t) {
+      const x = Math.min(435, Math.max(45, px)),
+        y = top > 20 ? top - 6 : top + len * scale + 16;
+      rect(x - 42, y - 12, 84, 16, colors[i]);
+      label(bubble.text, x, y, 8, "#100e28", 80);
+    }
     if (!alpha) {
       path.length = 0;
       return;
@@ -734,3 +741,8 @@ export function draw(s, t) {
 }
 import { matchPoints } from "../shared/score.js";
 import { MATCH_NOTICE } from "../shared/config.js";
+import { EMOTE_MS } from "../shared/config.js";
+const bubbles = [];
+export function showEmote(side, text) {
+  bubbles[side] = { text, until: performance.now() + EMOTE_MS };
+}

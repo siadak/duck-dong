@@ -24,6 +24,8 @@ export function play(type) {
     super: SUPER_NOTES,
     star: STAR_NOTES,
     bonus: BONUS_NOTES,
+    quack: [670, 415, 325],
+    emote: [820, 1030],
     tick: [1100],
     accent: [523, 784, 1047],
     hit: [420, 660],
