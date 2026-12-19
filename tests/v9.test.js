@@ -87,3 +87,15 @@ test("od tonu bazowego do oktawy", () => {
   assert.equal(pitch(2 * ULTRA_MAX), 2);
   assert.equal(pitch((START + ULTRA_MAX) / 2), Math.SQRT2);
 });
+import { createApp } from "../server/index.js";
+test("CSP strony i ramki", async (t) => {
+  const { http } = createApp();
+  t.after(() => http.close());
+  await new Promise((r) => http.listen(0, "127.0.0.1", r));
+  const res = await fetch("http://127.0.0.1:" + http.address().port);
+  const policy = res.headers.get("content-security-policy");
+  assert.match(policy, /default-src 'self'/);
+  assert.match(policy, /frame-ancestors 'none'/);
+  assert.match(policy, /ws:\/\/127/);
+  assert.ok(!policy.includes("unsafe-inline"));
+});

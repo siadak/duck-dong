@@ -14,6 +14,7 @@ const { version } = JSON.parse(
 import { rounds } from "./rounds/index.js";
 import { bonuses, icons } from "../public/shared/bonuses/index.js";
 import { dash } from "../public/shared/physics.js";
+import helmet from "helmet";
 import express from "express";
 import { createServer } from "node:http";
 import { randomBytes, randomUUID } from "node:crypto";
@@ -26,6 +27,30 @@ import { skipReplay, arm, game, tick, playersConnected } from "./game.js";
 
 export function createApp(db = memory()) {
   const app = express();
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        useDefaults: false,
+        directives: {
+          defaultSrc: ["'self'"],
+          imgSrc: ["'self'", "data:"],
+          fontSrc: ["'self'"],
+          frameAncestors: ["'none'"],
+          objectSrc: ["'none'"],
+          baseUri: ["'self'"],
+          connectSrc: [
+            "'self'",
+            (req) => {
+              const host = req.headers.host;
+              return /^[a-z0-9.\-:[\]]+$/i.test(host) && host
+                ? "wss://" + host + " ws://" + host
+                : "'self'";
+            },
+          ],
+        },
+      },
+    }),
+  );
   app.use(express.json({ limit: "4kb" }));
   const auth = authRoutes(app, db);
   app.use((err, req, res, next) => {
