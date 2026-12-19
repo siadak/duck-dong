@@ -60,6 +60,14 @@ import { draftScreen } from "./draft.js";
 const draft = draftScreen($("#draft"), catalog.specials, socket);
 const help = guide(catalog);
 import { pixel } from "./guide.js";
+import { PICKUP_RATES, pickupMode } from "../shared/config.js";
+for (const [id, rate] of Object.entries(PICKUP_RATES))
+  $("#pickups").add(
+    new Option(
+      id === "off" ? "Wył." : id + " · " + Math.round(rate * 100) + "%",
+      id,
+    ),
+  );
 import { ROUND_RATES } from "../shared/config.js";
 for (const [id, rate] of Object.entries(ROUND_RATES))
   $("#frequency").add(
@@ -97,7 +105,10 @@ function rules(settings) {
       settings.limit +
       " pkt · przewaga 2 pkt " +
       (settings.advantage ? "wł." : "wył."),
-    "Znajdźki " + (settings.pickups ? "wł." : "wył."),
+    "Znajdźki " +
+      (pickupMode(settings.pickups) === "off"
+        ? "wył."
+        : pickupMode(settings.pickups)),
     "Ściana " + (settings.wall ? "wł." : "wył."),
   ].join(" · ");
 }
@@ -116,7 +127,7 @@ function message(title, detail = "", action = "", handler = null) {
 }
 function readOptions() {
   return {
-    advantage: $("#advantage").value === "on",
+    advantage: $("#advantage").checked,
     special: $("#special").value,
     rounds: $("#rounds").value,
     frequency: $("#frequency").value,
@@ -125,7 +136,7 @@ function readOptions() {
       (e) => e.value,
     ),
     limit: Number($("#limit").value),
-    pickups: $("#pickups").checked,
+    pickups: $("#pickups").value,
     wall: $("#wall").checked,
   };
 }
@@ -134,14 +145,14 @@ function closeSettings() {
   form.classList.remove("editing");
 }
 function setOptions(opts) {
-  for (const key of ["wall", "pickups"]) $("#" + key).checked = opts[key];
+  for (const key of ["wall", "advantage"]) $("#" + key).checked = opts[key];
   $("#rounds").value = opts.rounds;
   $("#rounds").onchange();
   $("#frequency").value = opts.frequency;
   for (const el of document.querySelectorAll("#selection input"))
     el.checked = opts.selected.includes(el.value);
   $("#special").value = opts.special;
-  $("#advantage").value = opts.advantage ? "on" : "off";
+  $("#pickups").value = pickupMode(opts.pickups);
   $("#limit").value = opts.limit;
   form.querySelector(".fields").scrollTop = 0;
 }

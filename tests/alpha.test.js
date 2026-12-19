@@ -49,3 +49,30 @@ test("odblokowanie przy /me i join na istniejących tokenach, bez nadawania inny
   await once(socket, "joined");
   assert.deepEqual((await db.find("graczc")).unlocked_fields, allIds);
 });
+import { game } from "../server/game.js";
+import { delay, advanceBonuses, collect } from "../server/bonuses.js";
+import { CLASSIC } from "../public/shared/config.js";
+test("progi znajdźek, CLASSIC i dwa niezależne obiekty w CHAOS", () => {
+  for (const [mode, rate] of Object.entries({
+    off: 0,
+    RZADKO: 0.25,
+    CLASSIC: 0.5,
+    CZĘSTO: 0.75,
+    CHAOS: 1,
+  })) {
+    for (const r of [0, 0.2499, 0.25, 0.4999, 0.5, 0.7499, 0.75, 0.9999])
+      assert.equal(delay(() => r, mode) !== null, r < rate);
+  }
+  assert.equal(game().settings.pickups, "CLASSIC");
+  assert.equal(CLASSIC.pickups, "CLASSIC");
+  assert.equal(game({ pickups: false }).spawn, null);
+  const s = game({ pickups: "CHAOS" });
+  s.spawn = 1;
+  advanceBonuses(s);
+  s.spawn = 2;
+  advanceBonuses(s);
+  assert.equal(s.items.length, 2);
+  const [first, second] = s.items;
+  collect(s, { ...s.balls[0], x: second.x, y: second.y, last: 0 }, () => {});
+  assert.deepEqual(s.items, [first]);
+});

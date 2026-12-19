@@ -67,7 +67,7 @@ for (const mode of ["memory", "postgres"])
       const { settings } = (await db.history(b.id))[0];
       assert.deepEqual(settings.draft, s.settings.draft);
 
-      assert.equal(settings.pickups, true);
+      assert.equal(settings.pickups, "CLASSIC");
       const bot = game();
       bot.score = [1, 7];
       bot.phase = "over";

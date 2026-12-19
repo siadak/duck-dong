@@ -69,7 +69,7 @@ test("wspólne CLASSIC przy tworzeniu i resecie, role i gotowość", () => {
   assert.deepEqual(CLASSIC, {
     advantage: false,
     wall: true,
-    pickups: true,
+    pickups: "CLASSIC",
     rounds: "all",
     selected: [],
     frequency: "CLASSIC",

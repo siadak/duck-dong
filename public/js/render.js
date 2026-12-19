@@ -240,14 +240,16 @@ function duel(s) {
   label("Ulti meczu: " + def.name, 240, 195, 10, "#ffdb58", 462);
   label(def.description, 240, 210, 8, "white", 460);
   label(
-    s.settings.pickups ? "Znajdźki" : "Bez znajdźek",
+    s.settings.pickups !== "off" ? "Znajdźki" : "Bez znajdźek",
     62,
     16,
     8,
     "white",
     118,
   );
-  if (s.settings.pickups)
+  if (s.settings.pickups !== "off")
+    label(s.settings.pickups, 62, 29, 8, "#50ecd7", 104);
+  if (s.settings.pickups !== "off")
     loot.forEach((d, i) => icon(d.id, 116 + 18 * i, 5, 14));
   const ids = s.settings.pool;
   label(

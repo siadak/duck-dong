@@ -30,6 +30,7 @@ import {
   LIMITS,
   CLASSIC,
 } from "../public/shared/config.js";
+import { pickupMode } from "../public/shared/config.js";
 import { REPLAY_MS, FREEZE_MS } from "../public/shared/config.js";
 import { kmh, simulate, move } from "../public/shared/physics.js";
 const serve = (side) => [
@@ -68,17 +69,14 @@ export function game(options = {}) {
       ...roundSettings(options ?? {}),
       limit: LIMITS.includes(options?.limit) ? options.limit : CLASSIC.limit,
       wall: typeof options?.wall === "boolean" ? options.wall : CLASSIC.wall,
-      pickups:
-        typeof options?.pickups === "boolean"
-          ? options.pickups
-          : CLASSIC.pickups,
+      pickups: pickupMode(options?.pickups),
     },
     effects: [],
     items: [],
     rallyTicks: 0,
     time: 0,
     nextId: 0,
-    spawn: bonuses.delay(),
+    spawn: bonuses.delay(Math.random, options?.pickups),
     round: null,
     wall: null,
     paddles,

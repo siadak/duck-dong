@@ -112,7 +112,7 @@ test("pokój, odmowa, pauza i powrót", { timeout: 18000 }, async (t) => {
     advantage: false,
     special: "random",
     wall: false,
-    pickups: false,
+    pickups: "off",
     rounds: "off",
     selected: [],
     frequency: "CLASSIC",

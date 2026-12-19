@@ -94,7 +94,7 @@ export function guide(data) {
     ],
     [
       "Efekty tła",
-      "Wyłącz je w menu, żeby zatrzymać animacje i wyciszyć efekty boiska po golu. Kłódka oznacza niedostępne boisko. Zakupy są wyłączone.",
+      "Wyłącz je w profilu, żeby zatrzymać animacje i wyciszyć efekty boiska po golu. Kłódka oznacza niedostępne boisko. Zakupy są wyłączone.",
     ],
     ...fields,
   ]);
@@ -105,7 +105,7 @@ export function guide(data) {
     ],
     [
       "1–4",
-      "Wyślij emotkę na 1,5 s nad paletką lub na ławce. Kolejna po 3 s. Emotki innych wyłączysz w menu.",
+      "Wyślij emotkę na 1,5 s nad paletką lub na ławce. Kolejna po 3 s. Emotki innych wyłączysz w profilu.",
     ],
     [
       "Przewaga",
@@ -209,8 +209,8 @@ export function guide(data) {
   ]);
   section("Znajdźki", [
     [
-      "Jedna na wymianę",
-      "Szansa 50% w każdej wymianie. Pojawia się 2–6 s po serwisie, znika po 10 s lub punkcie. Zbiera ostatni odbijający.",
+      "Częstotliwość",
+      "Wył. 0%, Rzadko 25%, CLASSIC 50%, Często 75%, CHAOS 100% i dwie naraz. Znajdźka pojawia się 2–6 s po serwisie, znika po 10 s lub punkcie. Zbiera ostatni odbijający.",
     ],
     ...data.bonuses,
   ]);

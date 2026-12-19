@@ -137,7 +137,7 @@
             /></label>
             <label
               >Format<select name="cupFormat">
-                <option value="auto">Auto · liga do 4, potem grupy</option>
+                <option value="auto">Automatyczny</option>
                 <option value="single_elim">Pojedyncza eliminacja</option>
               </select></label
             >
@@ -162,10 +162,8 @@
               <option value="hard">Trudny</option>
             </select></label
           >
-          <div id="options">
-            <label><input id="pickups" type="checkbox" /> Znajdźki</label>
-            <label><input type="checkbox" id="wall" /> Ściana</label>
-          </div>
+          <label>Znajdźki<select id="pickups"></select></label
+          ><label>Ściana<input type="checkbox" id="wall" /></label>
           <label
             >Rundy specjalne<select id="rounds">
               <option value="all">Wszystkie</option>
@@ -175,7 +173,9 @@
             </select></label
           >
 
-          <label>Częstotliwość rund<select id="frequency"></select></label>
+          <label
+            >Częstotliwość rund specjalnych<select id="frequency"></select
+          ></label>
           <label
             >Mecz do<select id="limit">
               <option>5</option>
@@ -190,11 +190,8 @@
             </select></label
           >
           <label
-            >Przewaga 2 punktów<select id="advantage">
-              <option value="off">Wył.</option>
-              <option value="on">Wł.</option>
-            </select></label
-          >
+            >Przewaga 2 punktów<input id="advantage" type="checkbox"
+          /></label>
           <div id="selection" hidden></div>
         </div>
         <div class="setupActions">

@@ -455,3 +455,81 @@ article h2 {
     flex: auto;
   }
 }
+#setup {
+  padding: 1.55cqw 2cqw;
+  max-height: 97%;
+}
+#setup .fields {
+  gap: 1cqw 2cqw;
+  overflow: auto;
+  align-items: center;
+}
+#setup .fields > label,
+#cupOptions label {
+  display: grid;
+  grid-template-columns: 47% minmax(0, 1fr);
+  align-items: center;
+  min-height: 32px;
+  gap: 0;
+  line-height: 1.5;
+}
+#setup select,
+#setup input:not([type="checkbox"]) {
+  width: 100%;
+  margin: 0;
+  padding: 7px 4px;
+  line-height: 1.5;
+  font-size: inherit;
+  background: #211e40;
+}
+#setup input[type="checkbox"] {
+  justify-self: end;
+}
+#setup select {
+  height: 34px;
+}
+#setup .setupActions {
+  margin-top: 10px;
+  padding-top: 10px;
+}
+#setup .setupActions button {
+  padding: 10px 6px;
+}
+#cupOptions {
+  padding: 7px;
+  gap: 5px 16px;
+  min-width: 0;
+  background: #201e3e;
+}
+#cupOptions label:first-child {
+  grid-column: 1/-1;
+  grid-template-columns: 23% 1fr;
+}
+#cupOptions label {
+  grid-template-columns: 38% 1fr;
+}
+#selection {
+  font-size: inherit;
+  line-height: 1.45;
+  gap: 4px 10px;
+}
+#selection label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 4px;
+  min-width: 0;
+}
+#selection canvas {
+  width: 17px;
+}
+#setup:has(#cupOptions:not([hidden])) .fields {
+  row-gap: 4px;
+}
+#setup:has(#cupOptions:not([hidden])) #selection {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+#setup:has(#cupOptions:not([hidden])) #selection label {
+  font-size: 8px;
+}
