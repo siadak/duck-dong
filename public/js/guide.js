@@ -117,7 +117,7 @@ export function guide(data) {
     ],
     [
       "Powtórka",
-      "Po golu z ulti i po zwycięskim punkcie zobaczysz 1,5 s akcji w zwolnieniu, także ukryte obiekty. Spacja lub Pomiń oddaje głos. Potrzeba obu graczy, bot zgadza się od razu.",
+      "Po golu z ulti i po zwycięskim punkcie zobaczysz ostatnie dwa odbicia (do 4 s akcji) w zwolnieniu z prędkością i nazwą użytej mocy, także ukryte obiekty. Spacja lub Pomiń oddaje głos. Potrzeba obu graczy, bot zgadza się od razu.",
     ],
     [
       "Rozłączenie",
@@ -153,7 +153,7 @@ export function guide(data) {
     ],
     [
       "Role",
-      "Właściciel, Admin i Moderator mogą zmieniać ustawienia i resetują gotowość. Właściciel i Admin przyciskiem ⋯ zarządzają rolami i wyrzucają do zamknięcia pokoju.",
+      "Każdy może przejrzeć Ustawienia pokoju i opisy w zakładkach. Właściciel, Admin i Moderator mogą zmieniać zasady. Zmiana zeruje gotowość. Właściciel i Admin przyciskiem ⋯ zarządzają rolami i wyrzucają do zamknięcia pokoju.",
     ],
     [
       "Czat",

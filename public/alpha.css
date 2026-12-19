@@ -674,3 +674,65 @@ section:has(#replay:not([hidden])) :is(#board, #hud) {
 #replay strong {
   font-size: 1.55cqw;
 }
+
+#guide button.dismiss,
+#cup button.dismiss {
+  position: sticky;
+  float: right;
+  top: 0;
+  right: 0;
+}
+#replay button {
+  min-height: 0;
+}
+#setup.editing:has(#tabs:not([hidden])) {
+  background: #15142f;
+  box-shadow: 0 0 0 100vmax #070619aa;
+}
+section:has(#setup.editing) {
+  overflow: hidden;
+}
+@media not (pointer: fine) {
+  #room .row:first-child {
+    margin-right: 32px;
+    flex-wrap: wrap;
+  }
+  #room .row:first-child button {
+    width: auto;
+    flex: auto;
+    padding: 0.6em;
+  }
+  #room #rules {
+    flex-wrap: wrap;
+    font-size: 8px;
+    gap: 0.6em;
+  }
+  #room #rules i {
+    margin: 0;
+  }
+  #setup.editing {
+    font-size: 9px;
+  }
+  #tabs {
+    gap: 4px;
+  }
+  #tabs button {
+    padding: 4px;
+  }
+  #catalogue {
+    max-height: 55cqw;
+  }
+  #setup .setupActions {
+    flex-wrap: wrap;
+  }
+  #setup #classic {
+    white-space: normal;
+  }
+  #editor .identity output canvas {
+    max-width: 100%;
+    height: auto;
+  }
+  #room span button {
+    min-width: 32px;
+  }
+}

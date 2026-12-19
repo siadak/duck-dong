@@ -149,6 +149,7 @@ function readOnly(value) {
 }
 function closeSettings() {
   if (form.classList.contains("editing")) {
+    $("#room").inert = false;
     $("#tabs").hidden = true;
     $("#tabs button").click();
     readOnly(false);
@@ -178,6 +179,7 @@ $("#classic").onclick = () => {
 };
 $("#settings").onclick = () => {
   $("#setup h2").textContent = "Ustawienia pokoju";
+  $("#room").inert = true;
   $("#tabs").hidden = false;
   $("#tabs button").click();
   readOnly($("#settings").dataset.edit !== "true");

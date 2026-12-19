@@ -150,7 +150,8 @@ export function initUI() {
     b.className = "dismiss";
     b.append(icon("close"));
     b.onclick = fn;
-    root.append(b);
+    if (root.matches("#guide,#cup")) root.prepend(b);
+    else root.append(b);
     return b;
   }
   for (const [selector, action] of panels) {
