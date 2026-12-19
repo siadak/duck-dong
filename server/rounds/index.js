@@ -1,5 +1,6 @@
 import { readdirSync } from "node:fs";
 import {
+  CLASSIC,
   ROUND_RATES,
   RANDOM_ROUNDS,
   ROUND_INTRO,
@@ -30,15 +31,15 @@ export function roundSettings(options = {}) {
       ? "off"
       : ["off", "random", "selected"].includes(options.rounds)
         ? options.rounds
-        : "all";
+        : CLASSIC.rounds;
   const selected = Array.isArray(options.selected)
     ? [...rounds.keys()].filter((id) => options.selected.includes(id))
-    : [];
+    : [...CLASSIC.selected];
   const frequency =
     typeof options.frequency === "string" &&
     Object.hasOwn(ROUND_RATES, options.frequency)
       ? options.frequency
-      : "CLASSIC";
+      : CLASSIC.frequency;
   return { rounds: mode, selected, frequency };
 }
 export function pool(settings, random = Math.random) {

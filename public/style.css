@@ -866,9 +866,22 @@ article:has(#summary:not([hidden])) {
   margin: 0;
   padding: 1cqw;
 }
+.setupActions {
+  grid-template-columns: 1fr 2.4fr 1.6fr;
+  gap: 1cqw;
+}
+.setupActions .back {
+  grid-column: 1;
+  grid-row: 1;
+}
 #go {
+  grid-column: 3;
+  grid-row: 1;
+}
+#classic {
   grid-column: 2;
   grid-row: 1;
+  color: #50ecd7;
 }
 .fields::-webkit-scrollbar {
   width: 7px;

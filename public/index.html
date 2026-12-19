@@ -86,10 +86,8 @@
             </select></label
           >
           <div id="options">
-            <label
-              ><input id="pickups" type="checkbox" checked /> Znajdźki</label
-            >
-            <label><input type="checkbox" checked id="wall" /> Ściana</label>
+            <label><input id="pickups" type="checkbox" /> Znajdźki</label>
+            <label><input type="checkbox" id="wall" /> Ściana</label>
           </div>
           <label
             >Rundy specjalne<select id="rounds">
@@ -104,7 +102,7 @@
           <label
             >Mecz do<select id="limit">
               <option>5</option>
-              <option selected>7</option>
+              <option>7</option>
               <option>11</option>
             </select></label
           >
@@ -121,7 +119,9 @@
           <div id="selection" hidden></div>
         </div>
         <div class="setupActions">
-          <button id="go">Utwórz pokój</button
+          <button id="classic" type="button" class="alt">
+            Przywróć domyślne (CLASSIC)</button
+          ><button id="go">Utwórz pokój</button
           ><button class="back alt" type="button">Wróć</button>
         </div>
       </form>

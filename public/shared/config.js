@@ -179,3 +179,12 @@ export const CHAT_LIMIT = 200,
   CHAT_DELAY = 1000,
   BUBBLE = 3000;
 export const CLICK_WAIT = 10 * HZ;
+export const CLASSIC = Object.freeze({
+  wall: true,
+  pickups: true,
+  rounds: "all",
+  frequency: "CLASSIC",
+  selected: Object.freeze([]),
+  limit: WIN,
+  special: "ban",
+});

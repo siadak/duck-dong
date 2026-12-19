@@ -5,7 +5,15 @@ import { editAvatar, portrait } from "./avatar.js";
 import { account, player } from "./account.js";
 import { NOTICE } from "../shared/config.js";
 import { InputHistory } from "./input-history.js";
-import { SUMMARY, W, H, BUFFER, HZ, RETURN, WIN } from "../shared/config.js";
+import {
+  SUMMARY,
+  W,
+  H,
+  BUFFER,
+  HZ,
+  RETURN,
+  CLASSIC,
+} from "../shared/config.js";
 import {
   controlledMove,
   dash,
@@ -54,7 +62,7 @@ for (const [id, rate] of Object.entries(ROUND_RATES))
   $("#frequency").add(
     new Option(id + " · " + Math.round(rate * 100) + "%", id),
   );
-$("#frequency").value = "CLASSIC";
+
 for (const d of catalog.rounds) {
   const label = document.createElement("label"),
     check = document.createElement("input");
@@ -116,8 +124,7 @@ function closeSettings() {
   form.hidden = true;
   form.classList.remove("editing");
 }
-$("#settings").onclick = () => {
-  const opts = frames.at(-1).s.settings;
+function setOptions(opts) {
   for (const key of ["wall", "pickups"]) $("#" + key).checked = opts[key];
   $("#rounds").value = opts.rounds;
   $("#rounds").onchange();
@@ -126,6 +133,18 @@ $("#settings").onclick = () => {
     el.checked = opts.selected.includes(el.value);
   $("#special").value = opts.special;
   $("#limit").value = opts.limit;
+  form.querySelector(".fields").scrollTop = 0;
+}
+setOptions(CLASSIC);
+$("#classic").onclick = () => {
+  setOptions(CLASSIC);
+  if (form.classList.contains("editing")) {
+    socket.emit("configure", CLASSIC);
+    closeSettings();
+  }
+};
+$("#settings").onclick = () => {
+  setOptions(frames.at(-1).s.settings);
   $("#levelLabel").hidden = true;
   $("#go").textContent = "Zapisz ustawienia";
   form.classList.add("editing");
@@ -234,7 +253,11 @@ socket.on("state", (s) => {
   updateChat(s, side);
   draft(s, side);
   updateLegend(own ?? {}, s.bot);
-  if (s.phase === "waiting") showLobby(s, side);
+  if (s.phase === "waiting") {
+    showLobby(s, side);
+    if ($("#settings").hidden && form.classList.contains("editing"))
+      closeSettings();
+  }
 
   $("#capture").classList.toggle("starting", s.phase === "start");
   mouse.update(

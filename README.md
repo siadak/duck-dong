@@ -23,7 +23,7 @@ Bez `DATABASE_URL` serwer ostrzega o użyciu pamięci. Restart usuwa wtedy takż
 - **Graj z botem** pozwala wybrać łatwy, średni lub trudny poziom i te same reguły. Rewanż zachowuje ustawienia.
 - Po rozłączeniu wróć przez ten sam link w tej samej karcie przed upływem 30 s. Później tracisz mecz walkowerem. Mecze dwóch zalogowanych graczy zmieniają Elo. Mecze z botem są w historii i statystykach. Mecze z gościem są poza statystykami.
 
-## Pokój i losowanie w wersji 0.7.0
+## Pokój i losowanie w wersji 0.8.0
 
 Gospodarz zajmuje A. Link lub kod prowadzi do poczekalni dla 8 widzów. Wybierz wolną drużynę A lub B i kliknij **Gotowy**. Zmiana miejsca zeruje gotowość. Gdy obaj gracze są gotowi, zaczyna się mecz. Widzowie oglądają wszystkie fazy bez sterowania. Ich rozłączenie nie pauzuje gry. Po meczu gracz może od razu wybrać **Wróć do lobby**. Pozostali oglądają wynik do własnego kliknięcia lub przez 15 s. Menu i zamknięcie karty w lobby zwalniają miejsce. Rewanż wymaga ponownej gotowości. Bot pomija lobby.
 
@@ -34,6 +34,10 @@ W trybie **Bany** obaj gracze jednocześnie wykluczają po jednym z 7 ulti przez
 W lobby Właściciel, Admin i Moderator zmieniają wszystkie reguły gry. Zmiana zeruje gotowość obu stron. Właściciel i Admin mogą nadawać i odbierać role Admina i Moderatora oraz wyrzucać uczestników przyciskiem **⋯**. Właściciel jest chroniony. Blokada do zamknięcia pokoju obejmuje ID profilu lub token gościa. Po odejściu właściciela uprawnienia przejmuje najstarszy stażem Admin, następnie Moderator, gracz A, B lub pierwszy widz.
 
 Czat przechowuje 50 ostatnich wpisów wraz z komunikatami systemowymi. Możesz wysłać do 200 znaków raz na sekundę. W meczu Enter otwiera czat gracza i zwalnia mysz. Widzowie mają otwarty czat przy ławce. Kaczki podskakują po golu i pokazują początki wiadomości przez 3 s.
+
+### Przywracanie ustawień
+
+W dwukolumnowym panelu wybierz **Przywróć domyślne (CLASSIC)**. Włącza to znajdźki i ścianę, ustawia wszystkie rundy z częstotliwością CLASSIC (25%), limit 7 punktów i bany ulti. Czułość myszy i poziom bota pozostają bez zmian. Przy tworzeniu gry zatwierdź ustawienia dolnym przyciskiem. W lobby reset działa natychmiast dla Właściciela, Admina i Moderatora. Faktyczna zmiana usuwa gotowość i trafia do czatu.
 
 ### Pula rund
 

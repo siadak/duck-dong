@@ -63,3 +63,41 @@ test("ULTRA – paletka, cegła, ekstrapolacja i statystyki", () => {
   assert.ok(b.vx < 0);
   assert.equal(s.wall.bricks[0], 0);
 });
+import { CLASSIC } from "../public/shared/config.js";
+import { configure } from "../server/lobby.js";
+test("wspólne CLASSIC przy tworzeniu i resecie, role i gotowość", () => {
+  assert.deepEqual(CLASSIC, {
+    wall: true,
+    pickups: true,
+    rounds: "all",
+    selected: [],
+    frequency: "CLASSIC",
+    limit: 7,
+    special: "ban",
+  });
+  assert.deepEqual(game().settings, CLASSIC);
+  for (const role of ["member", "mod", "admin", "owner"]) {
+    const p = { role, online: true, ready: true },
+      q = { online: true, ready: true };
+    const room = {
+      state: game({
+        rounds: "selected",
+        selected: ["gold"],
+        special: "super",
+        limit: 11,
+        wall: false,
+        pickups: false,
+        frequency: "CHAOS",
+      }),
+      players: [p, q],
+      viewers: new Set(),
+    };
+    assert.equal(configure(room, p, CLASSIC), role !== "member");
+    assert.equal(p.ready, role === "member");
+    assert.equal(q.ready, p.ready);
+    if (role !== "member") {
+      assert.deepEqual(room.state.settings, CLASSIC);
+      assert.equal(configure(room, p, CLASSIC), false);
+    }
+  }
+});
