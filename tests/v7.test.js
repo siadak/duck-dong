@@ -242,3 +242,29 @@ for (const limit of [5, 7, 11])
     assert.equal(mode("play", limit - 1, limit - 3), "normal");
     assert.equal(mode("over", limit, limit - 1), "menu");
   });
+test(
+  "systemowy czat, zmiana ustawień i historia nowego widza",
+  { timeout: 4000 },
+  async (t) => {
+    const join = await setup(t),
+      a = await join();
+    const next = once(a.c, "chat");
+    a.c.emit("configure", {
+      rounds: "selected",
+      selected: ["gold"],
+      frequency: "CHAOS",
+    });
+    const [event] = await next;
+    assert.match(event.text, /ustawienia/);
+    const messages = once(a.c, "chat");
+    a.c.emit("chat", "<b>test</b>");
+    const [message] = await messages;
+    assert.equal(message.text, "<b>test</b>");
+    const c = io(a.c.io.uri, { forceNew: true });
+    t.after(() => c.disconnect());
+    c.emit("join", { code: a.code, nick: "Test2" });
+    const [history] = await once(c, "history");
+    assert.ok(history.some((m) => m.text === message.text));
+    assert.ok(history.some((m) => m.text === event.text));
+  },
+);

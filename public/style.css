@@ -783,3 +783,28 @@ article:has(#summary:not([hidden])) {
 #rules {
   margin: 1cqw 0;
 }
+#capture.starting {
+  top: 48%;
+  font-size: 2cqw;
+  padding: 1.2cqw 2cqw;
+  color: #ffdb58;
+}
+#setup.editing {
+  left: 20%;
+  width: 60%;
+}
+#setup.editing .speed {
+  display: none;
+}
+#setup.editing #go {
+  position: sticky;
+  bottom: 0;
+}
+#room span {
+  overflow-wrap: anywhere;
+}
+#stands b {
+  max-width: 16em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

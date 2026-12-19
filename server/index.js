@@ -118,7 +118,8 @@ export function createApp(db = memory()) {
       const guest = typeof data.guest === "string" ? data.guest : null;
       if (
         room.blocked.has(user?.id) ||
-        (!user && (room.blocked.has(data.token) || room.blocked.has(guest)))
+        (!user &&
+          (room.blocked.has(data.token) || room.blocked.has("guest:" + guest)))
       )
         return reject("Usunięto Cię z pokoju");
       let side = ps.findIndex((p) => p && !p.online && p.token === data.token);
@@ -320,6 +321,8 @@ export function createApp(db = memory()) {
         if (!rooms.has(code)) return;
         player.online = false;
         say(player.nick + " opuszcza pokój");
+        if (side >= 0 && room.state.phase === "over" && !ps[1]?.bot)
+          room.returning = true;
         if (side < 0 || room.state.phase === "waiting") {
           if (side < 0) {
             room.viewers.delete(player);
@@ -328,7 +331,13 @@ export function createApp(db = memory()) {
             ps[side] = null;
             for (const p of ps) if (p) p.ready = false;
           }
-          inherit(room);
+          if (player.role === "owner") {
+            inherit(room);
+            const successor = [...ps, ...room.viewers].find(
+              (q) => q?.role === "owner",
+            );
+            if (successor) say(successor.nick + " · Właściciel");
+          }
           if (!ps.some(Boolean) && !room.viewers.size) closeRoom(code);
           return;
         }
@@ -351,9 +360,11 @@ export function createApp(db = memory()) {
       if (
         state.phase === "over" &&
         state.result &&
+        room.reportSent &&
         !players[1]?.bot &&
         (room.returning || ++room.elapsed >= SUMMARY)
       ) {
+        room.reportSent = false;
         room.returning = false;
         resetRoom(room);
         room.elapsed = 0;
@@ -375,8 +386,11 @@ export function createApp(db = memory()) {
       }
       if (state.phase === "over" && !state.result && !state.saving)
         void finish(db, players, state);
-      if (frame % (HZ / SEND) === 0)
-        io.to(code).volatile.emit("state", {
+      const final = state.phase === "over" && state.result && !room.reportSent;
+      if (final || frame % (HZ / SEND) === 0) {
+        const target = io.to(code);
+        if (final) room.reportSent = true;
+        (final ? target : target.volatile).emit("state", {
           ...state,
           stats: state.phase === "over" ? state.stats : undefined,
           bot: !!players[1]?.bot,
@@ -390,6 +404,7 @@ export function createApp(db = memory()) {
           acks: players.map((p) => p?.ack ?? 0),
           ready: players.map((p) => p?.ready),
         });
+      }
     }
     tickMs = +(performance.now() - start).toFixed(2);
     if (tickMs > TICK_BUDGET) console.warn("Wolny tick", tickMs, "ms");

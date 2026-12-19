@@ -22,7 +22,8 @@ export function pointer(canvas, socket, getPaddle, setTarget) {
       localStorage.sensitivity = String(speed);
       sync();
     };
-  let position,
+  let started = false,
+    position,
     phase,
     returning = false,
     failed = false,
@@ -32,7 +33,8 @@ export function pointer(canvas, socket, getPaddle, setTarget) {
   const active = () => ["start", "count", "play", "break"].includes(phase);
   function refresh() {
     canvas.classList.toggle("absolute", fallback && active());
-    banner.hidden = !active() || locked() || (fallback && phase !== "start");
+    banner.hidden =
+      !active() || locked() || (fallback && (phase !== "start" || started));
     banner.textContent = failed
       ? "Nie udało się przejąć myszy. Kliknij ponownie"
       : phase === "start"
@@ -98,6 +100,7 @@ export function pointer(canvas, socket, getPaddle, setTarget) {
   }
   return {
     update(next) {
+      if (next !== "start") started = false;
       phase = next;
       if (!active()) {
         if (locked()) document.exitPointerLock();
@@ -108,7 +111,11 @@ export function pointer(canvas, socket, getPaddle, setTarget) {
     },
     capture() {
       if (!active()) return true;
-      if (phase === "start") socket.emit("start");
+      if (phase === "start") {
+        started = true;
+        socket.emit("start");
+        refresh();
+      }
       if (fallback || locked()) return false;
       request();
       return true;

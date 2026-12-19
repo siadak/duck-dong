@@ -25,6 +25,7 @@ export function chat(socket) {
   });
   socket.on("chat", append);
   panel.ontoggle = () => {
+    window.dispatchEvent(new Event("resize"));
     if (panel.open) {
       title.textContent = "Czat";
       unread = 0;

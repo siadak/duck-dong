@@ -44,7 +44,11 @@ export function legend(root) {
   const esc = document.createElement("span");
   esc.textContent = "ESC: zwolnij mysz";
   root.append(esc);
-  return (p) => {
+  const chat = document.createElement("span");
+  chat.textContent = "ENTER · Czat";
+  root.append(chat);
+  return (p, bot) => {
+    chat.hidden = !!bot;
     entries[1].lastChild.textContent = p.cooldown
       ? "PPM · Dash " + p.cooldown.toFixed(1) + " s"
       : "PPM · Dash";

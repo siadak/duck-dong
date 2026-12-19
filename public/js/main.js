@@ -233,9 +233,10 @@ socket.on("state", (s) => {
   $("#room").hidden = s.phase !== "waiting";
   updateChat(s, side);
   draft(s, side);
-  updateLegend(own ?? {});
+  updateLegend(own ?? {}, s.bot);
   if (s.phase === "waiting") showLobby(s, side);
 
+  $("#capture").classList.toggle("starting", s.phase === "start");
   mouse.update(
     side < 0 ? null : s.paused && !s.mousePaused ? "paused" : s.phase,
   );
@@ -279,9 +280,7 @@ socket.on("state", (s) => {
           : s.winner === side
             ? "Wygrana"
             : "Przegrana") + (s.forfeit ? " walkowerem" : "!"),
-        s.score.join(" : ") +
-          change +
-          (s.ready[side] ? " · Czekamy na rywala" : ""),
+        s.score.join(" : ") + change,
         s.bot ? (result ? "Rewanż" : "") : "Wróć do lobby",
         () => {
           until = 0;

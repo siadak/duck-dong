@@ -62,7 +62,7 @@ export function guide(data) {
     ],
     [
       "Pokój",
-      "Z linku trafiasz do poczekalni dla 8 widzów. Zajmij miejsce A lub B i kliknij Gotowy. Po podsumowaniu (15 s) obie osoby potwierdzają rewanż w lobby. Bot pomija lobby.",
+      "Z linku trafiasz do poczekalni dla 8 widzów. Zajmij miejsce A lub B i kliknij Gotowy. Wróć do lobby od razu po meczu lub po 15 s. Ponownie kliknij Gotowy przed rewanżem. Bot pomija lobby.",
     ],
     [
       "F3",
@@ -72,7 +72,26 @@ export function guide(data) {
       "Mysz",
       "Limit 1500 jednostek/s. Kliknij planszę, potem poruszaj paletką w swojej strefie.",
     ],
-    ["LPM", "Kliknij planszę, aby przejąć mysz."],
+    [
+      "LPM",
+      "Po pojedynku obaj kliknijcie planszę. Odliczanie rusza po obu kliknięciach lub 10 s. Bot czeka na Ciebie.",
+    ],
+    [
+      "Role",
+      "Właściciel, Admin i Moderator mogą zmieniać ustawienia i resetują gotowość. Właściciel i Admin przyciskiem ⋯ zarządzają rolami i wyrzucają do zamknięcia pokoju.",
+    ],
+    [
+      "Czat",
+      "Enter otwiera czat. Limit 200 znaków co sekundę. Widzowie na ławce pokazują początek wpisu przez 3 s.",
+    ],
+    [
+      "Gole z ulti",
+      "Po Superstrzale, Teleporcie, Cieniu lub z aktywnym Gigantem, Magnesem albo Huraganem. Złota piłka liczy się podwójnie. Rekordy obejmują też łączny czas gry.",
+    ],
+    [
+      "Muzyka",
+      "Spokojny motyw lobby przyspiesza w meczu i przy wyrównanej końcówce. Przy bliskiej piłce meczowej usłyszysz bas.",
+    ],
     ["PPM", "Kliknij, aby wykonać dash do środka."],
     [
       "Spacja",
@@ -81,6 +100,10 @@ export function guide(data) {
     ["Esc", "Zwolnij mysz, w meczu z botem włączysz też pauzę."],
   ]);
   section("Uderzenia i pasek", [
+    [
+      "Machnięcie",
+      "Pionowy ruch powyżej 60% prędkości nadaje do 2 rad/s rotacji. Podkręt daje 6 rad/s.",
+    ],
     [
       "Dash",
       "Do 140 jednostek w 120 ms. Traf w trakcie lub do 80 ms później, aby uderzyć ×1,7. Odnowienie trwa 1,5 s.",
@@ -108,7 +131,17 @@ export function guide(data) {
     ],
     ...data.bonuses,
   ]);
-  section("Rundy specjalne", data.rounds);
+  section("Rundy specjalne", [
+    [
+      "Pula",
+      "Wszystkie, losowe 3, wybrane lub wyłączone. Pusty wybór wyłącza rundy.",
+    ],
+    [
+      "Szansa",
+      "RZADKO 12%, CLASSIC 25%, CZĘSTO 40%, CHAOS 60%. Tylko CHAOS pozwala na rundy pod rząd i przy piłce meczowej.",
+    ],
+    ...data.rounds,
+  ]);
   section("Ściana z cegieł", [
     [
       "Co 3 punkty",

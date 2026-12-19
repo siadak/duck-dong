@@ -37,7 +37,7 @@ export function roomUI(socket, rules, copy, catalog) {
       ping.textContent = p.ping == null ? "—" : p.ping + " ms";
       el.append(
         portrait(p.avatar),
-        p.nick,
+        p.nick + " · ",
         p.elo == null ? "gość" : "Elo " + p.elo,
         ping,
         {

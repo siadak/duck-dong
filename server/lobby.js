@@ -30,6 +30,7 @@ export function ready(room, player) {
 }
 export function resetRoom(room) {
   const { players, state } = room;
+  room.reportSent = false;
   room.state = game(state.settings);
   players.forEach((p, i) => {
     if (!p) return;
@@ -111,7 +112,7 @@ export function manage(r, p, uid, role) {
     return;
   if (role === "kick") {
     r.blocked.add(q.id ?? q.token);
-    if (!q.id && q.guest) r.blocked.add(q.guest);
+    if (!q.id && q.guest) r.blocked.add("guest:" + q.guest);
   } else if (["admin", "mod", "member"].includes(role)) q.role = role;
   else return;
   return q;
