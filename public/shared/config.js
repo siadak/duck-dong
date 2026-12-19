@@ -119,7 +119,13 @@ export const BOT = {
   BOT_DASH_RANGE = DASH_TIME + DASH_WINDOW;
 export const ROLL = 2.5 * HZ,
   DEFENSE = 4 * HZ;
-export const ROUND_CHANCE = 0.25,
+export const ROUND_RATES = {
+    RZADKO: 0.12,
+    CLASSIC: 0.25,
+    CZĘSTO: 0.4,
+    CHAOS: 0.6,
+  },
+  RANDOM_ROUNDS = 3,
   ROUND_INTRO = 2 * HZ,
   BRICKS = Math.round(H / (4 * R)),
   MINI = 0.6,

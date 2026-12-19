@@ -81,6 +81,28 @@ export function roomUI(socket, rules, copy, catalog) {
       (s.settings.pickups ? catalog.bonuses.length : "wyłączone");
     $("#loot div").hidden = !s.settings.pickups;
     $("#rules").textContent = rules(s.settings);
+    const { rounds, selected, frequency } = s.settings;
+    const list = catalog.rounds.filter(
+      (d) =>
+        rounds !== "off" && (rounds !== "selected" || selected.includes(d.id)),
+    );
+    $("#pool").replaceChildren(
+      "Rundy · " +
+        (list.length
+          ? rounds === "random"
+            ? "Losowe 3 z puli"
+            : rounds === "all"
+              ? "Wszystkie"
+              : "Wybrane"
+          : "Wyłączone") +
+        " · " +
+        frequency,
+      ...list.map((d) => {
+        const el = pixel(d.sprite);
+        el.title = d.name + " · " + d.description;
+        return el;
+      }),
+    );
     $("#teams").replaceChildren(
       ...teams.map((p, i) => {
         const letter = i ? "B" : "A",

@@ -50,10 +50,10 @@ test("losowanie, wykluczenia i przekroczenie limitu", () => {
   assert.ok(!s.round);
   chooseRound(s, true, () => 0);
   assert.ok(!s.round);
-  s.settings.rounds = false;
+  s.settings.rounds = "off";
   chooseRound(s, null, () => 0);
   assert.ok(!s.round);
-  s.settings.rounds = true;
+  s.settings.rounds = "all";
   s.score[0] = 4;
   chooseRound(s, null, () => 0);
   assert.ok(!s.round);

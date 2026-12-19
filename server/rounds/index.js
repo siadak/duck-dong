@@ -1,5 +1,9 @@
 import { readdirSync } from "node:fs";
-import { ROUND_CHANCE, ROUND_INTRO } from "../../public/shared/config.js";
+import {
+  ROUND_RATES,
+  RANDOM_ROUNDS,
+  ROUND_INTRO,
+} from "../../public/shared/config.js";
 export const rounds = new Map();
 for (const file of readdirSync(new URL(".", import.meta.url))) {
   if (file === "index.js" || !file.endsWith(".js")) continue;
@@ -20,13 +24,40 @@ export function finishRound(s) {
   s.round = null;
   return r.points ?? 1;
 }
+export function roundSettings(options = {}) {
+  const mode =
+    options.rounds === false
+      ? "off"
+      : ["off", "random", "selected"].includes(options.rounds)
+        ? options.rounds
+        : "all";
+  const selected = Array.isArray(options.selected)
+    ? [...rounds.keys()].filter((id) => options.selected.includes(id))
+    : [];
+  const frequency =
+    typeof options.frequency === "string" &&
+    Object.hasOwn(ROUND_RATES, options.frequency)
+      ? options.frequency
+      : "CLASSIC";
+  return { rounds: mode, selected, frequency };
+}
+export function pool(settings, random = Math.random) {
+  if (settings.rounds === "off") return [];
+  if (settings.rounds === "selected") return settings.selected;
+  const ids = [...rounds.keys()];
+  if (settings.rounds === "random")
+    while (ids.length > RANDOM_ROUNDS)
+      ids.splice(Math.floor(random() * ids.length), 1);
+  return ids;
+}
 export function chooseRound(s, previous, random = Math.random) {
+  const { frequency, limit } = s.settings;
   if (
-    previous ||
-    !s.settings.rounds ||
-    s.score.some((n) => n >= s.settings.limit - 1) ||
-    random() >= ROUND_CHANCE
+    s.score.some((n) => n >= limit) ||
+    (frequency !== "CHAOS" && (previous || s.score.some((n) => n >= limit - 1)))
   )
     return;
-  beginRound(s, [...rounds.values()][Math.floor(random() * rounds.size)]);
+  const ids = s.settings.pool ?? pool(s.settings, random);
+  if (!ids.length || random() >= ROUND_RATES[frequency]) return;
+  beginRound(s, rounds.get(ids[Math.floor(random() * ids.length)]));
 }

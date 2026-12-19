@@ -14,8 +14,9 @@ import { opacity, visibility } from "./visibility.js";
 const registry = new Map();
 import { ROLL, SHADOW_ALPHA, TELEPORT_STOP } from "../shared/config.js";
 import { play } from "./audio.js";
-let loot, pool, lastCard;
-export function setIcons(items, defs) {
+let rounds, loot, pool, lastCard;
+export function setIcons(items, defs, roundDefs) {
+  rounds = roundDefs;
   loot = items;
   pool = defs;
   const icons = [...items, ...defs];
@@ -219,6 +220,24 @@ function duel(s) {
   );
   if (s.settings.pickups)
     loot.forEach((d, i) => icon(d.id, 116 + 18 * i, 5, 14));
+  const ids = s.settings.pool;
+  label(
+    ids.length ? s.settings.frequency : "Bez rund",
+    306,
+    16,
+    8,
+    "white",
+    110,
+  );
+  ids.forEach((id, i) =>
+    glyph(
+      rounds.find((r) => r.id === id).sprite,
+      370 + i * 20,
+      5,
+      "#50ecd7",
+      2,
+    ),
+  );
   if (s.settings.draft.length) {
     label("Zbanowane", 240, 230, 8, "#b8b2e9");
     s.settings.draft.forEach((id, j) => {

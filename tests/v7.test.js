@@ -194,3 +194,39 @@ test("gole z ulti, złoty gol i sumy", () => {
     if (id !== "defense") assert.equal(aggregate([m, m]).goals[0].value, 4);
   }
 });
+import { chooseRound, pool } from "../server/rounds/index.js";
+test("pule rund oraz losowanie na start", () => {
+  for (const [mode, selected, n] of [
+    ["off", [], 0],
+    ["all", [], 5],
+    ["random", [], 3],
+    ["selected", ["gold", "gold", "bad"], 1],
+    ["selected", [], 0],
+  ]) {
+    const s = game({ rounds: mode, selected });
+    playersConnected(s);
+    assert.equal(new Set(s.settings.pool).size, n);
+    if (n === 1) assert.deepEqual(s.settings.pool, ["gold"]);
+  }
+});
+test("progi i wyjątki CHAOS", () => {
+  for (const [frequency, rate] of Object.entries({
+    RZADKO: 0.12,
+    CLASSIC: 0.25,
+    CZĘSTO: 0.4,
+    CHAOS: 0.6,
+  })) {
+    for (const [last, score, roll, ok] of [
+      [false, 0, rate, false],
+      [false, 0, rate - 0.001, true],
+      [true, 0, 0, frequency === "CHAOS"],
+      [false, 6, 0, frequency === "CHAOS"],
+      [false, 7, 0, false],
+    ]) {
+      const s = game({ frequency, rounds: "selected", selected: ["gold"] });
+      s.score[0] = score;
+      chooseRound(s, last, () => roll);
+      assert.equal(s.round?.id, ok ? "gold" : undefined);
+    }
+  }
+});

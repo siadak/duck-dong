@@ -112,7 +112,9 @@ test("pokój, odmowa, pauza i powrót", { timeout: 18000 }, async (t) => {
     special: "random",
     wall: false,
     pickups: false,
-    rounds: false,
+    rounds: "off",
+    selected: [],
+    frequency: "CLASSIC",
     limit: 5,
   };
   const a = join({ settings }),

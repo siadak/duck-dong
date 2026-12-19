@@ -1,5 +1,6 @@
 import { BRICKS } from "../../public/shared/config.js";
 export default {
+  sprite: "###.###/......./#.###.#/......./###.###/......./#.###.#".split("/"),
   id: "bricks",
   name: "Rozbijana ściana",
   description: "Ściana ma jeden otwór, a trafienie wybija kolejne cegły.",

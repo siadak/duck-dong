@@ -87,11 +87,17 @@
         <div id="options">
           <label><input id="pickups" type="checkbox" checked /> Znajdźki</label>
           <label><input type="checkbox" checked id="wall" /> Ściana</label>
-          <label
-            ><input type="checkbox" checked id="rounds" /> Rundy
-            specjalne</label
-          >
         </div>
+        <label
+          >Rundy specjalne<select id="rounds">
+            <option value="all">Wszystkie</option>
+            <option value="off">Wyłączone</option>
+            <option value="random">Losowe</option>
+            <option value="selected">Wybrane</option>
+          </select></label
+        >
+        <div id="selection" hidden></div>
+        <label>Częstotliwość rund<select id="frequency"></select></label>
         <label
           >Mecz do<select id="limit">
             <option>5</option>
@@ -131,6 +137,7 @@
           ><button class="alt" id="exitRoom">Menu</button>
         </div>
         <div id="rules"></div>
+        <div id="pool"></div>
         <div id="teams"></div>
         <details id="loot">
           <summary>Znajdźki w grze</summary>

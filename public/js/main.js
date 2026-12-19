@@ -48,6 +48,24 @@ const catalog = await fetch("/catalog").then((r) => r.json());
 import { draftScreen } from "./draft.js";
 const draft = draftScreen($("#draft"), catalog.specials, socket);
 const help = guide(catalog);
+import { pixel } from "./guide.js";
+import { ROUND_RATES } from "../shared/config.js";
+for (const [id, rate] of Object.entries(ROUND_RATES))
+  $("#frequency").add(
+    new Option(id + " · " + Math.round(rate * 100) + "%", id),
+  );
+$("#frequency").value = "CLASSIC";
+for (const d of catalog.rounds) {
+  const label = document.createElement("label"),
+    check = document.createElement("input");
+  check.type = "checkbox";
+  check.value = d.id;
+  label.append(check, pixel(d.sprite), d.name + " · " + d.description);
+  $("#selection").append(label);
+}
+$("#rounds").onchange = () =>
+  ($("#selection").hidden = $("#rounds").value !== "selected");
+
 for (const def of catalog.specials)
   $("#special").add(new Option(def.name, def.id));
 function leave() {
@@ -64,10 +82,7 @@ function rules(settings) {
         (settings.special === "ban" ? "Bany" : "Losowe")),
     "Do " + settings.limit + " pkt",
     "Znajdźki " + (settings.pickups ? "wł." : "wył."),
-    ...["Ściana", "Rundy"].map(
-      (name, i) =>
-        name + " " + ([settings.wall, settings.rounds][i] ? "wł." : "wył."),
-    ),
+    "Ściana " + (settings.wall ? "wł." : "wył."),
   ].join(" · ");
 }
 toggle($("#sound"));
@@ -86,7 +101,12 @@ function message(title, detail = "", action = "", handler = null) {
 function readOptions() {
   return {
     special: $("#special").value,
-    rounds: $("#rounds").checked,
+    rounds: $("#rounds").value,
+    frequency: $("#frequency").value,
+    selected: Array.from(
+      document.querySelectorAll("#selection input:checked"),
+      (e) => e.value,
+    ),
     limit: Number($("#limit").value),
     pickups: $("#pickups").checked,
     wall: $("#wall").checked,
@@ -98,8 +118,12 @@ function closeSettings() {
 }
 $("#settings").onclick = () => {
   const opts = frames.at(-1).s.settings;
-  for (const key of ["wall", "pickups", "rounds"])
-    $("#" + key).checked = opts[key];
+  for (const key of ["wall", "pickups"]) $("#" + key).checked = opts[key];
+  $("#rounds").value = opts.rounds;
+  $("#rounds").onchange();
+  $("#frequency").value = opts.frequency;
+  for (const el of document.querySelectorAll("#selection input"))
+    el.checked = opts.selected.includes(el.value);
   $("#special").value = opts.special;
   $("#limit").value = opts.limit;
   $("#levelLabel").hidden = true;
@@ -144,7 +168,7 @@ function notice(text, timeout = 0) {
 }
 socket.on("joined", (data) => {
   notice("");
-  setIcons(data.icons, catalog.specials);
+  setIcons(data.icons, catalog.specials, catalog.rounds);
   side = data.side;
   code = data.code;
   sessionStorage["duck:" + code] = data.token;

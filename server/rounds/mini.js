@@ -1,6 +1,7 @@
 import { MINI } from "../../public/shared/config.js";
 import { target } from "../../public/shared/physics.js";
 export default {
+  sprite: "#.....#/#.....#/......./..###../......./#.....#/#.....#".split("/"),
   id: "mini",
   name: "Mini paletki",
   description: "Obie paletki krótsze o 40%.",

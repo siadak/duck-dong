@@ -1,4 +1,9 @@
-import { chooseRound, finishRound } from "./rounds/index.js";
+import {
+  pool,
+  roundSettings,
+  chooseRound,
+  finishRound,
+} from "./rounds/index.js";
 import * as bonuses from "./bonuses.js";
 import { specials } from "../public/shared/specials/index.js";
 import {
@@ -55,7 +60,7 @@ export function game(options = {}) {
         specials.has(options?.special) || options?.special === "random"
           ? options.special
           : "ban",
-      rounds: options?.rounds !== false,
+      ...roundSettings(options ?? {}),
       limit: LIMITS.includes(options?.limit) ? options.limit : WIN,
       wall: options?.wall !== false,
       pickups: options?.pickups !== false,
@@ -76,7 +81,10 @@ export function game(options = {}) {
 }
 import { begin, advanceDraft } from "./draft.js";
 export function playersConnected(s) {
-  if (s.phase === "waiting") return begin(s);
+  if (s.phase === "waiting") {
+    s.settings.pool = pool(s.settings);
+    return begin(s);
+  }
   if (["play", "break"].includes(s.phase)) countdown(s);
 }
 export function countdown(s) {

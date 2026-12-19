@@ -747,3 +747,39 @@ article:has(#summary:not([hidden])) {
 #bench {
   min-height: 8cqw;
 }
+#pool,
+#selection label {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+}
+#pool {
+  justify-content: center;
+  color: #50ecd7;
+  margin-bottom: 1cqw;
+}
+#pool canvas,
+#selection canvas {
+  width: 2.5cqw;
+  flex: none;
+}
+#selection input {
+  width: auto;
+}
+#selection {
+  font-size: 1.35cqw;
+}
+#setup {
+  max-height: 99%;
+  overflow: auto;
+  padding: 0.6cqw;
+}
+#setup label {
+  margin-top: 0.65cqw;
+}
+#setup button {
+  padding: 0.8cqw;
+}
+#rules {
+  margin: 1cqw 0;
+}
