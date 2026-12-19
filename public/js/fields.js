@@ -59,16 +59,12 @@ export function picker(player) {
   grid.replaceChildren();
   for (const f of fields) {
     const locked = !f.free && !player.unlocked_fields.includes(f.id);
-    const b = document.createElement("button"),
-      canvas = document.createElement("canvas");
+    const b = thumbnail(f);
     b.type = "button";
     b.dataset.id = f.id;
     b.title = f.description;
     b.classList.toggle("locked", locked);
-    canvas.width = 480;
-    canvas.height = 270;
-    canvas.getContext("2d").drawImage(background(f), 0, 0);
-    b.append(canvas, f.name);
+
     if (locked)
       b.append(document.createElement("br"), icon("lock", "#fff"), " Płatne");
     b.onclick = () => {
@@ -81,3 +77,53 @@ export function picker(player) {
   return () => selected;
 }
 import { icon } from "./ui.js";
+import { api } from "./account.js";
+function thumbnail(f) {
+  const b = document.createElement("button"),
+    canvas = document.createElement("canvas");
+  canvas.width = 480;
+  canvas.height = 270;
+  canvas.getContext("2d").drawImage(background(f), 0, 0);
+  b.append(canvas, f.name);
+  return b;
+}
+export function reward(player, done) {
+  const dialog = document.querySelector("#reward"),
+    grid = dialog.querySelector("#giftGrid"),
+    submit = dialog.querySelector("#unlockField"),
+    info = dialog.querySelector("output");
+  let selected;
+  grid.replaceChildren();
+  info.textContent = "";
+  submit.disabled = true;
+  for (const id of player.reward) {
+    const b = thumbnail(fieldById(id));
+    b.dataset.id = id;
+    b.setAttribute("aria-pressed", "false");
+    b.onclick = () => {
+      selected = id;
+      submit.disabled = false;
+      for (const item of grid.children)
+        item.setAttribute("aria-pressed", item === b);
+    };
+    grid.append(b);
+  }
+  document.querySelector("#later").onclick = () => dialog.close();
+  dialog.onclose = done;
+  submit.onclick = async () => {
+    submit.disabled = true;
+    dialog.inert = true;
+    dialog.oncancel = (e) => e.preventDefault();
+    try {
+      Object.assign(player, await api("/claim-field", { field: selected }));
+      dialog.close();
+    } catch (e) {
+      info.textContent = e.message;
+      submit.disabled = false;
+    } finally {
+      dialog.inert = false;
+      dialog.oncancel = null;
+    }
+  };
+  dialog.showModal();
+}

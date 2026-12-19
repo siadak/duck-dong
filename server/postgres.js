@@ -43,6 +43,7 @@ export async function postgres(pool) {
  score1 integer NOT NULL,score2 integer NOT NULL,winner integer NOT NULL CHECK(winner IN (0,1)),
  elo_change integer NOT NULL,settings jsonb NOT NULL,created_at timestamptz NOT NULL DEFAULT now());
  alter table players add column if not exists field text not null default 'classic';
+ alter table players add column if not exists free_field_claimed boolean not null default false;
  alter table players add column if not exists unlocked_fields jsonb not null default '[]';
  ${schema}
  CREATE INDEX IF NOT EXISTS matches_left ON matches(player1_id,created_at DESC);
@@ -104,6 +105,13 @@ export async function postgres(pool) {
       ).rows;
     },
 
+    claimField: (p, field) =>
+      one(
+        `update players set free_field_claimed=true, unlocked_fields=unlocked_fields || jsonb_build_array($2::text)
+ where id=$1 and not free_field_claimed and not (unlocked_fields ? $2::text) returning *`,
+        p.id,
+        field,
+      ),
     unlock: (p) =>
       one(
         "update players set unlocked_fields=$2 where id=$1",

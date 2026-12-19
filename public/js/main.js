@@ -664,11 +664,20 @@ import { initUI, hint } from "./ui.js";
 initUI();
 import { creditDuck } from "./credit.js";
 const walker = creditDuck();
-account(() => {
+import { reward } from "./fields.js";
+account((user, restored) => {
+  if (
+    user.reward?.length &&
+    !(restored && (code || location.pathname.startsWith("/t/")))
+  )
+    reward(user, enterGame);
+  else enterGame();
+});
+function enterGame() {
   if (createCup.init(code)) return;
   if (code) {
     $("#levelLabel").hidden = true;
     form.requestSubmit();
   } else showMenu();
-});
+}
 import { musicMode } from "./music-mode.js";

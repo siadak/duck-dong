@@ -69,6 +69,9 @@
           >
           <div id="fieldPicker">
             <b>Boisko</b>
+            <button type="button" class="alt" id="claim" hidden>
+              Odbierz darmowe boisko
+            </button>
             <div id="fieldGrid"></div>
             <div id="fieldHint" role="status"></div>
           </div>
@@ -270,6 +273,20 @@
       <small id="version"></small>
     </footer>
   </main>
+  <dialog id="reward" aria-labelledby="giftTitle">
+    <img src="/duck.svg" width="48" height="48" alt="" />
+    <h2 id="giftTitle">Darmowy tester!</h2>
+    <p>
+      Fajnie, że jesteś darmowym testerem XD W nagrodzie masz piksele: wybierz
+      jedno boisko, które odblokowujesz na zawsze.
+    </p>
+    <div id="giftGrid"></div>
+    <output role="status"></output>
+    <div class="row">
+      <button id="later" class="alt">Później</button
+      ><button id="unlockField" disabled>Odblokuj</button>
+    </div>
+  </dialog>
   <dialog id="guide" aria-label="Jak grać?">
     <form method="dialog"><button>Zamknij</button></form>
     <h2>Jak grać?</h2>

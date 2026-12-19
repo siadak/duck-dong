@@ -1438,7 +1438,18 @@ header [aria-pressed="false"]:after {
   height: 2px;
   transform: rotate(-45deg);
 }
-:is(#editor, #setup, #records, #cup, #room, #guide, #manage, #cupCall, article)
+:is(
+    #editor,
+    #setup,
+    #records,
+    #cup,
+    #room,
+    #guide,
+    #manage,
+    #cupCall,
+    #reward,
+    article
+  )
   button.dismiss {
   position: absolute;
   right: 9px;
@@ -2178,4 +2189,59 @@ footer {
 #cupChat input,
 #cupChat button {
   height: 3.4em;
+}
+#claim {
+  margin: 0 0 0 8px;
+  padding: 4px;
+  width: auto;
+  font-size: 8px;
+}
+#reward {
+  width: min(94vw, 650px);
+  background: #15142f;
+  border: 3px solid var(--mint);
+  color: white;
+  text-align: center;
+  padding: 24px;
+  font-size: 11px;
+  line-height: 1.75;
+}
+#reward::backdrop {
+  background: #060616df;
+}
+#reward img {
+  image-rendering: pixelated;
+}
+#reward p {
+  margin-bottom: 16px;
+}
+#giftGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 12px;
+}
+#giftGrid button {
+  margin: 0;
+  padding: 4px;
+  background: #29254a;
+  color: white;
+  border: 2px solid #625889;
+  box-shadow: none;
+  font-size: 10px;
+}
+#giftGrid button[aria-pressed="true"] {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+#giftGrid canvas {
+  margin-bottom: 6px;
+}
+#reward .row button {
+  padding: 12px;
+}
+@media (max-width: 500px) {
+  #giftGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }

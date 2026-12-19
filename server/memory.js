@@ -81,6 +81,12 @@ export function memory() {
         });
     },
 
+    async claimField(p, field) {
+      if (p.free_field_claimed || p.unlocked_fields.includes(field)) return;
+      p.free_field_claimed = true;
+      p.unlocked_fields.push(field);
+      return p;
+    },
     async unlock(p) {
       p.unlocked_fields = [...allIds];
     },

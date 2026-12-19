@@ -1,4 +1,4 @@
-import { recipients, allowed, allIds } from "./fields.js";
+import { recipients, allowed, allIds, rewardChoices } from "./fields.js";
 import { ducks } from "../public/shared/avatar/ducks.js";
 import { hats } from "../public/shared/avatar/hats.js";
 import { badges } from "../public/shared/avatar/badges.js";
@@ -15,17 +15,28 @@ const digest = (token) =>
   createHash("sha256")
     .update(typeof token === "string" ? token : "")
     .digest("hex");
-export function profile({
-  id,
-  nick,
-  avatar,
-  elo,
-  wins,
-  losses,
-  field = "classic",
-  unlocked_fields = [],
-}) {
-  return { id, nick, avatar, elo, wins, losses, field, unlocked_fields };
+export function profile(p) {
+  const {
+    id,
+    nick,
+    avatar,
+    elo,
+    wins,
+    losses,
+    field = "classic",
+    unlocked_fields = [],
+  } = p;
+  return {
+    id,
+    nick,
+    avatar,
+    elo,
+    wins,
+    losses,
+    field,
+    unlocked_fields,
+    reward: rewardChoices(p),
+  };
 }
 export function normalize(value) {
   const nick = typeof value === "string" ? value.trim().normalize("NFC") : "";
@@ -56,6 +67,17 @@ export function authRoutes(app, db) {
     req.player = p;
     next();
   }
+  app.post("/claim-field", authenticated, async (req, res) => {
+    const field = req.body?.field;
+    if (!rewardChoices(req.player).includes(field))
+      return res
+        .status(403)
+        .json({ error: "To boisko nie jest dostępne w nagrodzie." });
+    const player = await db.claimField(req.player, field);
+    if (!player)
+      return res.status(409).json({ error: "Nagroda już odebrana." });
+    res.json(profile(player));
+  });
   app.post("/avatar", authenticated, async (req, res) => {
     const a = {};
     for (const [key, list] of Object.entries({

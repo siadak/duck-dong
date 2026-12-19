@@ -52,12 +52,22 @@ test("serwer blokuje płatne boisko, odblokowuje przy logowaniu", async (t) => {
       },
       body: JSON.stringify(body),
     });
-  token = (await (await req("register", info)).json()).token;
+  assert.equal((await req("claim-field", { field: "beach" })).status, 401);
+  const registered = await (await req("register", info)).json();
+  token = registered.token;
+  assert.equal(registered.player.reward.length, 6);
+  for (const field of ["bayern", "classic", "invalid"])
+    assert.equal((await req("claim-field", { field })).status, 403);
+  const claimed = await (await req("claim-field", { field: "beach" })).json();
+  assert.deepEqual(claimed.unlocked_fields, ["beach"]);
+  assert.deepEqual(claimed.reward, []);
+  assert.equal((await req("claim-field", { field: "winter" })).status, 403);
   const data = { duck: 0, hat: 0, badge: 0, field: "winter" };
   assert.equal((await req("avatar", data)).status, 403);
   process.env.UNLOCK_ALL_FIELDS_FOR = " inne, nowyGRACZ ";
   const logged = await (await req("login", info)).json();
   token = logged.token;
+  assert.deepEqual(logged.player.reward, []);
   assert.equal(logged.player.unlocked_fields.length, 8);
   assert.equal((await req("avatar", data)).status, 200);
   assert.equal(
