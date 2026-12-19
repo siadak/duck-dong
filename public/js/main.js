@@ -624,6 +624,8 @@ const createCup = cupUI({
     $("#go").textContent = "Utwórz turniej";
   },
 });
+import { initUI } from "./ui.js";
+initUI();
 account(() => {
   if (createCup.init(code)) return;
   if (code) {

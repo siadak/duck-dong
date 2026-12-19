@@ -14,7 +14,7 @@ export function toggle(button, change = false) {
     muted = !muted;
     localStorage.mute = muted ? "yes" : "no";
   }
-  button.textContent = muted ? "♪ Dźwięki wył." : "♪ Dźwięki wł.";
+  audioIcon(button, !muted);
 }
 import { pitch } from "../shared/physics.js";
 export function play(type, speed = 0) {
@@ -161,8 +161,7 @@ export function soundtrack(next) {
   }
 }
 export function musicControl(button) {
-  const label = () =>
-    (button.textContent = enabled ? "♫ Muzyka wł." : "♫ Muzyka wył.");
+  const label = () => audioIcon(button, enabled);
   label();
   button.onclick = () => {
     enabled = !enabled;
@@ -241,3 +240,4 @@ export function fieldSound(id) {
     osc.stop(t + 0.66);
   }
 }
+import { audioIcon } from "./ui.js";
