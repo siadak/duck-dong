@@ -115,7 +115,7 @@ Ping RTT jest mierzony co 2 s. Zielony oznacza poniżej 60 ms, żółty 60–119
 - Dźwięki generowane przez Web Audio (bez plików): odbicie, ściana, punkt, odliczanie. Przycisk wyciszenia.
 
 ## Online
-- Pokój przez link (/?room=KOD), kod 6 znaków. Zaproszenie przechodzi przez profil lub tryb gościa prosto do poczekalni. Dołączenie wymaga wyboru wolnego miejsca.
+- Pokój przez link (/?room=KOD), kod 4 znaki. Zaproszenie przechodzi przez profil lub tryb gościa prosto do poczekalni. Dołączenie wymaga wyboru wolnego miejsca.
 - Po potwierdzeniu przez obu graczy pokój przechodzi z `waiting` przez opcjonalne `draft` i `roulette`, następnie `intro`, `start`, `count` i `play`. Podczas 4 s zapowiedzi wjeżdżają awatary z emblematami i nickami. Profile mają Elo, bot ma poziom. Na dole widać wspólne ulti i przekreślone bany. Po sekundzie pojawia się VS z błyskiem i wstrząsem. Werbel, bęben i talerz korzystają z przełącznika efektów, muzyka z osobnego ustawienia. Przez 3 s odliczania pozostaje widoczne ulti. Każda cyfra ma uderzenie bębna, a start akcent.
 - Rozłączenie: gra pauzuje, drugi gracz widzi komunikat. Powrót w tej samej karcie w ciągu 30 s przywraca gracza na jego miejsce; potem aktywny mecz kończy się walkowerem. Po powrocie podczas wymiany lub przerwy po punkcie gra wznawia się po 3 s odliczania z zachowaniem wyniku i pozycji piłki.
 ## Technika
@@ -193,3 +193,11 @@ W profilu widać wszystkie miniatury. Zablokowane boiska pokazują kłódkę i i
 W lobby każdy może otworzyć **Ustawienia pokoju** i przejrzeć zakładki Mecz, Znajdźki, Rundy oraz Ulti. Korona oznacza właściciela, tarcza administratora, klucz moderatora. Te trzy role pozwalają edytować zasady. Kolor słupków pokazuje jakość połączenia. Najedź na ikonę, aby odczytać szczegóły. Przy ustawieniach możesz też kliknąć znak zapytania. Okna zamkniesz krzyżykiem lub Esc. W meczu Esc zwalnia mysz.
 
 Po zmianie `UNLOCK_ALL_FIELDS_FOR` uruchom ponownie proces z nową konfiguracją. W logu startowym sprawdź liczbę kont. Serwer sprawdza uprawnienia także podczas rozpoznania tokena w `/me` i przy dołączeniu do pokoju. Po logowaniu i zapisie profilu klient pobiera aktualną listę boisk.
+
+## Wersja 1.0.2-alpha
+
+Po zalogowaniu możesz odblokować na stałe jedno z sześciu płatnych boisk. Wybierz miniaturę i kliknij **Odblokuj**. Po zamknięciu okna wrócisz do niego przez **Profil i awatar → Odbierz darmowe boisko**. Odblokowane tło ustawisz w profilu. Klasyczne pozostaje darmowe, a Bayern jest poza promocją. Goście i konta z pełnym dostępem nie widzą oferty. Trwały zapis po restarcie wymaga PostgreSQL.
+
+Kod pokoju działa niezależnie od wielkości liter. Zwykłe kody mają cztery litery lub cyfry bez 0, O, 1, I i L. Z szansą 25% serwer wybiera wolne słowo z listy `ROOM_WORDS` w `public/shared/config.js`. Słowa mogą zawierać I lub L. Gdy wszystkie są zajęte, serwer generuje zwykły kod. Zamknięcie pokoju zwalnia kod. Kody turniejów pozostają bez zmian.
+
+Najedź na podpis Siaduck w stopce, żeby przywołać kaczkę. Poza meczem pojawia się też sama co 20–40 sekund. Dymek jest bezgłośny.

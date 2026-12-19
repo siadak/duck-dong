@@ -21,7 +21,7 @@ Bez `DATABASE_URL` serwer ostrzega o użyciu pamięci. Restart usuwa wtedy takż
 - Na innym urządzeniu użyj tego samego nicku i PIN-u. Na współdzielonym komputerze wyloguj się z menu po grze. W profilu możesz zmienić kaczkę, dodatek i emblemat.
 - **Jak grać?** w menu i poczekalni pokazuje ulti, znajdźki i rundy. Za odbicie dostajesz 2,5–7,5% paska ulti, po stracie punktu 5%, za gwiazdkę 12,5%.
 - Co 3 punkty rozbijaj cegły i celuj w otwory. Ściana znika po punkcie. Na dole widać szybkość najszybszej piłki w km/h.
-- **Graj ze znajomym** otwiera ustawienia. Wybierz limit 5, 7 lub 11 punktów, znajdźki, ścianę, rundy specjalne i wspólne ulti (domyślnie Bany). Utwórz pokój i skopiuj link lub podaj sześcioznakowy kod. Rywal dołącza przez link albo **Dołącz kodem**, sprawdza ustawienia i zajmuje wolne miejsce.
+- **Graj ze znajomym** otwiera ustawienia. Wybierz limit 5, 7 lub 11 punktów, znajdźki, ścianę, rundy specjalne i wspólne ulti (domyślnie Bany). Utwórz pokój i skopiuj link lub podaj czteroznakowy kod. Rywal dołącza przez link albo **Dołącz kodem**, sprawdza ustawienia i zajmuje wolne miejsce.
 - Do testu lokalnego użyj dwóch kart jako goście lub dwóch oddzielnych profili przeglądarki, np. okna zwykłego i prywatnego. Adres localhost działa na jednym komputerze. Do gry na odległość użyj adresu HTTPS usługi.
 - **Graj z botem** pozwala wybrać łatwy, średni lub trudny poziom i te same reguły. Rewanż zachowuje ustawienia.
 - Po rozłączeniu wróć przez ten sam link w tej samej karcie przed upływem 30 s. Później tracisz mecz walkowerem. Mecze dwóch zalogowanych graczy zmieniają Elo. Mecze z botem są w historii i statystykach. Mecze z gościem są poza statystykami.
@@ -151,3 +151,11 @@ Ta sama sytuacja na każdym boisku pozwala porównać widoczność piłki, palet
 W lobby każdy może otworzyć **Ustawienia pokoju** i przejrzeć zakładki Mecz, Znajdźki, Rundy oraz Ulti. Korona oznacza właściciela, tarcza administratora, klucz moderatora. Te trzy role pozwalają edytować zasady. Kolor słupków pokazuje jakość połączenia. Najedź na ikonę, aby odczytać szczegóły. Przy ustawieniach możesz też kliknąć znak zapytania. Okna zamkniesz krzyżykiem lub Esc. W meczu Esc zwalnia mysz.
 
 Po zmianie `UNLOCK_ALL_FIELDS_FOR` uruchom ponownie proces z nową konfiguracją. W logu startowym sprawdź liczbę kont. Serwer sprawdza uprawnienia także podczas rozpoznania tokena w `/me` i przy dołączeniu do pokoju. Po logowaniu i zapisie profilu klient pobiera aktualną listę boisk.
+
+## Wersja 1.0.2-alpha
+
+Po zalogowaniu możesz odblokować na stałe jedno z sześciu płatnych boisk. Wybierz miniaturę i kliknij **Odblokuj**. Po zamknięciu okna wrócisz do niego przez **Profil i awatar → Odbierz darmowe boisko**. Odblokowane tło ustawisz w profilu. Klasyczne pozostaje darmowe, a Bayern jest poza promocją. Goście i konta z pełnym dostępem nie widzą oferty. Trwały zapis po restarcie wymaga PostgreSQL.
+
+Kod pokoju działa niezależnie od wielkości liter. Zwykłe kody mają cztery litery lub cyfry bez 0, O, 1, I i L. Z szansą 25% serwer wybiera wolne słowo z listy `ROOM_WORDS` w `public/shared/config.js`. Słowa mogą zawierać I lub L. Gdy wszystkie są zajęte, serwer generuje zwykły kod. Zamknięcie pokoju zwalnia kod. Kody turniejów pozostają bez zmian.
+
+Najedź na podpis Siaduck w stopce, żeby przywołać kaczkę. Poza meczem pojawia się też sama co 20–40 sekund. Dymek jest bezgłośny.

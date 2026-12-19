@@ -67,3 +67,10 @@
 - Przywrócono odstępy w menu i wyrównano przyciski, pole kodu pokoju oraz awatar z nickiem.
 - Legenda ma równe ikony i separatory, a na węższych ekranach zajmuje dwa wiersze. Stopka zachowuje wyśrodkowany przycisk wylogowania.
 - Połączono arkusze stylów i ograniczono reguły formularzy do odpowiednich paneli.
+
+## 1.0.2-alpha
+
+- Dodano podpis Siaduck i animowaną kaczkę w stopce.
+- Konta bez pełnego dostępu mogą jednorazowo odblokować wybrane boisko poza Bayernem.
+- Ustawiono tytuł strony DUCKDONG.
+- Skrócono kody pokoi do czterech znaków i dodano losowanie słów.
