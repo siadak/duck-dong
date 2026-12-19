@@ -91,7 +91,10 @@ function rules(settings) {
     "Ulti · " +
       (catalog.specials.find((d) => d.id === settings.special)?.name ??
         (settings.special === "ban" ? "Bany" : "Losowe")),
-    "Do " + settings.limit + " pkt",
+    "Do " +
+      settings.limit +
+      " pkt · przewaga 2 pkt " +
+      (settings.advantage ? "wł." : "wył."),
     "Znajdźki " + (settings.pickups ? "wł." : "wył."),
     "Ściana " + (settings.wall ? "wł." : "wył."),
   ].join(" · ");
@@ -111,6 +114,7 @@ function message(title, detail = "", action = "", handler = null) {
 }
 function readOptions() {
   return {
+    advantage: $("#advantage").value === "on",
     special: $("#special").value,
     rounds: $("#rounds").value,
     frequency: $("#frequency").value,
@@ -135,6 +139,7 @@ function setOptions(opts) {
   for (const el of document.querySelectorAll("#selection input"))
     el.checked = opts.selected.includes(el.value);
   $("#special").value = opts.special;
+  $("#advantage").value = opts.advantage ? "on" : "off";
   $("#limit").value = opts.limit;
   form.querySelector(".fields").scrollTop = 0;
 }

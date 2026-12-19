@@ -109,6 +109,7 @@ test("pokój, odmowa, pauza i powrót", { timeout: 18000 }, async (t) => {
     }
   }
   const settings = {
+    advantage: false,
     special: "random",
     wall: false,
     pickups: false,

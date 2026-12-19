@@ -180,6 +180,7 @@ export const CHAT_LIMIT = 200,
   BUBBLE = 3000;
 export const CLICK_WAIT = 10 * HZ;
 export const CLASSIC = Object.freeze({
+  advantage: false,
   wall: true,
   pickups: true,
   rounds: "all",

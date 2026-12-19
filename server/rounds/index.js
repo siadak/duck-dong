@@ -52,13 +52,14 @@ export function pool(settings, random = Math.random) {
   return ids;
 }
 export function chooseRound(s, previous, random = Math.random) {
-  const { frequency, limit } = s.settings;
+  const { frequency } = s.settings;
   if (
-    s.score.some((n) => n >= limit) ||
-    (frequency !== "CHAOS" && (previous || s.score.some((n) => n >= limit - 1)))
+    s.score.some((n, i) => wins(n, s.score[1 - i], s.settings)) ||
+    (frequency !== "CHAOS" && (previous || matchPoints(s).some(Boolean)))
   )
     return;
   const ids = s.settings.pool ?? pool(s.settings, random);
   if (!ids.length || random() >= ROUND_RATES[frequency]) return;
   beginRound(s, rounds.get(ids[Math.floor(random() * ids.length)]));
 }
+import { wins, matchPoints } from "../../public/shared/score.js";

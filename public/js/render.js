@@ -208,6 +208,16 @@ function duel(s) {
     if (s.elos[i] != null)
       label("Elo " + s.elos[i], center + dx, 145 + dy, 8, "white");
   }
+  label(
+    "Do " +
+      s.settings.limit +
+      (s.settings.advantage ? " · przewaga 2" : " pkt"),
+    240,
+    145,
+    8,
+    "white",
+    138,
+  );
   if (beat >= 0) {
     const zoom = Math.round(18 * Math.sin(Math.min(1, beat * 3) * Math.PI));
     label("VS", 240 + dx, 94 + dy, 32 + zoom, "#ff815e", 132);

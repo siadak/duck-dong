@@ -19,3 +19,18 @@ test("piłka meczowa i muzyka", () => {
   s.round = { id: "gold" };
   assert.deepEqual(matchPoints(s), [true, true]);
 });
+test("przewaga bez limitu i Złota piłka", () => {
+  const rules = { advantage: true, limit: 7 };
+  assert.equal(wins(7, 6, rules), false);
+  assert.equal(wins(8, 6, rules), true);
+  assert.equal(wins(12, 12, rules), false);
+  assert.equal(wins(7, 6, { ...rules, advantage: false }), true);
+  const s = game(rules);
+  s.phase = "play";
+  s.score = [12, 12];
+  s.round = { id: "gold" };
+  s.balls[0].x = 820;
+  tick(s, s.paddles, () => {});
+  assert.deepEqual(s.score, [14, 12]);
+  assert.equal(s.phase, "over");
+});

@@ -56,6 +56,10 @@ export function game(options = {}) {
     starSpawn: bonuses.starDelay(),
     stars: [],
     settings: {
+      advantage:
+        typeof options?.advantage === "boolean"
+          ? options.advantage
+          : CLASSIC.advantage,
       special:
         specials.has(options?.special) || options?.special === "random"
           ? options.special
@@ -193,7 +197,9 @@ export function tick(s, inputs, emit, bot) {
   s.rallyTicks = 0;
   s.stats.rally = 0;
   bonuses.endRally(s, serve(1 - winner)[0]);
-  s.phase = s.score[winner] >= s.settings.limit ? "over" : "break";
+  s.phase = wins(s.score[winner], s.score[1 - winner], s.settings)
+    ? "over"
+    : "break";
   s.ticks = s.phase === "over" ? 0 : (BREAK * HZ) / 1000;
   const loser = s.paddles[1 - winner];
   loser.meter = Math.min(FULL, loser.meter + LOSS_METER);
@@ -209,3 +215,4 @@ export function tick(s, inputs, emit, bot) {
   }
   emit("point", { side: winner });
 }
+import { wins } from "../public/shared/score.js";
