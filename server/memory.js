@@ -4,12 +4,24 @@ import { profile } from "./auth.js";
 import { randomUUID } from "node:crypto";
 import { INITIAL_ELO } from "../public/shared/config.js";
 export function memory() {
-  const matches = [],
+  const cups = new Map(),
+    matches = [],
     byId = new Map();
   const players = new Map(),
     sessions = new Map();
   return {
-    async record(m) {
+    async saveCup(t) {
+      cups.set(t.id, structuredClone(t));
+    },
+    async cups() {
+      return structuredClone([...cups.values()]);
+    },
+    async record(m, t) {
+      if (m.id) {
+        const prev = matches.find((x) => x.id === m.id);
+        if (prev) return prev.elo_change;
+      }
+      if (t) cups.set(t.id, structuredClone(t));
       const a = byId.get(m.player1_id),
         b = byId.get(m.player2_id);
       const change = b ? elo(a.elo, b.elo, m.winner) : 0;

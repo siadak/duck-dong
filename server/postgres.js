@@ -1,3 +1,4 @@
+import { schema, persist, save, loadSQL } from "./tournament/store.js";
 import { randomUUID } from "node:crypto";
 import { connectionError, retryConnection, logFailure } from "./connection.js";
 import { elo } from "./results.js";
@@ -39,15 +40,18 @@ export async function postgres(pool) {
  player1_id uuid NOT NULL REFERENCES players,player2_id uuid REFERENCES players,bot_level text,
  score1 integer NOT NULL,score2 integer NOT NULL,winner integer NOT NULL CHECK(winner IN (0,1)),
  elo_change integer NOT NULL,settings jsonb NOT NULL,created_at timestamptz NOT NULL DEFAULT now());
+ ${schema}
  CREATE INDEX IF NOT EXISTS matches_left ON matches(player1_id,created_at DESC);
  CREATE INDEX IF NOT EXISTS matches_right ON matches(player2_id,created_at DESC);
  `);
   const one = async (sql, ...values) => (await query(sql, values)).rows[0];
   return {
-    async record(m) {
+    saveCup: (t) => retryConnection(() => save(pool, t)),
+    cups: async () => (await query(loadSQL)).rows.map((r) => r.cup),
+    async record(m, t) {
       // Reuse the match ID even if the server committed but the reply was lost.
-      const id = randomUUID();
-      return retryConnection(() => recordAttempt(pool, m, id));
+      const id = m.id ?? randomUUID();
+      return retryConnection(() => recordAttempt(pool, m, id, t));
     },
     async statistics(id) {
       return aggregate(
@@ -111,7 +115,7 @@ export async function postgres(pool) {
   };
 }
 
-async function recordAttempt(pool, m, id) {
+async function recordAttempt(pool, m, id, t) {
   const c = await pool.connect();
   let discard = false;
   const onError = (err) => {
@@ -136,7 +140,7 @@ async function recordAttempt(pool, m, id) {
       );
     }
     const inserted = await c.query(
-      "insert into matches(id,mode,player1_id,player2_id,bot_level,score1,score2,winner,elo_change,settings) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) on conflict(id) do nothing",
+      "insert into matches(id,mode,player1_id,player2_id,bot_level,score1,score2,winner,elo_change,settings,tournament_match_id) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) on conflict(id) do nothing",
       [
         id,
         m.mode,
@@ -148,6 +152,7 @@ async function recordAttempt(pool, m, id) {
         winner,
         change,
         m.settings,
+        m.tournament_match_id,
       ],
     );
     if (inserted.rowCount === 0) {
@@ -157,6 +162,7 @@ async function recordAttempt(pool, m, id) {
       );
       change = rows[0].elo_change;
     } else if (b) {
+      if (t) await persist(c, t);
       for (const [player, diff, won] of [
         [a, change, 1 - winner],
         [b, -change, winner],
