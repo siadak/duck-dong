@@ -45,3 +45,36 @@ test("wyjście zwalnia miejsce i można wrócić", async (t) => {
   d.c.emit("seat", 0);
   assert.equal((await once(d.c, "side"))[0], 0);
 });
+import { configure, manage, inherit } from "../server/lobby.js";
+test("role, zmiana ustawień, sukcesja", () => {
+  const [a, b, c, d] = ["owner", "admin", "mod", "member"].map((role, uid) => ({
+    online: true,
+    role,
+    uid,
+    order: uid,
+    ready: true,
+  }));
+  const r = { players: [a, d], viewers: new Set([c, b]), state: game() };
+  assert.ok(!configure(r, d, { limit: 5 }));
+  assert.ok(configure(r, c, { limit: 5 }));
+  assert.ok(!a.ready && !d.ready);
+  assert.ok(!manage(r, b, 0, "kick"));
+  assert.ok(!manage(r, b, 0, "member"));
+  assert.ok(!manage(r, c, 3, "admin"));
+  assert.ok(manage(r, a, 3, "admin"));
+  a.online = false;
+  inherit(r);
+  assert.equal(b.role, "owner");
+  assert.ok(manage(r, b, 3, "member"));
+  b.online = false;
+  inherit(r);
+  assert.equal(c.role, "owner");
+});
+test("wyrzucony gość nie wraca", { timeout: 4000 }, async (t) => {
+  const join = await setup(t),
+    a = await join(),
+    b = await join(a.code);
+  a.c.emit("manage", { uid: b.uid, role: "kick" });
+  await once(b.c, "disconnect");
+  await join(a.code, b.token, "errorRoom");
+});

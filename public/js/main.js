@@ -81,8 +81,37 @@ function message(title, detail = "", action = "", handler = null) {
   button.textContent = action;
   button.onclick = handler;
 }
+function readOptions() {
+  return {
+    special: $("#special").value,
+    rounds: $("#rounds").checked,
+    limit: Number($("#limit").value),
+    pickups: $("#pickups").checked,
+    wall: $("#wall").checked,
+  };
+}
+function closeSettings() {
+  form.hidden = true;
+  form.classList.remove("editing");
+}
+$("#settings").onclick = () => {
+  const opts = frames.at(-1).s.settings;
+  for (const key of ["wall", "pickups", "rounds"])
+    $("#" + key).checked = opts[key];
+  $("#special").value = opts.special;
+  $("#limit").value = opts.limit;
+  $("#levelLabel").hidden = true;
+  $("#go").textContent = "Zapisz ustawienia";
+  form.classList.add("editing");
+  form.hidden = false;
+};
 form.onsubmit = (e) => {
   e.preventDefault();
+  if (form.classList.contains("editing")) {
+    socket.emit("configure", readOptions());
+    closeSettings();
+    return;
+  }
   unlock();
   $("#logout").hidden = true;
   form.hidden = true;
@@ -95,13 +124,10 @@ socket.on("connect", () =>
     code,
 
     botLevel,
-    settings: {
-      special: $("#special").value,
-      rounds: $("#rounds").checked,
-      limit: Number($("#limit").value),
-      pickups: $("#pickups").checked,
-      wall: $("#wall").checked,
-    },
+    settings: readOptions(),
+    guest: (localStorage.guestId ??= Array.from(
+      crypto.getRandomValues(new Uint32Array(4)),
+    ).join("-")),
     nick: player.nick,
     session: player.id ? localStorage.session : null,
     token: sessionStorage["duck:" + code],
@@ -169,6 +195,10 @@ socket.on("fx", (e) => {
 socket.on("state", (s) => {
   if (s.phase === "waiting" && performance.now() < until) return;
   if (s.phase !== "waiting" && s.phase !== "over") until = 0;
+  if (s.phase !== "waiting") {
+    closeSettings();
+    $("#manage").close();
+  }
   if (s.phase !== "waiting" && help.open) help.close();
   soundtrack(["waiting", "over"].includes(s.phase) ? "menu" : "match");
   const prev = frames.at(-1)?.s;
@@ -442,7 +472,9 @@ $("#profile").onclick = () => {
   menu.hidden = true;
   editAvatar(showMenu);
 };
-for (const back of document.querySelectorAll(".back")) back.onclick = showMenu;
+for (const back of document.querySelectorAll(".back"))
+  back.onclick = () =>
+    form.classList.contains("editing") ? closeSettings() : showMenu();
 account(() => {
   if (code) {
     $("#levelLabel").hidden = true;

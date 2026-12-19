@@ -623,3 +623,25 @@ article:has(#summary:not([hidden])) {
 #teams span {
   font-size: 1.55cqw;
 }
+#setup.editing,
+#manage {
+  z-index: 6;
+  background: #201e40;
+  color: white;
+  border: 2px solid #50ecd7;
+  padding: 2cqw;
+  width: 44%;
+  left: 28%;
+  max-height: 98%;
+  overflow: auto;
+}
+#manage {
+  position: fixed;
+  inset: 0;
+  width: min(380px, 90vw);
+}
+#room span button {
+  width: auto;
+  margin: 0;
+  padding: 0.3cqw 0.8cqw;
+}

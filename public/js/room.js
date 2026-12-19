@@ -5,7 +5,21 @@ export function roomUI(socket, rules, copy) {
   const $ = (q) => document.querySelector(q);
   $("#copy").onclick = copy;
 
-  let previous;
+  let previous, uid, me;
+  socket.on("joined", (data) => {
+    uid = data.uid;
+    previous = null;
+  });
+  const dialog = $("#manage");
+  function manage(p) {
+    dialog.querySelector("h2").textContent = p.nick;
+    for (const btn of dialog.querySelectorAll("button"))
+      btn.onclick = () => {
+        if (btn.value) socket.emit("manage", { uid: p.uid, role: btn.value });
+        dialog.close();
+      };
+    dialog.showModal();
+  }
   function person(p) {
     const el = document.createElement("span");
     if (p) {
@@ -24,15 +38,28 @@ export function roomUI(socket, rules, copy) {
           member: "Osoba",
         }[p.role],
       );
+      if (
+        p.uid !== uid &&
+        p.role !== "owner" &&
+        ["admin", "owner"].includes(me?.role)
+      ) {
+        const more = document.createElement("button");
+        more.textContent = "⋯";
+        more.title = "Zarządzaj · " + p.nick;
+        more.onclick = () => manage(p);
+        el.append(more);
+      }
     } else el.textContent = "Wolne miejsce";
     return el;
   }
   return (s, side) => {
-    const key = JSON.stringify([s.lobby, side]);
+    const key = JSON.stringify([s.lobby, s.settings, side]);
     if (previous === key) return;
     previous = key;
     const { teams, viewers } = s.lobby,
       controls = $("#controls");
+    me = [...teams, ...viewers].find((p) => p?.uid === uid);
+    $("#settings").hidden = !["owner", "admin", "mod"].includes(me?.role);
     controls.replaceChildren();
     function action(name, fn) {
       const b = document.createElement("button");

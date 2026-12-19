@@ -20,7 +20,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { Server } from "socket.io";
 import { HZ, SEND, RETURN, MAX_STEPS } from "../public/shared/config.js";
-import { back } from "./lobby.js";
+import { inherit, configure, manage, back } from "./lobby.js";
 import { pick } from "./draft.js";
 import { arm, game, tick, playersConnected } from "./game.js";
 
@@ -96,6 +96,8 @@ export function createApp(db = memory()) {
           code = randomBytes(3).toString("hex").toUpperCase();
         } while (rooms.has(code));
         rooms.set(code, {
+          order: 0,
+          blocked: new Set(),
           elapsed: 0,
           viewers: new Set(),
           players: [
@@ -112,6 +114,12 @@ export function createApp(db = memory()) {
 
       if (!room) return reject("Pokój nie istnieje");
       const ps = room.players;
+      const guest = typeof data.guest === "string" ? data.guest : null;
+      if (
+        room.blocked.has(user?.id) ||
+        (!user && (room.blocked.has(data.token) || room.blocked.has(guest)))
+      )
+        return reject("Usunięto Cię z pokoju");
       let side = ps.findIndex((p) => p && !p.online && p.token === data.token);
       if (side >= 0 && ps[side].id !== user?.id) side = -1;
       if (
@@ -129,6 +137,8 @@ export function createApp(db = memory()) {
         avatar: user?.avatar || {},
         id: user?.id,
         elo: user?.elo,
+        order: room.order++,
+        guest,
         uid: randomUUID(),
         role: creator ? "owner" : "member",
         token: randomUUID(),
@@ -139,6 +149,7 @@ export function createApp(db = memory()) {
       else ps[side] = player;
       clearTimeout(player.timer);
       player.online = true;
+      player.socket = socket;
       if (side >= 0) room.state.mousePaused = false;
       player.ack = 0;
       socket.join(code);
@@ -166,6 +177,14 @@ export function createApp(db = memory()) {
         (ps[1]?.bot || room.state.phase !== "waiting")
       )
         playersConnected(room.state);
+      socket.on("configure", (options) => configure(room, player, options));
+      socket.on("manage", (data) => {
+        const q = manage(room, player, data?.uid, data?.role);
+        if (q && data.role === "kick") {
+          q.socket.emit("errorRoom", "Usunięto Cię z pokoju");
+          q.socket.disconnect(true);
+        }
+      });
       socket.on("seat", (to) => {
         if (seat(room, player, to)) {
           side = to;
@@ -254,6 +273,7 @@ export function createApp(db = memory()) {
             ps[side] = null;
             for (const p of ps) if (p) p.ready = false;
           }
+          inherit(room);
           if (!ps.some(Boolean) && !room.viewers.size) closeRoom(code);
           return;
         }
