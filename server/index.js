@@ -139,6 +139,16 @@ export function createApp(db = memory()) {
       if (side >= 0) room.state.mousePaused = false;
       player.ack = 0;
       socket.join(code);
+      function probe() {
+        const start = performance.now();
+        socket.timeout(PING_INTERVAL).emit("pingCheck", (err) => {
+          if (socket.connected)
+            player.ping = err ? null : Math.round(performance.now() - start);
+        });
+      }
+      const pingTimer = setInterval(probe, PING_INTERVAL);
+      probe();
+      socket.once("disconnect", () => clearInterval(pingTimer));
       socket.emit("joined", {
         side,
         code,
@@ -251,8 +261,10 @@ export function createApp(db = memory()) {
       });
     });
   });
-  let frame = 0;
+  let frame = 0,
+    tickMs = 0;
   function step() {
+    const start = performance.now();
     frame++;
     for (const [code, room] of rooms) {
       const { players, state } = room;
@@ -289,6 +301,8 @@ export function createApp(db = memory()) {
           bot: !!players[1]?.bot,
           lobby: state.phase === "waiting" ? roster(room) : undefined,
           paused,
+          tickMs,
+          pings: players.map((p) => p?.ping ?? null),
           elos: players.map((p) => p?.elo ?? null),
           avatars: players.map((p) => p?.avatar),
           names: players.map((p) => p?.nick),
@@ -296,6 +310,8 @@ export function createApp(db = memory()) {
           ready: players.map((p) => p?.ready),
         });
     }
+    tickMs = +(performance.now() - start).toFixed(2);
+    if (tickMs > TICK_BUDGET) console.warn("Wolny tick", tickMs, "ms");
   }
   // Node rounds timer delays to whole milliseconds. Keep a fixed simulation clock.
   let next = performance.now() + 1000 / HZ;
@@ -320,3 +336,4 @@ export function advanceClock(next, now, step) {
   }
   return next <= now ? now : next;
 }
+import { PING_INTERVAL, TICK_BUDGET } from "../public/shared/config.js";

@@ -5,7 +5,7 @@ import { editAvatar, portrait } from "./avatar.js";
 import { account, player } from "./account.js";
 import { NOTICE } from "../shared/config.js";
 import { InputHistory } from "./input-history.js";
-import { W, H, SEND, BUFFER, HZ, RETURN, WIN } from "../shared/config.js";
+import { W, H, BUFFER, HZ, RETURN, WIN } from "../shared/config.js";
 import {
   move,
   dash,
@@ -83,6 +83,7 @@ form.onsubmit = (e) => {
   message("Łączenie…");
   socket.connect();
 };
+socket.on("pingCheck", (ack) => ack());
 socket.on("connect", () =>
   socket.emit("join", {
     code,
@@ -175,7 +176,7 @@ socket.on("state", (s) => {
   predicted =
     side < 0 || !prev || s.paused || s.phase === "over" || prev.phase === "over"
       ? { ...own }
-      : inputs.correct(predicted, own, s.acks[side], performance.now());
+      : inputs.correct(predicted, own, s.acks[side], performance.now(), input);
   if (s.phase === "over" || (s.paused && !s.mousePaused)) {
     input = null;
   }
@@ -276,7 +277,7 @@ function trackMouse(e) {
   };
 }
 document.onmousemove = (e) =>
-  mouse.absolute() ? trackMouse(e) : mouse.move(e);
+  side < 0 ? undefined : mouse.absolute() ? trackMouse(e) : mouse.move(e);
 function sendInput(reliable = false) {
   const state = frames.at(-1)?.s;
   if (
@@ -295,7 +296,21 @@ function sendInput(reliable = false) {
   });
   return seq;
 }
-setInterval(sendInput, 1000 / SEND);
+let lastSend = -Infinity,
+  framesPainted = 0,
+  fps = 0,
+  start = 0;
+const debug = document.createElement("div");
+debug.id = "debug";
+debug.hidden = true;
+document.body.append(debug);
+document.addEventListener("keydown", (e) => {
+  if (e.code === "F3") {
+    e.preventDefault();
+    if (!e.repeat) debug.hidden = !debug.hidden;
+  }
+});
+
 function paint(t) {
   const dt = Math.max(0, t - (lastPaint ?? t)) / 1000;
   lastPaint = t;
@@ -314,6 +329,31 @@ function paint(t) {
     if (side >= 0 && !s.paused && s.phase === "play")
       advanceCooldown(predicted, dt);
     if (input && !s.paused && s.phase !== "over") move(predicted, input, dt);
+    if (
+      input &&
+      ["count", "play", "break"].includes(s.phase) &&
+      t - lastSend >= 1000 / HZ - 0.2
+    ) {
+      sendInput();
+      lastSend = t;
+    }
+    framesPainted++;
+    if (t - start >= 500) {
+      fps = Math.round((framesPainted * 1000) / (t - start));
+      start = t;
+      framesPainted = 0;
+    }
+    if (!debug.hidden)
+      debug.textContent =
+        "Ping " +
+        (s.pings[side] ?? "—") +
+        " ms · " +
+        fps +
+        " FPS · tick " +
+        s.tickMs +
+        " ms · błąd " +
+        (side < 0 ? "—" : inputs.error.toFixed(1)) +
+        " jedn.";
     const paddles = s.paddles.map((p, i) =>
       i === side ? predicted : mix(a.s.paddles[i], b?.s.paddles[i]),
     );

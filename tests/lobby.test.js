@@ -40,6 +40,7 @@ test(
     });
     function join(code) {
       const c = io("http://127.0.0.1:" + app.http.address().port);
+      c.on("pingCheck", (ack) => ack());
       clients.push(c);
       c.emit("join", { code, nick: "Test", settings: { special: "random" } });
       return c;
@@ -68,5 +69,6 @@ test(
     assert.ok(!s.paused);
     assert.deepEqual(s.acks, [0, 0]);
     assert.ok(!s.lobby);
+    assert.ok(s.pings.every(Number.isFinite));
   },
 );

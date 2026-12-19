@@ -1,3 +1,4 @@
+import { pingColor } from "./ping.js";
 import { revealed, kmh } from "../shared/physics.js";
 import {
   SLOW,
@@ -332,7 +333,9 @@ export function draw(s, t) {
       avatar(hud, s.avatars[i], x - 62, 24);
       hud.restore();
     }
-    label(s.names[i] || "…", x, 16, 8, colors[i]);
+    label(s.names[i] || "…", x - 18, 16, 8, colors[i], 138);
+    if (s.pings[i] != null)
+      label(s.pings[i] + " ms", x + 80, 16, 8, pingColor(s.pings[i]), 60);
     label(s.score[i], x, 42, 18, colors[i]);
     const meterX = x - HUD.meterWidth / 2;
     rect(meterX, HUD.meterY, HUD.meterWidth, HUD.meterHeight, "#444567");

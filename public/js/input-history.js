@@ -2,6 +2,7 @@ import { INPUT_HISTORY_MS } from "../shared/config.js";
 import { reconcile, syncPaddle } from "../shared/physics.js";
 
 export class InputHistory {
+  error = 0;
   seq = 0;
   positions = new Map();
   lastAck = 0;
@@ -19,11 +20,29 @@ export class InputHistory {
     }
   }
 
-  correct(predicted, actual, ack, now) {
+  correct(predicted, actual, ack, now, input) {
     this.prune(now, ack);
     // A snapshot can arrive twice for the same input. Apply its error only once.
     if (ack <= this.lastAck) return syncPaddle(predicted, actual);
     this.lastAck = ack;
-    return reconcile(predicted, actual, this.positions.get(ack));
+    const past = this.positions.get(ack);
+    this.error = past ? Math.hypot(actual.x - past.x, actual.y - past.y) : 0;
+    // An ack confirms receipt, not arrival at the target. During free motion
+    // the local speed limit already determines the path, even on lost frames.
+    if (
+      input &&
+      past &&
+      !actual.frozen &&
+      !predicted.frozen &&
+      !actual.dash &&
+      !predicted.dash &&
+      actual.length === predicted.length &&
+      (past.x !== predicted.x ||
+        past.y !== predicted.y ||
+        actual.vx ||
+        actual.vy)
+    )
+      return syncPaddle(predicted, actual);
+    return reconcile(predicted, actual, past);
   }
 }

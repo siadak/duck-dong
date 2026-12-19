@@ -604,3 +604,14 @@ article:has(#summary:not([hidden])) {
 #summary tr:first-child {
   position: static;
 }
+#debug {
+  position: fixed;
+  top: 0;
+  left: 0;
+  background: #101026ed;
+  color: white;
+  z-index: 20;
+  padding: 8px;
+  font: 14px monospace;
+  pointer-events: none;
+}

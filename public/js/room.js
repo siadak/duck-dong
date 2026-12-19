@@ -1,3 +1,4 @@
+import { pingColor } from "./ping.js";
 import { portrait } from "./avatar.js";
 import { WATCHERS } from "../shared/config.js";
 export function roomUI(socket, rules, copy) {
@@ -7,8 +8,12 @@ export function roomUI(socket, rules, copy) {
   let previous;
   function person(p) {
     const el = document.createElement("span");
-    if (p) el.append(portrait(p.avatar), p.nick);
-    else el.textContent = "Wolne miejsce";
+    if (p) {
+      const ping = document.createElement("small");
+      ping.style.color = pingColor(p.ping);
+      ping.textContent = p.ping == null ? "—" : p.ping + " ms";
+      el.append(portrait(p.avatar), p.nick, ping);
+    } else el.textContent = "Wolne miejsce";
     return el;
   }
   return (s, side) => {
