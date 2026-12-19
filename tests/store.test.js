@@ -30,6 +30,13 @@ for (const mode of ["memory", "postgres"])
         badge: 8,
       });
       assert.equal((await db.resolve(key)).id, p.id);
+      const results = await Promise.all(
+        ["winter", "pond"].map((id) => db.claimField(p, id)),
+      );
+      assert.equal(results.filter(Boolean).length, 1);
+      const saved = await db.resolve(key);
+      assert.equal(saved.free_field_claimed, true);
+      assert.equal(saved.unlocked_fields.length, 1);
       await db.logout(key);
       assert.equal(await db.resolve(key), undefined);
     },

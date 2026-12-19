@@ -303,6 +303,7 @@ socket.on("fx", (e) => {
   );
 });
 socket.on("state", (s) => {
+  walker.hidden = s.phase !== "waiting";
   record(s, side, skip);
   if (s.phase === "waiting" && performance.now() < until) return;
   if (s.phase !== "waiting" && s.phase !== "over") until = 0;
@@ -661,11 +662,22 @@ const createCup = cupUI({
 });
 import { initUI, hint } from "./ui.js";
 initUI();
-account(() => {
+import { creditDuck } from "./credit.js";
+const walker = creditDuck();
+import { reward } from "./fields.js";
+account((user, restored) => {
+  if (
+    user.reward?.length &&
+    !(restored && (code || location.pathname.startsWith("/t/")))
+  )
+    reward(user, enterGame);
+  else enterGame();
+});
+function enterGame() {
   if (createCup.init(code)) return;
   if (code) {
     $("#levelLabel").hidden = true;
     form.requestSubmit();
   } else showMenu();
-});
+}
 import { musicMode } from "./music-mode.js";

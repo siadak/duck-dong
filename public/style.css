@@ -1438,7 +1438,18 @@ header [aria-pressed="false"]:after {
   height: 2px;
   transform: rotate(-45deg);
 }
-:is(#editor, #setup, #records, #cup, #room, #guide, #manage, #cupCall, article)
+:is(
+    #editor,
+    #setup,
+    #records,
+    #cup,
+    #room,
+    #guide,
+    #manage,
+    #cupCall,
+    #reward,
+    article
+  )
   button.dismiss {
   position: absolute;
   right: 9px;
@@ -2062,10 +2073,86 @@ footer {
 #info {
   justify-self: start;
 }
-#logout,
-#hint {
+#credit {
   grid-area: 1/2;
-  justify-self: center;
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+#author {
+  font-size: clamp(6px, 0.82cqw, 11px);
+  color: #ddd8ff;
+}
+#walker {
+  position: absolute;
+  left: 100%;
+  top: 0;
+  width: 92px;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+}
+#walker canvas {
+  position: absolute;
+  bottom: 2px;
+  left: -16px;
+  width: 16px;
+}
+#walker b {
+  position: absolute;
+  left: 42px;
+  bottom: 6px;
+  padding: 4px;
+  background: white;
+  color: #131229;
+  font-size: 8px;
+  opacity: 0;
+}
+#walker.walk canvas {
+  animation:
+    walk 3.6s steps(18),
+    hop 0.3s steps(2) 12;
+}
+#walker.walk b {
+  animation: quack 3.6s steps(1);
+}
+@keyframes walk {
+  0%,
+  100% {
+    left: -16px;
+  }
+  35%,
+  65% {
+    left: 22px;
+  }
+}
+@keyframes hop {
+  50% {
+    bottom: 5px;
+  }
+}
+@keyframes quack {
+  36% {
+    opacity: 1;
+  }
+  65% {
+    opacity: 0;
+  }
+}
+@container (max-width:720px) {
+  #walker {
+    left: 50%;
+    transform: translateX(-50%);
+    background: #15142f;
+    height: 24px;
+  }
+  #walker:not(.walk) {
+    display: none;
+  }
+  #author {
+    font-size: 1.55cqw;
+  }
 }
 #hint:empty,
 #logout:not([hidden]) ~ #hint {
@@ -2102,4 +2189,59 @@ footer {
 #cupChat input,
 #cupChat button {
   height: 3.4em;
+}
+#claim {
+  margin: 0 0 0 8px;
+  padding: 4px;
+  width: auto;
+  font-size: 8px;
+}
+#reward {
+  width: min(94vw, 650px);
+  background: #15142f;
+  border: 3px solid var(--mint);
+  color: white;
+  text-align: center;
+  padding: 24px;
+  font-size: 11px;
+  line-height: 1.75;
+}
+#reward::backdrop {
+  background: #060616df;
+}
+#reward img {
+  image-rendering: pixelated;
+}
+#reward p {
+  margin-bottom: 16px;
+}
+#giftGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 12px;
+}
+#giftGrid button {
+  margin: 0;
+  padding: 4px;
+  background: #29254a;
+  color: white;
+  border: 2px solid #625889;
+  box-shadow: none;
+  font-size: 10px;
+}
+#giftGrid button[aria-pressed="true"] {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+#giftGrid canvas {
+  margin-bottom: 6px;
+}
+#reward .row button {
+  padding: 12px;
+}
+@media (max-width: 500px) {
+  #giftGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }

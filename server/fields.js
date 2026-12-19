@@ -22,3 +22,9 @@ export function selectField(
     : ([...players, ...viewers].find((q) => q?.role === "owner") ?? players[0]);
   return p?.field ?? "classic";
 }
+export function rewardChoices(p) {
+  if (!p?.id || p.free_field_claimed) return [];
+  return fields
+    .filter((f) => !f.free && f.id !== "bayern" && !allowed(p, f.id))
+    .map((f) => f.id);
+}

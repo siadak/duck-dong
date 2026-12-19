@@ -89,9 +89,18 @@ export function portrait(a) {
   }
   return el;
 }
-import { picker } from "./fields.js";
+import { picker, reward } from "./fields.js";
 export function editAvatar(done) {
-  const field = player.id ? picker(player) : null;
+  let field = player.id ? picker(player) : null;
+  const claim = document.querySelector("#claim");
+  claim.hidden = !player.reward?.length;
+  claim.onclick = () =>
+    reward(player, () => {
+      if (!player.reward.length) {
+        claim.hidden = true;
+        field = picker({ ...player, field: field() });
+      }
+    });
   const form = document.querySelector("#editor"),
     values = { duck: 0, hat: 0, badge: 0, ...player.avatar };
   form.classList.toggle("guest", !player.id);

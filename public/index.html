@@ -2,7 +2,7 @@
 <html lang="pl">
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <link rel="icon" href="/duck.svg" /><title>Duck Dong · Pong online</title>
+  <link rel="icon" href="/duck.svg" /><title>DUCKDONG</title>
   <link rel="stylesheet" href="/style.css" />
   <main>
     <header>
@@ -69,6 +69,9 @@
           >
           <div id="fieldPicker">
             <b>Boisko</b>
+            <button type="button" class="alt" id="claim" hidden>
+              Odbierz darmowe boisko
+            </button>
             <div id="fieldGrid"></div>
             <div id="fieldHint" role="status"></div>
           </div>
@@ -91,8 +94,8 @@
             aria-label="Kod pokoju"
             placeholder="Kod pokoju"
             required
-            pattern="[A-Za-z0-9]{6}"
-            maxlength="6"
+            pattern="[A-Za-z0-9]{4}"
+            maxlength="4"
           /><button class="alt">Dołącz kodem</button>
         </form>
         <button id="cups">Turnieje</button
@@ -259,11 +262,31 @@
     </div>
     <aside id="legend"></aside>
     <footer>
-      <span id="info">PONG ONLINE · 1 NA 1</span
-      ><button id="logout" hidden>Wyloguj</button><small id="version"></small
-      ><span id="hint"></span>
+      <span id="info">PONG ONLINE · 1 NA 1</span>
+      <div id="credit">
+        <button id="logout" hidden>Wyloguj</button><span id="hint"></span
+        ><span id="author">Stworzone przez Siaduck</span>
+        <div id="walker" aria-hidden="true">
+          <canvas width="16" height="16"></canvas><b>kwak!</b>
+        </div>
+      </div>
+      <small id="version"></small>
     </footer>
   </main>
+  <dialog id="reward" aria-labelledby="giftTitle">
+    <img src="/duck.svg" width="48" height="48" alt="" />
+    <h2 id="giftTitle">Darmowy tester!</h2>
+    <p>
+      Fajnie, że jesteś darmowym testerem XD W nagrodzie masz piksele: wybierz
+      jedno boisko, które odblokowujesz na zawsze.
+    </p>
+    <div id="giftGrid"></div>
+    <output role="status"></output>
+    <div class="row">
+      <button id="later" class="alt">Później</button
+      ><button id="unlockField" disabled>Odblokuj</button>
+    </div>
+  </dialog>
   <dialog id="guide" aria-label="Jak grać?">
     <form method="dialog"><button>Zamknij</button></form>
     <h2>Jak grać?</h2>

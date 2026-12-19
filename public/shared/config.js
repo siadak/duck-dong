@@ -224,3 +224,18 @@ export function pickupMode(value) {
       ? value
       : CLASSIC.pickups;
 }
+export const ROOM_LENGTH = 4,
+  ROOM_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789",
+  WORD_CHANCE = 0.25,
+  ROOM_WORDS = [
+    "DUPA",
+    "CHUJ",
+    "CIPA",
+    "KUPA",
+    "PUPA",
+    "BEKA",
+    "KWAK",
+    "GLUT",
+    "SIUR",
+    "ZUPA",
+  ];

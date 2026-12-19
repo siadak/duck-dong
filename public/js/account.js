@@ -42,13 +42,13 @@ export async function account(ready) {
     mode();
     $("#nick").focus();
   };
-  function enter(user) {
+  function enter(user, restored = false) {
     if (user.id) localStorage.hasAccount = "yes";
     player = user;
     auth.reset();
     auth.hidden = true;
     $("#logout").hidden = false;
-    ready(user);
+    ready(user, restored);
   }
   $("#logout").onclick = async () => {
     if (player.id) await api("/logout", {});
@@ -75,7 +75,7 @@ export async function account(ready) {
   };
   if (localStorage.session) {
     try {
-      return enter(await api("/me"));
+      return enter(await api("/me"), true);
     } catch (err) {
       $("#problem").textContent = err.message;
     }
