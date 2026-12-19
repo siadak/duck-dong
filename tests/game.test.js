@@ -85,7 +85,7 @@ test("serwis po sekundzie do przegrywającego i koniec meczu", () => {
   }
   assert.equal(s.phase, "over");
 });
-test("pokój, odmowa, pauza i powrót", { timeout: 12000 }, async (t) => {
+test("pokój, odmowa, pauza i powrót", { timeout: 18000 }, async (t) => {
   const app = createApp();
   app.http.listen(0, "127.0.0.1");
   await once(app.http, "listening");
@@ -111,7 +111,7 @@ test("pokój, odmowa, pauza i powrót", { timeout: 12000 }, async (t) => {
   const settings = {
     special: "random",
     wall: false,
-    bonuses: false,
+    bonuses: "off",
     rounds: false,
     limit: 5,
   };

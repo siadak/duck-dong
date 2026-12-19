@@ -400,3 +400,87 @@ canvas.absolute {
   vertical-align: middle;
   margin-right: 12px;
 }
+#draft {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(120deg, #1d1b40, #11102a);
+  padding: 2cqw;
+  display: grid;
+  grid-template-rows: 6% 11% 66% 17%;
+  font: 600 clamp(10px, 1.6cqw, 20px)/1.25 system-ui;
+}
+.turn,
+.moves,
+.detail {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1cqw;
+}
+.turn {
+  font-size: 2cqw;
+  color: #ffdb58;
+}
+.moves span {
+  display: flex;
+  align-items: center;
+  gap: 0.5cqw;
+  width: 25%;
+  font-size: 1.35cqw;
+}
+.moves canvas {
+  width: 4cqw;
+}
+.choices {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.8cqw;
+  overflow: auto;
+  grid-auto-rows: 31%;
+}
+#draft button {
+  padding: 0.35cqw;
+  margin: 0;
+  box-shadow: none;
+}
+.choices button {
+  color: #fff7d6;
+  background: #29264d;
+  border: 2px solid #494377;
+  font-size: 1.45cqw;
+  line-height: 1.1;
+}
+.choices canvas {
+  width: 4.7cqw;
+  margin: 0 auto 0.45cqw;
+}
+.choices button[aria-pressed="true"],
+.choices button:hover,
+.choices button:focus {
+  background: #453c77;
+  outline: 2px solid white;
+  outline-offset: -3px;
+}
+#draft .left {
+  border-color: #ffdb58;
+  color: #ffdb58;
+}
+#draft .right {
+  border-color: #50ecd7;
+  color: #50ecd7;
+}
+.choices .banned {
+  filter: grayscale(1);
+  opacity: 0.48;
+  text-decoration: line-through;
+}
+.detail button {
+  width: 22%;
+  height: 65%;
+}
+.detail div {
+  width: 75%;
+}
+.detail b {
+  color: #50ecd7;
+}

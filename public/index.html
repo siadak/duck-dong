@@ -82,7 +82,7 @@
           </select></label
         >
         <div id="options">
-          <label><input type="checkbox" checked id="bonuses" /> Bonusy</label>
+          <label>Bonusy<select id="bonuses"></select></label>
           <label><input type="checkbox" checked id="wall" /> Ściana</label>
           <label
             ><input type="checkbox" checked id="rounds" /> Rundy
@@ -111,6 +111,15 @@
         <h2></h2>
         <div></div>
         <button class="back alt">Wróć</button>
+      </div>
+      <div id="draft" hidden>
+        <div class="turn"><b></b><time></time></div>
+        <div class="moves"></div>
+        <div class="choices"></div>
+        <div class="detail">
+          <div></div>
+          <button></button>
+        </div>
       </div>
       <article hidden>
         <h2></h2>

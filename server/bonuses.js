@@ -1,4 +1,4 @@
-import { bonuses, registry } from "../public/shared/bonuses/index.js";
+import { registry } from "../public/shared/bonuses/index.js";
 import {
   W,
   STAR_MIN,
@@ -106,12 +106,13 @@ export function advanceBonuses(s) {
     s.spawn++;
     return;
   }
-  if (!s.settings.bonuses || s.time < s.spawn) return;
+  const pool = s.settings.pool ?? [];
+  if (s.settings.bonuses === "off" || !pool.length || s.time < s.spawn) return;
   s.spawn = s.time + delay();
   if (s.items.length >= MAX_ITEMS) return;
   const item = {
     ...position(),
-    id: bonuses[Math.floor(Math.random() * bonuses.length)].id,
+    id: pool[Math.floor(Math.random() * pool.length)],
   };
   if (free(s, item)) s.items.push(item);
 }

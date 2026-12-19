@@ -7,7 +7,7 @@ const symbols = [
   "..###../.#...#./#..#..#/#..##.#/#.....#/.#...#./..###..",
   "###.###/###.###/......./#.###.#/#.###.#/......./###.###",
 ];
-function pixel(rows) {
+export function pixel(rows) {
   const el = document.createElement("canvas");
   el.width = rows[0].length;
   el.height = rows.length;
@@ -21,7 +21,7 @@ function pixel(rows) {
   );
   return el;
 }
-function duration(b) {
+export function duration(b) {
   if (b.duration === null)
     return (
       { flight: "jeden przelot", rally: "do punktu" }[b.scope] ?? "jedno użycie"

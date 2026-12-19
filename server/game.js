@@ -2,6 +2,7 @@ import { chooseRound, finishRound } from "./rounds/index.js";
 import * as bonuses from "./bonuses.js";
 import { specials } from "../public/shared/specials/index.js";
 import {
+  MODES,
   FULL,
   ARM,
   HIT_METER,
@@ -53,7 +54,13 @@ export function game(options = {}) {
       rounds: options?.rounds !== false,
       limit: LIMITS.includes(options?.limit) ? options.limit : WIN,
       wall: options?.wall !== false,
-      bonuses: options?.bonuses !== false,
+      bonuses:
+        options?.bonuses === false
+          ? "off"
+          : typeof options?.bonuses === "string" &&
+              Object.hasOwn(MODES, options.bonuses)
+            ? options.bonuses
+            : "ban",
     },
     effects: [],
     items: [],
@@ -69,17 +76,12 @@ export function game(options = {}) {
     ticks: 0,
   };
 }
+import { begin, advanceDraft } from "./draft.js";
 export function playersConnected(s) {
-  if (["waiting", "play", "break"].includes(s.phase)) countdown(s);
+  if (s.phase === "waiting") return begin(s);
+  if (["play", "break"].includes(s.phase)) countdown(s);
 }
 export function countdown(s) {
-  if (s.phase === "waiting") {
-    const id =
-      s.settings.special === "random"
-        ? [...specials.keys()][Math.floor(Math.random() * specials.size)]
-        : s.settings.special;
-    for (const p of s.paddles) p.special = id;
-  }
   s.phase = "count";
   s.ticks = (COUNT * HZ) / 1000;
 }
@@ -105,7 +107,12 @@ export function onHit(b, p, incoming, s) {
   );
   return false;
 }
-export function tick(s, inputs, emit) {
+export function tick(s, inputs, emit, bot) {
+  if (s.phase === "draft") return advanceDraft(s, bot);
+  if (s.phase === "intro") {
+    if (!--s.ticks) countdown(s);
+    return;
+  }
   if (s.phase === "over") return;
   if (s.phase !== "play") {
     s.paddles.forEach((p, i) => move(p, inputs[i], 1 / HZ));

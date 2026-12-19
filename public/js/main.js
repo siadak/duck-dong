@@ -35,6 +35,11 @@ const menu = $("#menu"),
   lobby = $("#lobby");
 import { guide } from "./guide.js";
 const catalog = await fetch("/catalog").then((r) => r.json());
+import { MODES } from "../shared/config.js";
+import { draftScreen } from "./draft.js";
+for (const [id, name] of Object.entries(MODES))
+  $("#bonuses").add(new Option(name, id));
+const draft = draftScreen($("#draft"), catalog.bonuses, socket);
 const help = guide(catalog);
 for (const def of catalog.specials)
   $("#special").add(new Option(def.name, def.id));
@@ -45,13 +50,10 @@ function rules(settings) {
       (catalog.specials.find((d) => d.id === settings.special)?.name ??
         "Losowy"),
     "Do " + settings.limit + " pkt",
-    ...["Bonusy", "Ściana", "Rundy"].map(
+    "Bonusy · " + MODES[settings.bonuses],
+    ...["Ściana", "Rundy"].map(
       (name, i) =>
-        name +
-        " " +
-        ([settings.bonuses, settings.wall, settings.rounds][i]
-          ? "wł."
-          : "wył."),
+        name + " " + ([settings.wall, settings.rounds][i] ? "wł." : "wył."),
     ),
   ].join(" · ");
 }
@@ -86,7 +88,7 @@ socket.on("connect", () =>
       special: $("#special").value,
       rounds: $("#rounds").checked,
       limit: Number($("#limit").value),
-      bonuses: $("#bonuses").checked,
+      bonuses: $("#bonuses").value,
       wall: $("#wall").checked,
     },
     nick: player.nick,
@@ -151,6 +153,7 @@ socket.on("state", (s) => {
   soundtrack(["waiting", "over"].includes(s.phase) ? "menu" : "match");
   const prev = frames.at(-1)?.s;
   const own = s.paddles[side];
+  draft(s, side);
   updateLegend(own);
   mouse.update(s.paused && !s.mousePaused ? "paused" : s.phase);
   predicted =

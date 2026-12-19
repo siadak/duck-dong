@@ -44,6 +44,7 @@ export function memory() {
             theirs: right ? m.score1 : m.score2,
             win: m.winner === Number(right),
             change: right ? -m.elo_change : m.elo_change,
+            settings: m.settings,
             forfeit: m.settings.forfeit,
           };
         });

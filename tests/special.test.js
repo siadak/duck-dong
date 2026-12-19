@@ -103,13 +103,13 @@ test("mur przez cztery sekundy chroni wielokrotnie, nie zużywa tarczy", () => {
   for (let i = 2; i < HZ * 4; i++) tick(s, s.paddles, () => {});
   assert.equal(p.defense, 0);
 });
-import { countdown } from "../server/game.js";
+import { playersConnected, countdown } from "../server/game.js";
 import { specials } from "../public/shared/specials/index.js";
 import { advanceBonuses, collect } from "../server/bonuses.js";
 test("wspólny specjal losowy i wskazany, bez zmiany po powrocie", () => {
   for (const special of ["random", ...specials.keys()]) {
-    const s = game({ special });
-    countdown(s);
+    const s = game({ special, bonuses: "off" });
+    playersConnected(s);
     const id = s.paddles[0].special;
     assert.ok(specials.has(id));
     if (special !== "random") assert.equal(id, special);
