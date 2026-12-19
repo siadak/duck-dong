@@ -196,3 +196,5 @@ export const EMOTES = ["KWAK!", "GG", "TY KURWO!", "🔥"],
 export const REPLAY_MS = 1500,
   FREEZE_MS = 300,
   HISTORY_MS = 3000;
+export const PLAYER_COLORS = ["#ffdb58", "#50ecd7"],
+  VEIL = { zone: 0.105, edge: 0.32, smoke: 400, flash: 180 };

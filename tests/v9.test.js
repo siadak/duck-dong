@@ -99,3 +99,38 @@ test("CSP strony i ramki", async (t) => {
   assert.match(policy, /ws:\/\/127/);
   assert.ok(!policy.includes("unsafe-inline"));
 });
+import { grant } from "../server/bonuses.js";
+import { transitions, project, remember } from "../server/visibility.js";
+import {
+  PLAYER_COLORS,
+  HIDE_DELAY,
+  HIDE_TIME,
+} from "../public/shared/config.js";
+test("dym właściciela, ukryte współrzędne i zegar dla rywala", () => {
+  const s = game(),
+    b = s.balls[0],
+    p = s.paddles[0];
+  b.last = 0;
+  s.phase = "play";
+  grant(s, b, "invisible");
+  grant(s, b, "hide");
+  const first = transitions(s);
+  assert.deepEqual(first.events, [{ x: p.x, y: p.y, color: PLAYER_COLORS[0] }]);
+  s.time += HIDE_DELAY;
+  const next = transitions(s, first.active);
+  assert.deepEqual(next.events, [{ x: b.x, y: b.y, color: PLAYER_COLORS[0] }]);
+  const v = project(s, 1);
+  assert.equal(v.balls.length, 0);
+  assert.ok(!("x" in v.paddles[0]));
+  assert.equal(
+    v.effects.find((e) => e.id === "hide").expires - v.time,
+    HIDE_TIME,
+  );
+  const room = {};
+  s.serverNow = 1;
+  assert.ok(remember(room, s));
+  assert.equal(room.samples.get(1).balls[0].x, b.x);
+  for (const i of [0, -1]) assert.equal(project(s, i).balls.length, 1);
+  s.time += HIDE_TIME;
+  assert.ok(transitions(s, next.active).events[0].flash);
+});

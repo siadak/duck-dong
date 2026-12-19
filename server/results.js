@@ -7,6 +7,7 @@ export function elo(a, b, winner) {
 export function forfeit(state, leaver) {
   if (["over", "waiting"].includes(state.phase)) return false;
   state.phase = "over";
+  delete state.replay;
   state.forfeit = true;
   state.winner = 1 - leaver;
   return true;

@@ -54,7 +54,8 @@ const c = document.querySelector("#board").getContext("2d");
 let layer = c;
 c.imageSmoothingEnabled = false;
 const scale = WIDTH / W,
-  colors = ["#ffdb58", "#50ecd7"];
+  colors = PLAYER_COLORS;
+import { PLAYER_COLORS, VEIL, HIDE_TIME } from "../shared/config.js";
 function rect(x, y, w, h, color) {
   const k = layer === hud ? hud.canvas.width / WIDTH : 1;
   const left = Math.round(x * k),
@@ -147,12 +148,19 @@ function glyph(rows, x, y, color, size = 1) {
 }
 const trails = new Map();
 let hit, point, bonus;
+let clouds = [];
 export function effect(e) {
+  if (e.type === "veil") {
+    clouds.push({ ...e, t: performance.now() });
+    trails.clear();
+  }
   if (e.type === "bonus") bonus = { ...e, t: performance.now() };
 
   if (e.type === "star") stars[e.side] = { ...e, t: performance.now() };
   if (e.type === "point") {
-    point = { ...e, t: performance.now() };
+    point = e.replay ? undefined : { ...e, t: performance.now() };
+    hit = undefined;
+    bonus = undefined;
     trails.clear();
   }
   if (e.type === "dashHit" || e.type === "hit" || e.type === "super")
@@ -318,6 +326,7 @@ export function draw(s, t) {
       Math.round(force * Math.cos(age)),
     );
   }
+  if (!s.replaying) veil(s, t);
   for (let y = 0; y < HEIGHT; y += 10) rect(WIDTH / 2 - 1, y, 2, 5, "#414365");
   if (
     s.wall &&
@@ -520,7 +529,7 @@ export function draw(s, t) {
       (p.y - len / 2) * scale,
       THICK * scale,
       len * scale,
-      p.frozen ? "#aae5ff" : colors[i],
+      p.frozen && !p.invisible ? "#aae5ff" : colors[i],
     );
     c.globalAlpha = 1;
   });
@@ -531,8 +540,9 @@ export function draw(s, t) {
     const view = visibility(b, s.viewer, s.time);
     if (view !== "normal") {
       if (view === "outline") {
-        c.globalAlpha = OUTLINE;
-        c.strokeStyle = "white";
+        c.globalAlpha = s.viewer < 0 ? 1 : OUTLINE;
+        rect(b.x * scale - 3, b.y * scale - 3, 6, 6, colors[1 - b.hiddenFor]);
+        c.strokeStyle = colors[1 - b.hiddenFor];
         c.lineWidth = 1;
         c.strokeRect(
           Math.round(b.x * scale) - 3,
@@ -681,7 +691,7 @@ export function draw(s, t) {
         label("PIŁKA MECZOWA", 240, 98, 12, color, 260);
     }
   }
-  if (s.phase === "play") {
+  if (s.phase === "play" && !s.replaying && s.balls.length) {
     layer = hud;
     const pop = age < HIT_FX && hit.type !== "hit";
     const ultra = fastest > POWER_MAX + 1e-8;
@@ -745,4 +755,44 @@ import { EMOTE_MS } from "../shared/config.js";
 const bubbles = [];
 export function showEmote(side, text) {
   bubbles[side] = { text, until: performance.now() + EMOTE_MS };
+}
+function veil(s, t) {
+  c.save();
+  for (const e of s.effects) {
+    if (e.id === "invisible" && s.viewer === 1 - e.side) {
+      c.globalAlpha = VEIL.zone * (1 + 0.15 * Math.sin(t / 110));
+      rect(e.side ? WIDTH * 0.7 : 0, 0, WIDTH * 0.3, HEIGHT, colors[e.side]);
+      c.globalAlpha = 1;
+    }
+    const left = e.expires - s.time;
+    if (e.id !== "hide" || left > HIDE_TIME || left <= 0) continue;
+    if (s.viewer === e.side) {
+      const g = c.createRadialGradient(240, 135, 80, 240, 135, 275);
+      g.addColorStop(0, "transparent");
+      g.addColorStop(1, colors[1 - e.side]);
+      c.globalAlpha = VEIL.edge;
+      c.fillStyle = g;
+      c.fillRect(0, 0, WIDTH, HEIGHT);
+      c.globalAlpha = 1;
+    }
+    icon("hide", 220, 3, 14);
+    for (let j = 0; j < 14; j++) rect(220 + j, 16 - j, 2, 2, "#ff596b");
+    label(Math.ceil(left / HZ) + " s", 251, 14, 8, "white", 32);
+  }
+  clouds = clouds.filter((e) => t - e.t < (e.flash ? VEIL.flash : VEIL.smoke));
+  for (const e of clouds) {
+    const f = Math.max(0, (t - e.t) / (e.flash ? VEIL.flash : VEIL.smoke));
+    c.globalAlpha = 1 - f;
+    for (let j = 0; j < 22; j++) {
+      const r = ((3 + f * 16) * (1 + (j % 4))) / 4;
+      rect(
+        e.x * scale + Math.sin(j * 7) * r,
+        e.y * scale + Math.cos(j * 7) * r - (e.flash ? 0 : 10 * f),
+        4,
+        4,
+        e.color,
+      );
+    }
+  }
+  c.restore();
 }

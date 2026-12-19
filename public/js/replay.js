@@ -39,7 +39,8 @@ export function playback(s, dt) {
   panel.querySelector("strong").textContent =
     elapsed >= 2 * REPLAY_MS ? r.title + " · " + r.speed + " km/h" : "";
   if (!clip.length) return s;
-  const at = clip.at(-1).serverNow - REPLAY_MS + elapsed / 2;
+  const end = clip.at(-1).serverNow;
+  const at = Math.max(clip[0].serverNow, end - REPLAY_MS + elapsed / 2);
   const i = Math.max(
       0,
       clip.findLastIndex((a) => a.serverNow <= at),
@@ -47,7 +48,7 @@ export function playback(s, dt) {
     a = clip[i],
     b = clip[i + 1];
   const f = b
-    ? Math.max(0, (at - a.serverNow) / (b.serverNow - a.serverNow || 1))
+    ? Math.min(1, (at - a.serverNow) / (b.serverNow - a.serverNow || 1))
     : 0;
   function blend(p, q) {
     return !q || Math.abs(q.x - p.x) > 150
@@ -57,6 +58,7 @@ export function playback(s, dt) {
   return {
     ...a,
     viewer: -1,
+    replaying: true,
     paddles: a.paddles.map((p, j) => ({
       ...blend(p, b?.paddles[j]),
       invisible: false,

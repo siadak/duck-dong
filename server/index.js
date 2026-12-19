@@ -1,3 +1,4 @@
+import { project, transitions, remember, safeEffect } from "./visibility.js";
 import { connectionError, unavailable } from "./connection.js";
 import { finish, forfeit } from "./results.js";
 import { specials } from "../public/shared/specials/index.js";
@@ -417,7 +418,15 @@ export function createApp(db = memory()) {
         (!!state.mousePaused || players.some((p) => p && !p.online));
       if (!paused) {
         const emit = (type, b) =>
-          io.to(code).emit("fx", { type, ...b, at: Date.now() });
+          io
+            .to(code)
+            .emit("fx", {
+              ...safeEffect(type, b, state),
+              at: Date.now(),
+              reveals: b.replay
+                ? Object.fromEntries(room.samples ?? [])
+                : undefined,
+            });
         if (!state.replay && players[1]?.bot) runBot(state, players[1], emit);
         tick(
           state,
@@ -425,6 +434,9 @@ export function createApp(db = memory()) {
           emit,
           players[1]?.bot,
         );
+        const { active, events } = transitions(state, room.veiled);
+        room.veiled = active;
+        for (const e of events) io.to(code).emit("veil", e);
       }
       if (
         !state.replay &&
@@ -442,7 +454,7 @@ export function createApp(db = memory()) {
             .sort((a, b) => a.deadline - b.deadline)[0];
         const target = io.to(code);
         if (final) room.reportSent = true;
-        (final ? target : target.volatile).emit("state", {
+        const packet = {
           ...state,
           phase: state.replay ? "replay" : state.phase,
           deadline: missing?.deadline,
@@ -459,7 +471,18 @@ export function createApp(db = memory()) {
           names: players.map((p) => p?.nick),
           acks: players.map((p) => p?.ack ?? 0),
           ready: players.map((p) => p?.ready),
-        });
+        };
+        if (remember(room, packet)) {
+          function send(p, side) {
+            if (p?.socket)
+              (final ? p.socket : p.socket.volatile).emit(
+                "state",
+                project(packet, side),
+              );
+          }
+          players.forEach(send);
+          for (const v of room.viewers) send(v, -1);
+        } else (final ? target : target.volatile).emit("state", packet);
       }
     }
     tickMs = +(performance.now() - start).toFixed(2);

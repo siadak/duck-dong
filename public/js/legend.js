@@ -53,6 +53,9 @@ export function legend(root) {
       ? "PPM · Dash " + p.cooldown.toFixed(1) + " s"
       : "PPM · Dash";
     entries[1].classList.toggle("cooling", p.cooldown > 0);
+    entries[2].lastChild.textContent = p.replaying
+      ? "SPACJA · pomiń"
+      : "SPACJA · ulti";
     entries[2].classList.toggle("full", p.meter === FULL);
   };
 }

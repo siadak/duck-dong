@@ -32,7 +32,7 @@ import {
 const $ = (q) => document.querySelector(q);
 import { spectatorOnly } from "./device.js";
 $("#mobileInfo").hidden = !spectatorOnly;
-for (const id of ["#friend", "#bot", "#go"]) $(id).disabled = spectatorOnly;
+for (const id of ["#friend", "#bot"]) $(id).disabled = spectatorOnly;
 const canvas = $("#board"),
   form = $("#setup"),
   panel = $("article"),
@@ -243,8 +243,13 @@ import { record, startReplay, playback } from "./replay.js";
 function skip() {
   if (side >= 0) socket.emit("skipReplay");
 }
+socket.on("veil", (e) => {
+  effect({ ...e, type: "veil" });
+  if (!e.flash) play("puff");
+});
 socket.on("fx", (e) => {
   if (e.replay) {
+    effect(e);
     startReplay(e);
     play("rewind");
     return;
@@ -253,7 +258,7 @@ socket.on("fx", (e) => {
     notice(e.name + " · " + e.description, NOTICE);
     $("#notice").style.color = e.side ? "#50ecd7" : "#ffdb58";
   }
-  effect(e);
+  if (e.speed == null) effect(e);
   play(
     e.type,
     ["wall", "hit", "dashHit", "super"].includes(e.type)
@@ -276,7 +281,7 @@ socket.on("state", (s) => {
   $("#room").hidden = s.phase !== "waiting";
   updateChat(s, side);
   draft(s, side);
-  updateLegend(own ?? {}, s.bot);
+  updateLegend({ ...own, replaying: !!s.replay }, s.bot);
   if (s.phase === "waiting") {
     showLobby(s, side);
     if ($("#settings").hidden && form.classList.contains("editing"))
@@ -510,7 +515,11 @@ function paint(t) {
         (side < 0 ? "—" : inputs.error.toFixed(1)) +
         " jedn.";
     const paddles = s.paddles.map((p, i) =>
-      i === side ? predicted : mix(a.s.paddles[i], b?.s.paddles[i]),
+      i === side
+        ? predicted
+        : p.invisible || a.s.paddles[i].invisible || b?.s.paddles[i].invisible
+          ? p
+          : mix(a.s.paddles[i], b?.s.paddles[i]),
     );
     draw(
       {

@@ -25,6 +25,7 @@ export function play(type, speed = 0) {
     super: SUPER_NOTES,
     star: STAR_NOTES,
     bonus: BONUS_NOTES,
+    puff: [155, 100, 65],
     rewind: [1600, 1220, 930, 670, 420],
     quack: [670, 415, 325],
     emote: [820, 1030],
