@@ -91,9 +91,14 @@ export function portrait(a) {
 }
 import { picker } from "./fields.js";
 export function editAvatar(done) {
-  const field = picker(player);
+  const field = player.id ? picker(player) : null;
   const form = document.querySelector("#editor"),
     values = { duck: 0, hat: 0, badge: 0, ...player.avatar };
+  form.classList.toggle("guest", !player.id);
+  form.querySelector("small").textContent = "";
+  form.querySelector("h2").textContent = player.id
+    ? "Profil i awatar"
+    : "Ustawienia lokalne";
   form.hidden = false;
   const preview = () =>
     form.querySelector("output").replaceChildren(portrait(values));
@@ -113,6 +118,7 @@ export function editAvatar(done) {
   preview();
   form.onsubmit = async (e) => {
     e.preventDefault();
+    if (!player.id) return done();
     try {
       player.avatar = await api("/avatar", { ...values, field: field() });
       player.field = field();

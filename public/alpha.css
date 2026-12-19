@@ -329,3 +329,129 @@ article h2 {
     font-size: 8px;
   }
 }
+#editor {
+  width: 94%;
+  left: 3%;
+  padding: 1.55cqw 2cqw;
+  grid-template-columns: minmax(322px, 38%) minmax(0, 1fr);
+  gap: 10px 2cqw;
+  align-items: start;
+}
+#editor > h2,
+#editor .profileActions {
+  grid-column: 1/-1;
+}
+#editor .preferences {
+  grid-column: 2;
+  grid-row: 2;
+}
+#editor .identity {
+  grid-column: 1;
+  grid-row: 2;
+}
+#editor .identity > output {
+  display: block;
+  background: linear-gradient(160deg, #332852, #201d3c);
+  border-bottom: 3px solid #625889;
+  margin-bottom: 8px;
+}
+#editor .identity canvas {
+  width: 312px;
+  height: 252px;
+}
+.identity label,
+.preferences label:not(.speed) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  line-height: 1.4;
+  margin: 0 !important;
+  min-height: 32px;
+}
+.identity select {
+  width: 66%;
+  margin: 2px 0;
+  padding: 6px;
+  font-size: clamp(8px, 0.9cqw, 12px);
+}
+.preferences h3,
+#fieldPicker b {
+  color: var(--gold);
+  margin: 0 0 6px;
+}
+#editor .speed {
+  margin: 0;
+  height: 30px;
+}
+#editor .speed input {
+  width: auto;
+  flex: 1;
+}
+#editor .preferences label input[type="checkbox"] {
+  order: 1;
+}
+#fieldPicker {
+  margin-top: 10px;
+}
+#fieldGrid {
+  gap: 6px;
+  margin-top: 6px;
+}
+#fieldGrid button[data-id],
+#fieldHint {
+  font-size: clamp(8px, 0.85cqw, 11px);
+  line-height: 1.5;
+  margin: 0;
+}
+#fieldGrid button[data-id] canvas.glyph {
+  width: 8px;
+  display: inline-block;
+  height: 8px;
+  margin: 0;
+}
+#fieldHint {
+  margin-top: 6px;
+}
+.profileActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-top: 2px solid #393656;
+  padding: 9px 0 4px;
+}
+.profileActions button {
+  margin: 0;
+  width: 25%;
+  padding: 0.85em;
+}
+.profileActions small {
+  flex: 1;
+  color: #ff997e;
+}
+#editor.guest :is(.identity, #statistics, #saveProfile, #fieldPicker) {
+  display: none;
+}
+#editor.guest .preferences {
+  grid-column: 1/-1;
+}
+@media not (pointer: fine), (max-width: 870px) {
+  #editor {
+    display: block;
+    padding: 12px;
+  }
+  #editor .identity canvas {
+    width: 260px;
+    height: 210px;
+  }
+  #editor .preferences {
+    margin-top: 12px;
+  }
+  .profileActions {
+    flex-wrap: wrap;
+  }
+  .profileActions button {
+    width: auto;
+    flex: auto;
+  }
+}

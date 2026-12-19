@@ -582,7 +582,8 @@ function showMenu() {
   $("#editor").hidden = true;
   menu.hidden = false;
   $("#who").replaceChildren(portrait(player.avatar), player.nick);
-  $("#profile").hidden = $("#history").hidden = !player.id;
+  $("#profile").textContent = player.id ? "Profil i awatar" : "Ustawienia";
+  $("#history").hidden = !player.id;
 }
 function setup(bot) {
   menu.hidden = true;

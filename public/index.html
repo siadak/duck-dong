@@ -50,31 +50,38 @@
       </form>
       <form id="editor" hidden>
         <h2>Profil i awatar</h2>
-        <button id="statistics" class="alt" type="button">Statystyki</button
-        ><output></output>
-        <label>Kaczka<select name="duck"></select></label>
-        <label>Dodatek<select name="hat"></select></label>
-        <label>Emblemat<select name="badge"></select></label>
-        <label class="speed"
-          >Czułość myszy
-          <input type="range" class="sensitivity" /><output></output
-        ></label>
-        <div id="fieldPicker">
-          <b>Boisko</b>
-          <div id="fieldGrid"></div>
-          <div id="fieldHint" role="status"></div>
+        <div class="identity">
+          <output></output>
+          <label>Kaczka<select name="duck"></select></label>
+          <label>Dodatek<select name="hat"></select></label>
+          <label>Emblemat<select name="badge"></select></label>
         </div>
-        <small></small><button>Zapisz</button
-        ><button type="button" class="back alt">Wróć</button>
+        <div class="preferences">
+          <h3>Ustawienia</h3>
+          <label class="speed"
+            >Czułość myszy
+            <input type="range" class="sensitivity" /><output></output
+          ></label>
+          <label id="emoteSetting"
+            ><input type="checkbox" />Pokazuj emotki innych</label
+          >
+          <label id="fieldToggle"
+            ><input type="checkbox" id="fieldEffects" /> Efekty tła</label
+          >
+          <div id="fieldPicker">
+            <b>Boisko</b>
+            <div id="fieldGrid"></div>
+            <div id="fieldHint" role="status"></div>
+          </div>
+        </div>
+        <div class="profileActions">
+          <button id="statistics" class="alt" type="button">Statystyki</button
+          ><small></small><button id="saveProfile">Zapisz</button
+          ><button type="button" class="back alt">Wróć</button>
+        </div>
       </form>
       <div class="screen" id="menu" hidden>
         <h2 id="who"></h2>
-        <label id="emoteSetting"
-          ><input type="checkbox" />Pokazuj emotki innych</label
-        >
-        <label id="fieldToggle"
-          ><input type="checkbox" id="fieldEffects" /> Efekty tła</label
-        >
         <div id="mobileInfo" hidden>
           Duck Dong działa na komputerze z myszką. Na telefonie możesz oglądać
           mecze jako widz.
@@ -182,10 +189,6 @@
               <option value="random">Losowe</option>
             </select></label
           >
-          <label class="speed"
-            >Czułość myszy
-            <input type="range" class="sensitivity" /><output></output
-          ></label>
           <label
             >Przewaga 2 punktów<select id="advantage">
               <option value="off">Wył.</option>
