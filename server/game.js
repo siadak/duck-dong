@@ -1,7 +1,13 @@
-import { chooseRound, finishRound } from "./rounds/index.js";
+import {
+  pool,
+  roundSettings,
+  chooseRound,
+  finishRound,
+} from "./rounds/index.js";
 import * as bonuses from "./bonuses.js";
 import { specials } from "../public/shared/specials/index.js";
 import {
+  CLICK_WAIT,
   INTRO,
   FULL,
   ARM,
@@ -54,7 +60,7 @@ export function game(options = {}) {
         specials.has(options?.special) || options?.special === "random"
           ? options.special
           : "ban",
-      rounds: options?.rounds !== false,
+      ...roundSettings(options ?? {}),
       limit: LIMITS.includes(options?.limit) ? options.limit : WIN,
       wall: options?.wall !== false,
       pickups: options?.pickups !== false,
@@ -75,7 +81,10 @@ export function game(options = {}) {
 }
 import { begin, advanceDraft } from "./draft.js";
 export function playersConnected(s) {
-  if (s.phase === "waiting") return begin(s);
+  if (s.phase === "waiting") {
+    s.settings.pool = pool(s.settings);
+    return begin(s);
+  }
   if (["play", "break"].includes(s.phase)) countdown(s);
 }
 export function countdown(s) {
@@ -93,6 +102,7 @@ export function arm(p) {
   }
 }
 export function onHit(b, p, incoming, s) {
+  b.ulti = !!p.armed && ["super", "teleport", "shadow"].includes(p.special);
   if (p.armed) {
     p.uses = (p.uses || 0) + 1;
     specials.get(p.special).apply(b, incoming, p, s);
@@ -101,6 +111,7 @@ export function onHit(b, p, incoming, s) {
     return true;
   }
   p.meter = Math.min(
+    CLICK_WAIT,
     INTRO,
     FULL,
     p.meter +
@@ -120,7 +131,15 @@ export function tick(s, inputs, emit, bot) {
     return;
   }
   if (s.phase === "intro") {
-    if (!--s.ticks) countdown(s);
+    if (!--s.ticks) {
+      s.phase = "start";
+      s.clicked = [false, !!bot];
+      s.ticks = CLICK_WAIT;
+    }
+    return;
+  }
+  if (s.phase === "start") {
+    if (s.clicked.every(Boolean) || (!bot && !--s.ticks)) countdown(s);
     return;
   }
   if (s.phase === "over") return;
@@ -143,6 +162,14 @@ export function tick(s, inputs, emit, bot) {
     onHit,
     bonuses,
   );
+  const scorer = s.paddles[winner],
+    ball = s.balls.find((b) => !b.fake);
+  const fromUlti =
+    scorer &&
+    (scorer.giant ||
+      scorer.magnet ||
+      scorer.hurricane ||
+      (ball?.ulti && ball.last === winner));
   for (const b of s.balls) measure(s.stats, b);
   for (const p of s.paddles) s.stats.sides[p.side].ultis = p.uses || 0;
   for (const p of s.paddles) {
@@ -155,6 +182,7 @@ export function tick(s, inputs, emit, bot) {
   for (const p of s.paddles) Object.assign(p, { dashHit: 0, dash: 0 });
   const previous = s.round;
   const points = finishRound(s);
+  if (fromUlti) s.stats.sides[winner].goals += points;
   if (previous) s.stats.sides[winner].points += points;
   s.score[winner] += points;
   s.stats.rally = 0;

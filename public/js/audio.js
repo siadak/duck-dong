@@ -62,46 +62,98 @@ const themes = {
   },
 };
 let theme = "menu",
+  pending = "menu",
   timer,
   beat = 0,
   enabled = localStorage.music !== "off",
-  bus;
+  master,
+  bus,
+  filter;
+function tone(freq, type, level, length, attack = 0.025, endFreq) {
+  const t = ctx.currentTime,
+    osc = ctx.createOscillator(),
+    gain = ctx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, t);
+  if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, t + length);
+  gain.gain.setValueAtTime(0, t);
+  gain.gain.linearRampToValueAtTime(level, t + attack);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + length);
+  osc.connect(gain).connect(filter);
+  osc.start(t);
+  osc.stop(t + length + 0.01);
+}
 function musicStep() {
-  const { step, notes } = themes[theme];
-  const note = notes[beat++ % notes.length];
-  if (note && ctx.state === "running") {
-    const osc = ctx.createOscillator(),
-      gain = ctx.createGain(),
-      t = ctx.currentTime;
-    osc.type = beat % 4 === 1 ? "triangle" : "square";
-    osc.frequency.value = 440 * 2 ** ((note - 69) / 12);
-    gain.gain.setValueAtTime(0, t);
-    gain.gain.linearRampToValueAtTime(
-      osc.type === "triangle" ? 0.025 : 0.009,
-      t + 0.025,
-    );
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.34);
-    osc.connect(gain).connect(bus);
-    osc.start(t);
-    osc.stop(t + 0.35);
+  const bar = beat % 8 === 0;
+  if (bar) theme = pending;
+  const lobby = theme === "lobby",
+    close = theme === "point" || theme === "close";
+  const { step, notes } = theme === "menu" ? themes.menu : themes.match;
+  const interval = step / (lobby ? 0.85 : close ? 1.09 : 1);
+  const note = notes[beat % notes.length];
+  if (ctx.state === "running") {
+    if (bar)
+      filter.frequency.setTargetAtTime(
+        lobby ? 1100 : close ? 9500 : 6400,
+        ctx.currentTime,
+        0.12,
+      );
+    if (note) {
+      const soft = lobby || beat % 4 === 0;
+      tone(
+        440 * 2 ** ((note - 69) / 12),
+        soft ? "triangle" : "square",
+        (soft ? 0.025 : 0.009) * (close ? 0.9 : 1),
+        lobby ? 0.55 : 0.34,
+      );
+    }
+    if (close && beat % 2 === 0) tone(120, "sine", 0.009, 0.14, 0.006, 44);
+    if (theme === "point" && bar)
+      tone(
+        110 * 2 ** ((note - 57) / 12),
+        "sine",
+        0.006,
+        interval * 0.007,
+        interval * 0.005,
+      );
   }
-  timer = setTimeout(musicStep, step);
+  beat++;
+  timer = setTimeout(musicStep, interval);
 }
 function refresh() {
   clearTimeout(timer);
   timer = null;
-  if (bus) bus.disconnect();
-  if (ctx && enabled) {
-    bus = ctx.createGain();
-    bus.connect(ctx.destination);
-    musicStep();
+  if (!ctx) return;
+  if (!master) {
+    master = ctx.createGain();
+    master.connect(ctx.destination);
   }
+  master.gain.value = enabled ? 1 : 0;
+  const t = ctx.currentTime;
+  if (bus) {
+    const old = bus;
+    old.gain.cancelScheduledValues(t);
+    old.gain.setValueAtTime(old.gain.value, t);
+    old.gain.linearRampToValueAtTime(0, t + 0.5);
+    setTimeout(() => old.disconnect(), 550);
+  }
+  if (!enabled) return;
+  bus = ctx.createGain();
+  filter = ctx.createBiquadFilter();
+  filter.type = "lowpass";
+  filter.connect(bus).connect(master);
+  bus.gain.setValueAtTime(0, t);
+  bus.gain.linearRampToValueAtTime(1, t + 0.5);
+  musicStep();
 }
 export function soundtrack(next) {
-  if (theme === next) return;
-  theme = next;
-  beat = 0;
-  refresh();
+  if (next === pending) return;
+  pending = next;
+  if ([theme, next].some((v) => v === "menu" || v === "lobby")) {
+    theme = next;
+    beat = 0;
+    refresh();
+  }
 }
 export function musicControl(button) {
   const label = () =>

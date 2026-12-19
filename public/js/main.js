@@ -5,9 +5,9 @@ import { editAvatar, portrait } from "./avatar.js";
 import { account, player } from "./account.js";
 import { NOTICE } from "../shared/config.js";
 import { InputHistory } from "./input-history.js";
-import { W, H, BUFFER, HZ, RETURN, WIN } from "../shared/config.js";
+import { SUMMARY, W, H, BUFFER, HZ, RETURN, WIN } from "../shared/config.js";
 import {
-  move,
+  controlledMove,
   dash,
   advanceCooldown,
   extrapolateBall,
@@ -28,6 +28,8 @@ const canvas = $("#board"),
   button = $("#action");
 const updateLegend = legend($("#legend"));
 const socket = io({ autoConnect: false });
+import { chat } from "./chat.js";
+const updateChat = chat(socket);
 let code =
   new URLSearchParams(location.search).get("room")?.toUpperCase() || "";
 let predicted, lastPaint;
@@ -46,9 +48,33 @@ const catalog = await fetch("/catalog").then((r) => r.json());
 import { draftScreen } from "./draft.js";
 const draft = draftScreen($("#draft"), catalog.specials, socket);
 const help = guide(catalog);
+import { pixel } from "./guide.js";
+import { ROUND_RATES } from "../shared/config.js";
+for (const [id, rate] of Object.entries(ROUND_RATES))
+  $("#frequency").add(
+    new Option(id + " · " + Math.round(rate * 100) + "%", id),
+  );
+$("#frequency").value = "CLASSIC";
+for (const d of catalog.rounds) {
+  const label = document.createElement("label"),
+    check = document.createElement("input");
+  check.type = "checkbox";
+  check.value = d.id;
+  label.append(check, pixel(d.sprite), d.name + " · " + d.description);
+  $("#selection").append(label);
+}
+$("#rounds").onchange = () =>
+  ($("#selection").hidden = $("#rounds").value !== "selected");
+
 for (const def of catalog.specials)
   $("#special").add(new Option(def.name, def.id));
-$("#home").onclick = () => location.assign("/");
+function leave() {
+  socket.disconnect();
+  location.assign("/");
+}
+$("#home").onclick = $("#exitRoom").onclick = leave;
+window.addEventListener("pagehide", () => socket.disconnect());
+let until = 0;
 function rules(settings) {
   return [
     "Ulti · " +
@@ -56,10 +82,7 @@ function rules(settings) {
         (settings.special === "ban" ? "Bany" : "Losowe")),
     "Do " + settings.limit + " pkt",
     "Znajdźki " + (settings.pickups ? "wł." : "wył."),
-    ...["Ściana", "Rundy"].map(
-      (name, i) =>
-        name + " " + ([settings.wall, settings.rounds][i] ? "wł." : "wył."),
-    ),
+    "Ściana " + (settings.wall ? "wł." : "wył."),
   ].join(" · ");
 }
 toggle($("#sound"));
@@ -75,8 +98,46 @@ function message(title, detail = "", action = "", handler = null) {
   button.textContent = action;
   button.onclick = handler;
 }
+function readOptions() {
+  return {
+    special: $("#special").value,
+    rounds: $("#rounds").value,
+    frequency: $("#frequency").value,
+    selected: Array.from(
+      document.querySelectorAll("#selection input:checked"),
+      (e) => e.value,
+    ),
+    limit: Number($("#limit").value),
+    pickups: $("#pickups").checked,
+    wall: $("#wall").checked,
+  };
+}
+function closeSettings() {
+  form.hidden = true;
+  form.classList.remove("editing");
+}
+$("#settings").onclick = () => {
+  const opts = frames.at(-1).s.settings;
+  for (const key of ["wall", "pickups"]) $("#" + key).checked = opts[key];
+  $("#rounds").value = opts.rounds;
+  $("#rounds").onchange();
+  $("#frequency").value = opts.frequency;
+  for (const el of document.querySelectorAll("#selection input"))
+    el.checked = opts.selected.includes(el.value);
+  $("#special").value = opts.special;
+  $("#limit").value = opts.limit;
+  $("#levelLabel").hidden = true;
+  $("#go").textContent = "Zapisz ustawienia";
+  form.classList.add("editing");
+  form.hidden = false;
+};
 form.onsubmit = (e) => {
   e.preventDefault();
+  if (form.classList.contains("editing")) {
+    socket.emit("configure", readOptions());
+    closeSettings();
+    return;
+  }
   unlock();
   $("#logout").hidden = true;
   form.hidden = true;
@@ -89,13 +150,10 @@ socket.on("connect", () =>
     code,
 
     botLevel,
-    settings: {
-      special: $("#special").value,
-      rounds: $("#rounds").checked,
-      limit: Number($("#limit").value),
-      pickups: $("#pickups").checked,
-      wall: $("#wall").checked,
-    },
+    settings: readOptions(),
+    guest: (localStorage.guestId ??= Array.from(
+      crypto.getRandomValues(new Uint32Array(4)),
+    ).join("-")),
     nick: player.nick,
     session: player.id ? localStorage.session : null,
     token: sessionStorage["duck:" + code],
@@ -110,7 +168,7 @@ function notice(text, timeout = 0) {
 }
 socket.on("joined", (data) => {
   notice("");
-  setIcons(data.icons, catalog.specials);
+  setIcons(data.icons, catalog.specials, catalog.rounds);
   side = data.side;
   code = data.code;
   sessionStorage["duck:" + code] = data.token;
@@ -120,7 +178,7 @@ socket.on("joined", (data) => {
   setSide(side);
 });
 import { roomUI } from "./room.js";
-const showLobby = roomUI(socket, rules, copy);
+const showLobby = roomUI(socket, rules, copy, catalog);
 function setSide(value) {
   side = value;
   frames = [];
@@ -132,6 +190,7 @@ socket.on("side", setSide);
 socket.on("disconnect", () => {
   $("#room").hidden = true;
   $("#draft").hidden = true;
+  updateChat(null);
   mouse.update(null);
   soundtrack("menu");
   frames = [];
@@ -161,15 +220,23 @@ socket.on("fx", (e) => {
   play(e.type);
 });
 socket.on("state", (s) => {
+  if (s.phase === "waiting" && performance.now() < until) return;
+  if (s.phase !== "waiting" && s.phase !== "over") until = 0;
+  if (s.phase !== "waiting") {
+    closeSettings();
+    $("#manage").close();
+  }
   if (s.phase !== "waiting" && help.open) help.close();
-  soundtrack(["waiting", "over"].includes(s.phase) ? "menu" : "match");
+  soundtrack(musicMode(s));
   const prev = frames.at(-1)?.s;
   const own = s.paddles[side];
   $("#room").hidden = s.phase !== "waiting";
+  updateChat(s, side);
   draft(s, side);
-  updateLegend(own ?? {});
+  updateLegend(own ?? {}, s.bot);
   if (s.phase === "waiting") showLobby(s, side);
 
+  $("#capture").classList.toggle("starting", s.phase === "start");
   mouse.update(
     side < 0 ? null : s.paused && !s.mousePaused ? "paused" : s.phase,
   );
@@ -213,12 +280,15 @@ socket.on("state", (s) => {
           : s.winner === side
             ? "Wygrana"
             : "Przegrana") + (s.forfeit ? " walkowerem" : "!"),
-        s.score.join(" : ") +
-          change +
-          (s.ready[side] ? " · Czekamy na rywala" : ""),
-        s.bot && result ? "Rewanż" : "",
-        () => socket.emit("again"),
+        s.score.join(" : ") + change,
+        s.bot ? (result ? "Rewanż" : "") : "Wróć do lobby",
+        () => {
+          until = 0;
+          socket.emit(s.bot ? "again" : "back");
+        },
       );
+      if (!s.bot && prev?.phase !== "over")
+        until = performance.now() + (SUMMARY * 1000) / HZ;
       summary(report, s);
     } else message("");
   }
@@ -335,7 +405,13 @@ function paint(t) {
       !s.paused &&
       ["count", "play", "break"].includes(s.phase)
     )
-      move(predicted, input, dt);
+      controlledMove(
+        predicted,
+        input,
+        dt,
+        s.phase === "play" ? s.balls : [],
+        s.paddles[1 - side],
+      );
     if (
       input &&
       ["count", "play", "break"].includes(s.phase) &&
@@ -429,10 +505,13 @@ $("#profile").onclick = () => {
   menu.hidden = true;
   editAvatar(showMenu);
 };
-for (const back of document.querySelectorAll(".back")) back.onclick = showMenu;
+for (const back of document.querySelectorAll(".back"))
+  back.onclick = () =>
+    form.classList.contains("editing") ? closeSettings() : showMenu();
 account(() => {
   if (code) {
     $("#levelLabel").hidden = true;
     form.requestSubmit();
   } else showMenu();
 });
+import { musicMode } from "./music-mode.js";

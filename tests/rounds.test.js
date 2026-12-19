@@ -31,7 +31,7 @@ for (const r of rounds.values())
       assert.ok(!hit());
     }
     if (r.id === "mini") assert.equal(s.paddles[0].length, 0.6);
-    if (r.id === "multi") assert.equal(s.balls.length, 3);
+
     if (r.id === "fast") assert.equal(Math.abs(s.balls[0].vx), 0.7 * MAX);
     step();
     assert.equal(s.items.length, 0);
@@ -45,15 +45,15 @@ for (const r of rounds.values())
   });
 test("losowanie, wykluczenia i przekroczenie limitu", () => {
   const s = game({ limit: 5 });
-  assert.equal(rounds.size, 6);
+  assert.equal(rounds.size, 5);
   chooseRound(s, null, () => 0.25);
   assert.ok(!s.round);
   chooseRound(s, true, () => 0);
   assert.ok(!s.round);
-  s.settings.rounds = false;
+  s.settings.rounds = "off";
   chooseRound(s, null, () => 0);
   assert.ok(!s.round);
-  s.settings.rounds = true;
+  s.settings.rounds = "all";
   s.score[0] = 4;
   chooseRound(s, null, () => 0);
   assert.ok(!s.round);

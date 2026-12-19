@@ -23,6 +23,9 @@ test("bany ulti, jednoczesne i rewanż", () => {
   assert.ok(!s.settings.draft.includes(s.paddles[0].special));
   assert.equal(s.paddles[0].special, s.paddles[1].special);
   for (let i = 0; i < 6.5 * HZ; i++) tick(s);
+  assert.equal(s.phase, "start");
+  s.clicked = [true, true];
+  tick(s);
   assert.equal(s.phase, "count");
   for (let i = 0; i < 3 * HZ; i++) tick(s, s.paddles);
   assert.equal(s.phase, "play");

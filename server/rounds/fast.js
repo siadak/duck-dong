@@ -1,5 +1,6 @@
 import { FAST } from "../../public/shared/config.js";
 export default {
+  sprite: "#..#.../.#..#../..#..#./...#..#/..#..#./.#..#../#..#...".split("/"),
   id: "fast",
   name: "Hipertempo",
   description: "Serwis z 70% maksymalnej prędkości.",

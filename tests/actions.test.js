@@ -31,7 +31,7 @@ test("LPM nie zmienia ruchu ani odbicia", () => {
   const b = { vx: -100, vy: 0, y: p.y };
   reflect(b, p);
   assert.equal(b.vx, 100 * GAIN);
-  assert.equal(b.spin, 0);
+  assert.equal(b.spin, 2);
 });
 test("dash, ograniczenie strefy i odnowienie", () => {
   const p = game().paddles[0],
@@ -69,7 +69,7 @@ test("okno dasha", () => {
 test("ruch paletki dodaje siłę bez spinu, zachowuje poziomą prędkość", () => {
   const p = game().paddles[0],
     b = { x: 0, y: p.y, vx: -100, vy: 0 };
-  reflect(b, { ...p, vx: MOVE, vy: MOVE });
+  reflect(b, { ...p, vx: MOVE, vy: 0 });
   assert.equal(b.vx, 100 * GAIN * 1.15);
   const spin = b.spin;
   fly(b, 0.6);

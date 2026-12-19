@@ -615,3 +615,196 @@ article:has(#summary:not([hidden])) {
   font: 14px monospace;
   pointer-events: none;
 }
+#room span {
+  flex-wrap: wrap;
+  font-size: 1.35cqw;
+  gap: 0.65cqw;
+}
+#teams span {
+  font-size: 1.55cqw;
+}
+#setup.editing,
+#manage {
+  z-index: 6;
+  background: #201e40;
+  color: white;
+  border: 2px solid #50ecd7;
+  padding: 2cqw;
+  width: 44%;
+  left: 28%;
+  max-height: 98%;
+  overflow: auto;
+}
+#manage {
+  position: fixed;
+  inset: 0;
+  width: min(380px, 90vw);
+}
+#room span button {
+  width: auto;
+  margin: 0;
+  padding: 0.3cqw 0.8cqw;
+}
+#social {
+  display: flex;
+  align-items: end;
+  gap: 2cqw;
+  margin-top: 1.3cqw;
+  font-size: clamp(11px, 1.35cqw, 17px);
+}
+#chat {
+  background: #171632;
+  border: 1px solid #625889;
+  flex: 1;
+  min-width: 0;
+  padding: 0.6cqw;
+}
+#chat summary {
+  cursor: pointer;
+  color: #50ecd7;
+}
+#messages {
+  height: 6em;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+#chat form {
+  position: static;
+  transform: none;
+  width: auto;
+  display: flex;
+  font: inherit;
+  gap: 0.5em;
+}
+#chat input,
+#chat button {
+  padding: 0.45em;
+  margin: 0;
+}
+#chat button {
+  width: auto;
+}
+.system {
+  color: #baaee9;
+}
+#stands {
+  display: flex;
+  flex: 1.55;
+  justify-content: center;
+  min-width: 0;
+  background: linear-gradient(
+    transparent 62%,
+    #d89a5c 62% 69%,
+    #75402c 69% 76%,
+    transparent 76%
+  );
+  padding-top: 2em;
+}
+#stands div {
+  position: relative;
+  width: 12.5%;
+  text-align: center;
+  min-width: 0;
+}
+#stands canvas {
+  width: 4cqw;
+  margin: auto;
+}
+#stands small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#stands b:not(:empty) {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  background: white;
+  color: #211832;
+  border-radius: 6px;
+  padding: 0.3em;
+  white-space: nowrap;
+  z-index: 3;
+}
+#loot {
+  padding: 0.75cqw;
+  color: #ffdb58;
+  cursor: pointer;
+}
+#loot div div {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  padding: 0.5em;
+  color: white;
+}
+#loot canvas {
+  width: 3cqw;
+  flex-shrink: 0;
+}
+#bench {
+  min-height: 8cqw;
+}
+#pool,
+#selection label {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+}
+#pool {
+  justify-content: center;
+  color: #50ecd7;
+  margin-bottom: 1cqw;
+}
+#pool canvas,
+#selection canvas {
+  width: 2.5cqw;
+  flex: none;
+}
+#selection input {
+  width: auto;
+}
+#selection {
+  font-size: 1.35cqw;
+}
+#setup {
+  max-height: 99%;
+  overflow: auto;
+  padding: 0.6cqw;
+}
+#setup label {
+  margin-top: 0.65cqw;
+}
+#setup button {
+  padding: 0.8cqw;
+}
+#rules {
+  margin: 1cqw 0;
+}
+#capture.starting {
+  top: 48%;
+  font-size: 2cqw;
+  padding: 1.2cqw 2cqw;
+  color: #ffdb58;
+}
+#setup.editing {
+  left: 20%;
+  width: 60%;
+}
+#setup.editing .speed {
+  display: none;
+}
+#setup.editing #go {
+  position: sticky;
+  bottom: 0;
+}
+#room span {
+  overflow-wrap: anywhere;
+}
+#stands b {
+  max-width: 16em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

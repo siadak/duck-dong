@@ -16,7 +16,7 @@ Duck Dong to Pong 1 na 1 online w przeglądarce, nastawiony na umiejętności. G
 - Średnica 10. Każde odbicie od paletki zwiększa prędkość o 6%, z górnym limitem.
 - Kąt odbicia zależy od miejsca uderzenia w paletkę: środek = prosto, krawędź = ostro (maks. 60 stopni).
 - Hitstop: po odbiciu piłka zatrzymuje się na chwilę, 30–120 ms, dłużej przy większej prędkości.
-- Silnik obsługuje kilka piłek naraz (runda Multiball).
+- Cień tworzy najwyżej jedną kopię piłki.
 
 - Licznik pokazuje największą szybkość spośród piłek po przeliczeniu ×130/MAX. Start to 40 km/h, MAX to 130 km/h, limit specjalny to 163 km/h. Im większa szybkość, tym dłuższa smuga i cieplejszy kolor od białego przez żółty i pomarańczowy do czerwonego. Mocne uderzenia powiększają licznik.
 
@@ -28,7 +28,7 @@ Mysz przesuwa paletkę. LPM tylko przejmuje mysz, PPM uruchamia dash, spacja uż
 - W trakcie zrywu i przez kolejne 80 ms odbicie daje mnożnik ×1,7 zamiast zwykłej premii za ruch w przód. Mnożnik łączy się z Super uderzeniem do 1,25 × MAX. Hitstop trwa 140 ms, a napis DASH!, wstrząs, dźwięk i ognista smuga sygnalizują trafienie.
 
 ## Podkręt
-Zbierz Podkręt. Piłka skręca zgodnie z ruchem pionowym paletki, a przy bezruchu ku środkowi planszy. Smuga ma kolor gracza. Spin zaczyna się od 6 rad/s i słabnie o połowę co 0,6 s. Przy obrocie pozioma składowa prędkości zachowuje minimum 35%. Zwykłe odbicie i dash nie nadają rotacji. Ruch do przodu poza dashem wzmacnia odbicie do 15%.
+Zbierz Podkręt. Piłka skręca zgodnie z ruchem pionowym paletki, a przy bezruchu ku środkowi planszy. Smuga ma kolor gracza. Spin zaczyna się od 6 rad/s i słabnie o połowę co 0,6 s. Przy obrocie pozioma składowa prędkości zachowuje minimum 35%. Poniżej progu machnięcia ruch nie nadaje rotacji. Ruch do przodu poza dashem wzmacnia odbicie do 15%.
 
 ## Ulti i ładowanie
 - Każdy ładuje własny pasek. Odbicie daje od 2,5% na środku do 7,5% na krawędzi, liniowo względem odległości od środka. Po stracie punktu przybywa 5%.
@@ -36,7 +36,7 @@ Zbierz Podkręt. Piłka skręca zgodnie z ruchem pionowym paletki, a przy bezruc
 - Przy pełnym pasku spacja uruchamia Giganta, Magnes lub Huragan od razu. Pozostałe ulti uzbraja na 3 s. Bez odbicia w tym czasie pasek wraca do pełna.
 - **Superstrzał** mnoży prędkość wejściową przez 1,5 w przedziale 0,9–1,25 × MAX, dodaje spin 6 rad/s i hitstop 220 ms.
 - **Mur obronny** chroni własną krawędź przez 4 s od odbicia.
-- **Magnes** przez 3 s przyciąga nadlatujące piłki pionowo do środka paletki z przyspieszeniem do 180 jednostek/s².
+- **Magnes** przez 3 s odpycha rywala od piłki w pionie.
 - **Gigant** mnoży aktualną długość paletki przez 2,5 na 5 s i współdziała z pozostałymi mnożnikami.
 - **Teleport** przenosi piłkę do X = W − X przy stałym Y, z ograniczeniem do 120 jednostek przed przednią krawędzią rywala. Błysk i zatrzymanie trwają 250 ms.
 - **Cień** dodaje fałszywą piłkę pod kątem różniącym się o 12°. Obaj widzą nieco przygaszoną kopię z migoczącym obrysem. Cień nie zbiera przedmiotów, nie niszczy cegieł, przenika przez paletkę i znika za planszą bez punktu.
@@ -46,11 +46,29 @@ Zbierz Podkręt. Piłka skręca zgodnie z ruchem pionowym paletki, a przy bezruc
 - Co 3 punkty łącznie, poza rundami specjalnymi, ściana miga przez sekundę, a potem stoi do końca wymiany. Ma grubość 6 i 23 pełne segmenty o wysokości ok. 19,6 jednostki.
 - Piłka odbija się i wybija wszystkie cegły w miejscu kontaktu, na styku dwie. Otwór przepuszcza kolejne piłki. Bot sprawdza tor na tej samej geometrii bez uszkadzania cegieł.
 
-## Pokój i losowanie w wersji 0.6.0
+## Pokój i losowanie w wersji 0.7.0
 
-Gospodarz zajmuje A. Link lub kod prowadzi do poczekalni dla 8 widzów. Wybierz wolną drużynę A lub B i kliknij **Gotowy**. Zmiana miejsca zeruje gotowość. Gdy obaj gracze są gotowi, zaczyna się mecz. Widzowie oglądają wszystkie fazy bez sterowania. Ich rozłączenie nie pauzuje gry. Po 15 s podsumowania wszyscy wracają do lobby. Rewanż wymaga ponownej gotowości. Bot pomija lobby.
+Gospodarz zajmuje A. Link lub kod prowadzi do poczekalni dla 8 widzów. Wybierz wolną drużynę A lub B i kliknij **Gotowy**. Zmiana miejsca zeruje gotowość. Gdy obaj gracze są gotowi, zaczyna się mecz. Widzowie oglądają wszystkie fazy bez sterowania. Ich rozłączenie nie pauzuje gry. Po meczu gracz może od razu wybrać **Wróć do lobby**. Pozostali oglądają wynik do własnego kliknięcia lub przez 15 s. Menu i zamknięcie karty w lobby zwalniają miejsce. Rewanż wymaga ponownej gotowości. Bot pomija lobby.
 
-W trybie **Bany** obaj gracze jednocześnie wykluczają po jednym z 7 ulti przez wspólne 20 s. Pierwsze zgłoszenie wygrywa konflikt, druga osoba wybiera ponownie. Bot banuje losowo po 1–2 s. Rozłączenie gracza zatrzymuje zegar. Serwer uzupełnia brakujące bany i losuje z pozostałej piątki. Ruletka z tykaniem pokazuje wynik przez 2,5 s. **Losowe** pomija bany, wskazanie konkretnego ulti pomija też ruletkę. Potem następują pojedynek (4 s) i odliczanie (3 s).
+W trybie **Bany** obaj gracze jednocześnie wykluczają po jednym z 7 ulti przez wspólne 20 s. Pierwsze zgłoszenie wygrywa konflikt, druga osoba wybiera ponownie. Bot banuje losowo po 1–2 s. Rozłączenie gracza zatrzymuje zegar. Serwer uzupełnia brakujące bany i losuje z pozostałej piątki. Ruletka z tykaniem pokazuje wynik przez 2,5 s. **Losowe** pomija bany, wskazanie konkretnego ulti pomija też ruletkę. Po pojedynku (4 s) kliknij planszę, aby przejąć mysz. Po obu kliknięciach lub 10 s od końca pojedynku zaczyna się odliczanie 3–2–1. Bot zawsze czeka na kliknięcie. Te same zasady obowiązują przy rewanżu.
+
+### Zarządzanie pokojem
+
+W lobby Właściciel, Admin i Moderator zmieniają wszystkie reguły gry. Zmiana zeruje gotowość obu stron. Właściciel i Admin mogą nadawać i odbierać role Admina i Moderatora oraz wyrzucać uczestników przyciskiem **⋯**. Właściciel jest chroniony. Blokada do zamknięcia pokoju obejmuje ID profilu lub token gościa. Po odejściu właściciela uprawnienia przejmuje najstarszy stażem Admin, następnie Moderator, gracz A, B lub pierwszy widz.
+
+Czat przechowuje 50 ostatnich wpisów wraz z komunikatami systemowymi. Możesz wysłać do 200 znaków raz na sekundę. W meczu Enter otwiera czat gracza i zwalnia mysz. Widzowie mają otwarty czat przy ławce. Kaczki podskakują po golu i pokazują początki wiadomości przez 3 s.
+
+### Pula rund
+
+Wybierz Wszystkie (domyślnie), Wyłączone, Losowe (3 różne na każdy mecz) lub Wybrane. Pusta lista wyłącza rundy. Lobby pokazuje dostępne ikony, a pojedynek faktyczną pulę zapisaną w ustawieniach meczu. Po punkcie RZADKO daje 12%, CLASSIC 25% (domyślnie), CZĘSTO 40%, CHAOS 60%. Tylko CHAOS pozwala na kolejne rundy specjalne bez przerwy i przy piłce meczowej.
+
+### Technika uderzenia
+
+Pionowe machnięcie powyżej 60% prędkości paletki (900 jednostek/s) nadaje rotację rosnącą liniowo do 2 rad/s przy 1500 jednostkach/s. Podkręt ma pierwszeństwo i daje 6 rad/s. Magnes odpycha paletkę rywala pionowo od najbliższej nadlatującej piłki przez 3 s z prędkością 500 jednostek/s. Klient i serwer stosują tę samą regułę. Na boisku mogą być tylko piłka i jej Cień.
+
+### Muzyka
+
+Lobby i bany używają melodii meczu w tempie 85%, z łagodną falą i filtrem. Pojedynek przechodzi do głównego motywu z wyciszeniem przez 0,5 s. Przy różnicy do jednego punktu i najwyżej dwóch punktach do zwycięstwa następny takt przyspiesza o 9%, dochodzi stopa i jaśniejszy filtr. Przy wyrównanej piłce meczowej narasta cichy bas. Zmiany ustępują od następnego taktu. Przełącznik muzyki obejmuje wszystkie warstwy.
 
 ## Znajdźki
 
@@ -62,9 +80,15 @@ Domyślnie włączone. Każda wymiana, także specjalna, ma 50% szans na jedną 
 - Super uderzenie wzmacnia następne odbicie ×1,8 do 1,25 × MAX. Pojawia się SUPER! i czerwona smuga.
 - Podkręt nadaje następnemu odbiciu spin 6 rad/s zgodnie z ruchem pionowym, przy bezruchu ku środkowi planszy.
 
+- Niewidzialność ukrywa Twoją paletkę przed rywalem na 4 s. Ty widzisz półprzezroczystą paletkę, widzowie i bot widzą ją normalnie. Kolizje pozostają aktywne.
+
+W lobby rozwiń **Znajdźki w grze**. Pojedynek pokazuje ikony aktywnych znajdźek.
+
 ## Wyniki i sieć
 
-Po meczu porównasz wynik, zmianę Elo, czas gry z przerwami między punktami, najdłuższą wymianę, maksymalną prędkość, trafienia z dasha, użycia ulti, znajdźki, gwiazdki i punkty w rundach specjalnych. Profil pokazuje bilans, procent wygranych, rekordy, serie zwycięstw, najczęstsze ulti w wygranych bez walkoweru i mecze według poziomu bota. **Rekordy** pokazują po 10 najlepszych profili według prędkości, liczby odbić i serii, z datą pierwszego osiągnięcia. Liczą się zapisane gry PvP i z botem. Tylko PvP zmienia Elo. Statystyki szczegółowe są w `matches.settings.stats` od wersji 0.6.0.
+Profil i rekordy obejmują łączny czas gry w godzinach i minutach oraz gole z ulti. Gol liczy się po ostatnim odbiciu Superstrzałem, Teleportem lub Cieniem (prawdziwa piłka) albo przy aktywnym Gigancie, Huraganie lub Magnesie strzelca. Złota piłka daje dwa gole. Dane sprzed wprowadzenia pomiarów nie są odtwarzane. Dodatek Szalik kibica i emblemat Bawarskie romby znajdziesz w edytorze profilu.
+
+Po meczu porównasz wynik, zmianę Elo, czas gry z przerwami między punktami, najdłuższą wymianę, maksymalną prędkość, trafienia z dasha, użycia ulti, znajdźki, gwiazdki i punkty w rundach specjalnych. Profil pokazuje bilans, procent wygranych, rekordy, serie zwycięstw, najczęstsze ulti w wygranych bez walkoweru i mecze według poziomu bota. **Rekordy** pokazują po 10 najlepszych profili według prędkości, liczby odbić, serii, goli z ulti i czasu gry, z datą pierwszego osiągnięcia. Liczą się zapisane gry PvP i z botem. Tylko PvP zmienia Elo. Statystyki szczegółowe są w `matches.settings.stats` od wersji 0.6.0.
 
 Nowe kaczki to Policjant, Strażak, Tęczowa kaczka, Imprezowa diva i Złoty wojownik z animowaną aurą. Każda obsługuje dodatki.
 
@@ -82,7 +106,7 @@ Ping RTT jest mierzony co 2 s. Zielony oznacza poniżej 60 ms, żółty 60–119
 
 ## Online
 - Pokój przez link (/?room=KOD), kod 6 znaków. Zaproszenie przechodzi przez profil lub tryb gościa prosto do poczekalni. Dołączenie wymaga wyboru wolnego miejsca.
-- Po potwierdzeniu przez obu graczy pokój przechodzi z `waiting` przez opcjonalne `draft` i `roulette`, następnie `intro`, `count` i `play`. Podczas 4 s zapowiedzi wjeżdżają awatary z emblematami i nickami. Profile mają Elo, bot ma poziom. Na dole widać wspólne ulti i przekreślone bany. Po sekundzie pojawia się VS z błyskiem i wstrząsem. Werbel, bęben i talerz korzystają z przełącznika efektów, muzyka z osobnego ustawienia. Przez 3 s odliczania pozostaje widoczne ulti. Każda cyfra ma uderzenie bębna, a start akcent.
+- Po potwierdzeniu przez obu graczy pokój przechodzi z `waiting` przez opcjonalne `draft` i `roulette`, następnie `intro`, `start`, `count` i `play`. Podczas 4 s zapowiedzi wjeżdżają awatary z emblematami i nickami. Profile mają Elo, bot ma poziom. Na dole widać wspólne ulti i przekreślone bany. Po sekundzie pojawia się VS z błyskiem i wstrząsem. Werbel, bęben i talerz korzystają z przełącznika efektów, muzyka z osobnego ustawienia. Przez 3 s odliczania pozostaje widoczne ulti. Każda cyfra ma uderzenie bębna, a start akcent.
 - Rozłączenie: gra pauzuje, drugi gracz widzi komunikat. Powrót w tej samej karcie w ciągu 30 s przywraca gracza na jego miejsce; potem aktywny mecz kończy się walkowerem. Po powrocie podczas wymiany lub przerwy po punkcie gra wznawia się po 3 s odliczania z zachowaniem wyniku i pozycji piłki.
 ## Technika
 - Node.js 20+, Express, Socket.IO. Jeden serwer serwuje też frontend.
@@ -96,21 +120,20 @@ Ping RTT jest mierzony co 2 s. Zielony oznacza poniżej 60 ms, żółty 60–119
 
 ## Profile i statystyki
 - Nick ma 3–16 znaków i jest unikalny bez względu na wielkość liter. Serwer wyprowadza skrót PIN-u z czterech cyfr przez scrypt i losową sól. Pięć błędnych prób na nick w ciągu 10 minut blokuje dalsze próby do zwolnienia miejsca w oknie. Sesja używa 32 losowych bajtów. W przeglądarce token trafia do localStorage, w bazie przechowywany jest jego skrót SHA-256. Wylogowanie unieważnia sesję.
-- Profil ma kaczkę (15 wariantów), dodatek (10 lub brak) i emblemat (8 lub brak). Gra składa warstwy sprite’ów w edytorze, poczekalni, przy wyniku, w rankingu i historii.
+- Profil ma kaczkę (15 wariantów), dodatek (11 lub brak) i emblemat (9 lub brak). Gra składa warstwy sprite’ów w edytorze, poczekalni, przy wyniku, w rankingu i historii.
 - Elo startuje od 1000. Dla gracza A oczekiwany wynik to 1 / (1 + 10^((EloB − EloA)/400)). Zmiana to zaokrąglone 32 × (wynik − oczekiwanie), dla rywala z przeciwnym znakiem. Ranking obejmuje 50 najwyższych pozycji i własną poza listą. Historia obejmuje ostatnich 30 meczów.
 - Ukończone PvP dwóch profili i walkowery aktualizują ranking. Przy walkowerze zachowujemy faktyczne punkty i oznaczenie WO. Gra z botem trafia do historii i statystyk. Mecze z gościem nie trafiają do bazy. Postgres przechowuje players, sessions i matches. Bez DATABASE_URL dane żyją do restartu.
 
 ## Bot
-Bot przewiduje tor z uwzględnieniem ściany, spinu, Magnesu i Huraganu. Poziomy łatwy, średni i trudny mają czas reakcji 300, 180 i 90 ms oraz maksymalny błąd 75, 40 i 9 jednostek. Łatwy używa ruchu. Średni i trudny wykonują dash. Trudny dodatkowo używa ulti i celuje w znajdźki.
+Bot przewiduje tor z uwzględnieniem ściany, spinu i Huraganu. Poziomy łatwy, średni i trudny mają czas reakcji 300, 180 i 90 ms oraz maksymalny błąd 75, 40 i 9 jednostek. Łatwy używa ruchu. Średni i trudny wykonują dash. Trudny dodatkowo używa ulti i celuje w znajdźki.
 
 ## Rundy specjalne
-Po punkcie szansa wynosi 25%, z wyłączeniem wymiany po rundzie specjalnej oraz piłki meczowej. Przez 2 s widać zapowiedź. Podczas takiej wymiany nie pojawia się standardowa ściana. Trwające efekty czasowe zachowują swoje zegary.
+Szansa zależy od częstotliwości wybranej w lobby. Przez 2 s widać zapowiedź. Podczas takiej wymiany nie pojawia się standardowa ściana. Trwające efekty czasowe zachowują swoje zegary.
 
 - Rozbijana ściana ma takie same cegły jak zwykła ściana, ale zaczyna z jednym losowym otworem.
 - Złota piłka daje 2 punkty.
 - Hipertempo zaczyna się przy 70% MAX.
 - Ciemność odsłania koła o promieniu 48 pikseli obrazu wokół piłek i paletek.
-- Multiball zaczyna się z trzema piłkami. Pierwszy gol kończy rundę.
 - Mini paletki skracają obie paletki o 40% na czas jednej wymiany.
 
 ## Mysz, dźwięk i wersja

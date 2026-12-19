@@ -65,6 +65,8 @@ test(
 
     const next = async () => (await once(c, "state"))[0];
     let s = await next();
+    while (s.phase !== "start") s = await next();
+    c.emit("start");
     while (s.phase !== "count") s = await next();
     c.emit("mousePause", true);
     while (!s.mousePaused) s = await next();

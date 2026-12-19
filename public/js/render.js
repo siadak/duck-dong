@@ -10,12 +10,14 @@ import {
 import { HIT_FX, GHOSTS } from "../shared/config.js";
 const ghosts = [[], []];
 import { avatar } from "./avatar.js";
-import { visibility } from "./visibility.js";
+import { opacity, visibility } from "./visibility.js";
 const registry = new Map();
 import { ROLL, SHADOW_ALPHA, TELEPORT_STOP } from "../shared/config.js";
 import { play } from "./audio.js";
-let pool, lastCard;
-export function setIcons(items, defs) {
+let rounds, loot, pool, lastCard;
+export function setIcons(items, defs, roundDefs) {
+  rounds = roundDefs;
+  loot = items;
   pool = defs;
   const icons = [...items, ...defs];
   registry.clear();
@@ -208,6 +210,34 @@ function duel(s) {
   glyph(def.sprite, 233, 165, "#ffdb58", 2);
   label("Ulti meczu: " + def.name, 240, 195, 10, "#ffdb58", 462);
   label(def.description, 240, 210, 8, "white", 460);
+  label(
+    s.settings.pickups ? "Znajdźki" : "Bez znajdźek",
+    62,
+    16,
+    8,
+    "white",
+    118,
+  );
+  if (s.settings.pickups)
+    loot.forEach((d, i) => icon(d.id, 116 + 18 * i, 5, 14));
+  const ids = s.settings.pool;
+  label(
+    ids.length ? s.settings.frequency : "Bez rund",
+    306,
+    16,
+    8,
+    "white",
+    110,
+  );
+  ids.forEach((id, i) =>
+    glyph(
+      rounds.find((r) => r.id === id).sprite,
+      370 + i * 20,
+      5,
+      "#50ecd7",
+      2,
+    ),
+  );
   if (s.settings.draft.length) {
     label("Zbanowane", 240, 230, 8, "#b8b2e9");
     s.settings.draft.forEach((id, j) => {
@@ -405,15 +435,37 @@ export function draw(s, t) {
     const px = p.x * scale,
       top = (p.y - len / 2) * scale;
     const path = ghosts[i];
+    const alpha = opacity(p, s.viewer);
+    if (!alpha) {
+      path.length = 0;
+      return;
+    }
+    if (s.paddles[1 - i].magnet) {
+      c.strokeStyle = "#bf8dff";
+      c.lineWidth = 1;
+      for (const dir of [-1, 1]) {
+        c.beginPath();
+        c.ellipse(
+          px + dir * 6,
+          p.y * scale,
+          8 + Math.sin(t / 85) * 3,
+          (len * scale) / 2 + 6,
+          0,
+          0,
+          Math.PI * 2,
+        );
+        c.stroke();
+      }
+    }
     if (p.dash) {
       path.push({ px, top });
       if (path.length > GHOSTS) path.shift();
     } else path.shift();
     path.forEach((v, j) => {
-      c.globalAlpha = (j + 1) / (GHOSTS * 2);
+      c.globalAlpha = (alpha * (j + 1)) / (GHOSTS * 2);
       rect(v.px - 2, v.top, 4, len * scale, colors[i]);
     });
-    c.globalAlpha = 1;
+    c.globalAlpha = alpha;
     if (p.armed)
       rect(
         px - HUD.glow / 2,
@@ -445,6 +497,7 @@ export function draw(s, t) {
       len * scale,
       p.frozen ? "#aae5ff" : colors[i],
     );
+    c.globalAlpha = 1;
   });
   let fastest = 0;
   for (const b of s.balls) {
@@ -579,7 +632,10 @@ export function draw(s, t) {
     mask.fillStyle = "#060516";
     mask.fillRect(0, 0, WIDTH, HEIGHT);
     mask.globalCompositeOperation = "destination-out";
-    for (const p of [...s.paddles, ...s.balls]) {
+    for (const p of [
+      ...s.paddles.filter((p) => opacity(p, s.viewer)),
+      ...s.balls,
+    ]) {
       mask.beginPath();
       mask.arc(p.x * scale, p.y * scale, LIGHT, 0, 2 * Math.PI);
       mask.fill();
@@ -608,6 +664,17 @@ export function draw(s, t) {
     rect(60, 106, 360, 56, "#13112b");
     label(s.round.name, 240, 129, 10, "#ffdb58");
     label(s.round.description, 240, 149, 6, "white", 350);
+  }
+  if (s.phase === "start") {
+    for (const i of [0, 1])
+      label(
+        s.clicked[i] ? "✓ Gotowy" : "Czeka",
+        120 + i * 240,
+        101,
+        10,
+        colors[i],
+      );
+    if (!s.bot) label(Math.ceil(s.ticks / HZ) + " s", 240, 190, 12, "white");
   }
   if (s.phase === "count") {
     const def = registry.get(s.paddles[0].special);

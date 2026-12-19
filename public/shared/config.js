@@ -119,7 +119,13 @@ export const BOT = {
   BOT_DASH_RANGE = DASH_TIME + DASH_WINDOW;
 export const ROLL = 2.5 * HZ,
   DEFENSE = 4 * HZ;
-export const ROUND_CHANCE = 0.25,
+export const ROUND_RATES = {
+    RZADKO: 0.12,
+    CLASSIC: 0.25,
+    CZĘSTO: 0.4,
+    CHAOS: 0.6,
+  },
+  RANDOM_ROUNDS = 3,
   ROUND_INTRO = 2 * HZ,
   BRICKS = Math.round(H / (4 * R)),
   MINI = 0.6,
@@ -139,7 +145,10 @@ export const DRAFT_SIZE = 2,
   IMPACT = HZ;
 export const CURVE_SPIN = SPIN * 2.5;
 export const MAGNET_TIME = 3 * HZ,
-  MAGNET_PULL = 180,
+  MAGNET_PUSH = 500,
+  SWING_THRESHOLD = 0.6,
+  SWING_SPIN = 2,
+  INVISIBLE = 4 * HZ,
   GIANT_TIME = 5 * HZ,
   GIANT_SIZE = 2.5,
   WIND_TIME = 4 * HZ,
@@ -160,3 +169,8 @@ export const ITEM_CHANCE = 0.5,
   OUTLINE = 0.32;
 
 export const RECORD_LIMIT = 10;
+export const CHAT_LIMIT = 200,
+  CHAT_SIZE = 50,
+  CHAT_DELAY = 1000,
+  BUBBLE = 3000;
+export const CLICK_WAIT = 10 * HZ;

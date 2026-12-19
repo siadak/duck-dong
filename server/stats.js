@@ -9,6 +9,7 @@ export function newStats() {
     sides: [0, 1].map(() => ({
       speed: 0,
       dashes: 0,
+      goals: 0,
       ultis: 0,
       items: 0,
       stars: 0,
@@ -43,6 +44,8 @@ export function aggregate(rows, id) {
         best: 0,
         speed: 0,
         longest: 0,
+        goals: 0,
+        totalTicks: 0,
         seconds: 0,
         bot: { easy: 0, medium: 0, hard: 0 },
         favorites: {},
@@ -69,6 +72,8 @@ export function aggregate(rows, id) {
       } else p.streak = 0;
       p.seconds = Math.max(p.seconds, Math.round((stats?.ticks || 0) / HZ));
       for (const [field, value] of Object.entries({
+        goals: p.goals + (stats?.sides[side].goals || 0),
+        totalTicks: p.totalTicks + (stats?.ticks || 0),
         speed: stats?.sides[side].speed,
         longest: stats?.longest,
         best: p.streak,
@@ -88,7 +93,7 @@ export function aggregate(rows, id) {
     };
   }
   return Object.fromEntries(
-    ["speed", "longest", "best"].map((field) => [
+    ["speed", "longest", "best", "goals", "totalTicks"].map((field) => [
       field,
       [...people.values()]
         .filter((p) => p[field])

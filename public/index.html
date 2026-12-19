@@ -87,11 +87,17 @@
         <div id="options">
           <label><input id="pickups" type="checkbox" checked /> Znajdźki</label>
           <label><input type="checkbox" checked id="wall" /> Ściana</label>
-          <label
-            ><input type="checkbox" checked id="rounds" /> Rundy
-            specjalne</label
-          >
         </div>
+        <label
+          >Rundy specjalne<select id="rounds">
+            <option value="all">Wszystkie</option>
+            <option value="off">Wyłączone</option>
+            <option value="random">Losowe</option>
+            <option value="selected">Wybrane</option>
+          </select></label
+        >
+        <div id="selection" hidden></div>
+        <label>Częstotliwość rund<select id="frequency"></select></label>
         <label
           >Mecz do<select id="limit">
             <option>5</option>
@@ -116,14 +122,27 @@
         <div></div>
         <button class="back alt">Wróć</button>
       </div>
+      <dialog id="manage">
+        <h2></h2>
+        <button value="admin">Admin</button
+        ><button value="mod">Moderator</button
+        ><button value="member">Odbierz rolę</button
+        ><button value="kick">Wyrzuć</button><button class="alt">Anuluj</button>
+      </dialog>
       <div id="room" hidden>
         <div class="row">
-          <button id="copy">Kopiuj link</button
+          <button id="settings" hidden>Ustawienia</button
+          ><button id="copy">Kopiuj link</button
           ><button class="help alt">Jak grać?</button
           ><button class="alt" id="exitRoom">Menu</button>
         </div>
         <div id="rules"></div>
+        <div id="pool"></div>
         <div id="teams"></div>
+        <details id="loot">
+          <summary>Znajdźki w grze</summary>
+          <div></div>
+        </details>
         <div id="bench"></div>
         <div class="row" id="controls"></div>
       </div>
@@ -144,6 +163,18 @@
         <button class="alt" id="home">Menu</button>
       </article>
     </section>
+    <div id="social" hidden>
+      <div id="stands" hidden></div>
+      <details id="chat">
+        <summary>Czat</summary>
+        <div id="messages" role="log"></div>
+        <form>
+          <input placeholder="Napisz wiadomość" autocomplete="off" /><button>
+            Wyślij
+          </button>
+        </form>
+      </details>
+    </div>
     <aside id="legend"></aside>
     <footer>
       <span id="info">PONG ONLINE · 1 NA 1</span

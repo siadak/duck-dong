@@ -112,7 +112,9 @@ test("pokój, odmowa, pauza i powrót", { timeout: 18000 }, async (t) => {
     special: "random",
     wall: false,
     pickups: false,
-    rounds: false,
+    rounds: "off",
+    selected: [],
+    frequency: "CLASSIC",
     limit: 5,
   };
   const a = join({ settings }),
@@ -132,7 +134,10 @@ test("pokój, odmowa, pauza i powrót", { timeout: 18000 }, async (t) => {
   b.emit("ready");
   a.emit("ready");
   assert.deepEqual(guest, settings);
-  assert.equal(icons.length, 5);
+  assert.equal(icons.length, 6);
+  await state(a, (s) => s.phase === "start");
+  a.emit("start");
+  b.emit("start");
   await Promise.all(
     [a, b].map((c) =>
       state(c, (s) => s.phase === "count" && s.balls.length === 1),
