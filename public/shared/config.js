@@ -189,3 +189,5 @@ export const ITEM_CHANCE = 0.5,
   HIDE_TIME = 2 * HZ,
   POWER_HIT = 1.8,
   OUTLINE = 0.32;
+
+export const RECORD_LIMIT = 10;

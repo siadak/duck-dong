@@ -28,6 +28,7 @@ import { simulate, move } from "../public/shared/physics.js";
 const serve = (side) => [
   { id: 0, x: W / 2, y: H / 2, vx: side ? START : -START, vy: 0, stop: 0 },
 ];
+import { newStats, measure, event } from "./stats.js";
 export function game(options = {}) {
   const paddles = [0, 1].map((side) => ({
     side,
@@ -45,6 +46,7 @@ export function game(options = {}) {
     vy: 0,
   }));
   return {
+    stats: newStats(),
     starSpawn: bonuses.starDelay(),
     stars: [],
     settings: {
@@ -83,13 +85,16 @@ export function countdown(s) {
 export function arm(p) {
   if (p.meter === FULL && !p.armed) {
     const def = specials.get(p.special);
-    if (def.instant) def.apply(null, 0, p);
-    else p.armed = ARM;
+    if (def.instant) {
+      def.apply(null, 0, p);
+      p.uses = (p.uses || 0) + 1;
+    } else p.armed = ARM;
     p.meter = 0;
   }
 }
 export function onHit(b, p, incoming, s) {
   if (p.armed) {
+    p.uses = (p.uses || 0) + 1;
     specials.get(p.special).apply(b, incoming, p, s);
     p.meter = 0;
     p.armed = 0;
@@ -119,6 +124,7 @@ export function tick(s, inputs, emit, bot) {
     return;
   }
   if (s.phase === "over") return;
+  if (["play", "break"].includes(s.phase)) s.stats.ticks++;
   if (s.phase !== "play") {
     s.paddles.forEach((p, i) => move(p, inputs[i], 1 / HZ));
     if (s.ticks && !--s.ticks) s.phase = "play";
@@ -126,7 +132,19 @@ export function tick(s, inputs, emit, bot) {
   }
   bonuses.advanceBonuses(s);
   for (const p of s.paddles) if (p.defense) p.defense--;
-  const winner = simulate(s, inputs, 1 / HZ, emit, onHit, bonuses);
+  const winner = simulate(
+    s,
+    inputs,
+    1 / HZ,
+    (type, b) => {
+      event(s.stats, type, b);
+      emit(type, b);
+    },
+    onHit,
+    bonuses,
+  );
+  for (const b of s.balls) measure(s.stats, b);
+  for (const p of s.paddles) s.stats.sides[p.side].ultis = p.uses || 0;
   for (const p of s.paddles) {
     const def = specials.get(p.special);
     if (def.instant && p[def.id] && !--p[def.id]) def.expire?.(p);
@@ -136,7 +154,10 @@ export function tick(s, inputs, emit, bot) {
   if (winner === undefined) return;
   for (const p of s.paddles) Object.assign(p, { dashHit: 0, dash: 0 });
   const previous = s.round;
-  s.score[winner] += finishRound(s);
+  const points = finishRound(s);
+  if (previous) s.stats.sides[winner].points += points;
+  s.score[winner] += points;
+  s.stats.rally = 0;
   bonuses.endRally(s, serve(1 - winner)[0]);
   s.phase = s.score[winner] >= s.settings.limit ? "over" : "break";
   s.ticks = s.phase === "over" ? 0 : (BREAK * HZ) / 1000;

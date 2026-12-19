@@ -285,6 +285,7 @@ export function createApp(db = memory()) {
       if (frame % (HZ / SEND) === 0)
         io.to(code).volatile.emit("state", {
           ...state,
+          stats: state.phase === "over" ? state.stats : undefined,
           bot: !!players[1]?.bot,
           lobby: state.phase === "waiting" ? roster(room) : undefined,
           paused,

@@ -1,5 +1,5 @@
 import { pointer } from "./pointer.js";
-import { records, delta } from "./records.js";
+import { records, summary } from "./records.js";
 import { legend } from "./legend.js";
 import { editAvatar, portrait } from "./avatar.js";
 import { account, player } from "./account.js";
@@ -39,7 +39,7 @@ let side,
 
 let botLevel = null;
 const menu = $("#menu"),
-  lobby = $("#lobby");
+  report = $("#summary");
 import { guide } from "./guide.js";
 const catalog = await fetch("/catalog").then((r) => r.json());
 
@@ -67,7 +67,7 @@ musicControl($("#music"));
 $("#sound").onclick = () => toggle($("#sound"), true);
 function message(title, detail = "", action = "", handler = null) {
   panel.hidden = !title;
-  lobby.hidden = true;
+  report.hidden = true;
   $("#home").hidden = !title;
   $("article h2").textContent = title;
   $("p").textContent = detail;
@@ -204,7 +204,7 @@ socket.on("state", (s) => {
           ? " · Błąd zapisu"
           : result.change == null
             ? " · Bez Elo"
-            : " · Elo " + delta(side ? -result.change : result.change);
+            : "";
       message(
         (side < 0
           ? "Koniec meczu"
@@ -217,6 +217,7 @@ socket.on("state", (s) => {
         s.bot && result ? "Rewanż" : "",
         () => socket.emit("again"),
       );
+      summary(report, s);
     } else message("");
   }
   const count = s.phase === "count" ? Math.ceil(s.ticks / HZ) : 0;
@@ -341,9 +342,10 @@ fetch("/version")
       ($("#version").textContent = version + " · " + commit),
   );
 
-for (const kind of ["history", "ranking"])
+for (const kind of ["history", "ranking", "statistics", "best"])
   $("#" + kind).onclick = () => {
     menu.hidden = true;
+    $("#editor").hidden = true;
     records(kind);
   };
 function showMenu() {

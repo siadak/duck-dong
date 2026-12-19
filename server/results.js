@@ -32,6 +32,7 @@ export async function finish(db, players, s) {
       score2: s.score[1],
       settings: {
         ...s.settings,
+        stats: s.stats,
         forfeit: !!s.forfeit,
         specials: s.paddles.map((p) => p.special),
       },

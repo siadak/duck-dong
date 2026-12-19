@@ -54,6 +54,10 @@ export function authRoutes(app, db) {
     const user = bearer(req) ? await resolve(bearer(req)) : null;
     res.json(await db.ranking(user?.id));
   });
+  app.get("/statistics", authenticated, async (req, res) =>
+    res.json(await db.statistics(req.player.id)),
+  );
+  app.get("/best", async (req, res) => res.json(await db.statistics()));
   app.get("/history", authenticated, async (req, res) =>
     res.json(await db.history(req.player.id)),
   );

@@ -585,3 +585,22 @@ header strong {
 #bench .portrait {
   width: 3.5cqw;
 }
+article:has(#summary:not([hidden])) {
+  width: 75%;
+  max-height: 96%;
+  overflow: auto;
+  padding: 1cqw;
+  font-size: 1.55cqw;
+}
+#summary {
+  table-layout: fixed;
+}
+#summary td:first-child {
+  width: 40%;
+}
+#summary td {
+  padding: 0.3cqw;
+}
+#summary tr:first-child {
+  position: static;
+}

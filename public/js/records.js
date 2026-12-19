@@ -1,17 +1,22 @@
 import { api, player } from "./account.js";
 import { portrait } from "./avatar.js";
-import { BOT } from "../shared/config.js";
+import { HZ, BOT } from "../shared/config.js";
 export const delta = (n) => (n > 0 ? "+" + n : String(n));
 export async function records(kind) {
   const ranking = kind === "ranking";
   const panel = document.querySelector("#records"),
     box = panel.querySelector("div");
   panel.hidden = false;
-  panel.querySelector("h2").textContent = ranking ? "Ranking" : "Historia";
+  panel.querySelector("h2").textContent = {
+    ranking: "Ranking",
+    history: "Historia",
+    statistics: "Statystyki",
+    best: "Rekordy",
+  }[kind];
   box.textContent = "Ładowanie…";
   try {
     const rows = await api("/" + kind);
-    if (!rows.length) {
+    if (rows.length === 0) {
       box.textContent = ranking
         ? "Brak graczy"
         : "Nie masz jeszcze rozegranych meczów.";
@@ -22,6 +27,47 @@ export async function records(kind) {
       const tr = table.insertRow();
       if (own) tr.className = "own";
       for (const value of values) tr.insertCell().append(value);
+    }
+    if (kind === "statistics") {
+      const p = rows;
+      row(["Wszystkie mecze", p.matches]);
+      row(["Wygrane / przegrane", p.wins + " / " + (p.matches - p.wins)]);
+      row([
+        "Odsetek wygranych",
+        Math.round((100 * p.wins) / (p.matches || 1)) + "%",
+      ]);
+      row(["Najdłuższa wymiana", p.longest]);
+      row(["Najszybsza piłka", p.speed + " km/h"]);
+      row(["Najdłuższy mecz", clock(p.seconds)]);
+      row(["Seria wygranych · najlepsza / obecna", p.best + " / " + p.streak]);
+      row(["Ulti w wygranych", p.favorite]);
+      for (const [key, value] of Object.entries(p.bot))
+        row(["Bot · " + BOT[key].name, value]);
+      return box.replaceChildren(table);
+    }
+    if (kind === "best") {
+      row(["Top 10", "", "Gracz", "Rekord", "Data"]);
+      for (const [key, title] of Object.entries({
+        speed: "Piłka · km/h",
+        longest: "Odbicia",
+        best: "Seria zwycięstw",
+      })) {
+        const heading = table.insertRow().insertCell();
+        heading.colSpan = 5;
+        heading.className = "own";
+        heading.textContent =
+          title + (rows[key].length ? "" : " · brak wyników");
+        rows[key].forEach((r, i) =>
+          row([
+            i + 1,
+            portrait(r.avatar),
+            r.nick,
+            r.value,
+            new Date(r.date).toLocaleDateString("pl-PL"),
+          ]),
+        );
+      }
+      return box.replaceChildren(table);
     }
     row(
       ranking
@@ -48,4 +94,41 @@ export async function records(kind) {
   } catch (e) {
     box.textContent = e.message;
   }
+}
+
+function clock(n) {
+  return Math.floor(n / 60) + ":" + String(n % 60).padStart(2, "0");
+}
+export function summary(table, s) {
+  table.hidden = false;
+  table.replaceChildren();
+  function row(name, values, best = false) {
+    const tr = table.insertRow();
+    tr.insertCell().textContent = name;
+    for (const value of values) {
+      const td = tr.insertCell();
+      td.textContent = value;
+      if (best && value > 0 && value === Math.max(...values))
+        td.className = "own";
+    }
+  }
+  row(
+    clock(Math.round(s.stats.ticks / HZ)) + " · " + s.stats.longest + " odbić",
+    s.names,
+  );
+  if (s.result?.change != null)
+    row("Elo", [delta(s.result.change), delta(-s.result.change)]);
+  for (const [key, name] of Object.entries({
+    speed: "Max km/h",
+    dashes: "Trafienia z dasha",
+    ultis: "Użycia ulti",
+    items: "Znajdźki",
+    stars: "Gwiazdki",
+    points: "Punkty specjalne",
+  }))
+    row(
+      name,
+      s.stats.sides.map((p) => p[key]),
+      true,
+    );
 }
