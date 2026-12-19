@@ -23,7 +23,7 @@ Duck Dong to Pong 1 na 1 online w przeglądarce, nastawiony na umiejętności. G
 
 ## Sterowanie
 - Ruch myszy: paletka.
-- LPM działa dopiero po zdobyciu skilla. PPM zawsze wykonuje dash, a spacja uruchamia ulti przy pełnym pasku. Na planszy menu kontekstowe jest wyłączone.
+- LPM aktywuje zdobyty skill. Puszczenie LPM zwalnia piłkę z Kleju także bez skilla. PPM zawsze wykonuje dash, a spacja uruchamia ulti przy pełnym pasku. Na planszy menu kontekstowe jest wyłączone.
 
 ## Skille do zebrania
 Co 25–40 s gry pojawia się Smash lub Podkręt, również przy wyłączonych bonusach. Na planszy może leżeć jedna taka znajdźka. Znika po 15 s i miga przez ostatnie 3 s. Trafienie piłką daje ostatniemu odbijającemu trzy użycia. Kolejny skill zastępuje poprzedni albo odnawia licznik do trzech. Licznik pozostaje po punkcie. Ikona i liczba użyć są przy wyniku i w legendzie. Tylko skuteczne odbicie ze skillem zużywa jedno użycie.
@@ -76,7 +76,7 @@ Trzymaj LPM przy odbiciu. Piłka skręca zgodnie z ruchem pionowym paletki, a pr
   4. Moc- rywala: odbicia rywala -25%, 10 s
   5. Multiball: dwie kopie z pozycji trafienia pod kątem ±25° z zachowaniem minimum poziomej prędkości. Pierwsza piłka za krawędzią daje punkt i kończy wymianę.
   6. Tarcza: jednorazowa ściana za Twoją paletką
-  7. Klej: następna piłka przykleja się do paletki, wystrzał po puszczeniu LPM ze skillem lub automatycznie po 2 s
+  7. Klej: następna piłka przykleja się do paletki, wystrzał po puszczeniu LPM niezależnie od skilla lub automatycznie po 2 s
   8. Odwrócone sterowanie rywala: serwer odbija pionowy cel względem środka przez 5 s
   9. Mgła na połowie rywala: 6 s
   10. Zamrożenie rywala: przez 1 s paletka zmienia kolor i ignoruje ruch

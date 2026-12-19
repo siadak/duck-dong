@@ -56,7 +56,7 @@ export function guide(data) {
     ["Mysz", "Kliknij planszę, potem poruszaj paletką w swojej strefie."],
     [
       "LPM",
-      "Zbierz skill piłką, aby odblokować trzy uderzenia. Bez skilla LPM nic nie robi.",
+      "Zbierz skill piłką, aby odblokować trzy uderzenia. Puszczenie LPM zwalnia piłkę z Kleju także bez skilla.",
     ],
     ["PPM", "Kliknij, aby wykonać dash do środka."],
     [

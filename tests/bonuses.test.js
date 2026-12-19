@@ -124,6 +124,22 @@ test("tarcza działa raz, ładowarka ma limit", () => {
   grant(s, b, "charger");
   assert.equal(p.meter, 100);
 });
+test("Klej bez skilla reaguje na puszczenie LPM także po kliknięciu po odbiciu", () => {
+  for (const pressedAtHit of [true, false]) {
+    const { s, b, p, q, step } = rally();
+    grant(s, b, "glue");
+    Object.assign(b, { x: p.x + 9, vx: -300 });
+    const input = (charging) => step([{ ...p, charging }, q]);
+    input(pressedAtHit);
+    assert.equal(b.held, 0);
+    if (!pressedAtHit) input(true);
+    assert.equal(b.held, 0);
+    input(false);
+    assert.equal(b.held, undefined);
+    assert.ok(b.vx > 0);
+    assert.equal(p.charge, 0);
+  }
+});
 test("klej puszcza po zwolnieniu przycisku lub automatycznie", () => {
   for (const release of [false, true]) {
     const { s, b, p, q, step } = rally();

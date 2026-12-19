@@ -181,6 +181,6 @@ export function consume(s, id, p, b, input) {
   if (id === "glue") {
     b.held = p.side;
     b.hold = GLUE_TIME;
-    b.pressed = !!p.skill && input.charging;
+    b.pressed = input.charging;
   }
 }

@@ -1,7 +1,7 @@
 export default {
   id: "glue",
   description:
-    "Piłka przykleja się do paletki na 2 s, mając skill możesz puścić LPM wcześniej.",
+    "Puść LPM, aby zwolnić piłkę nawet bez skilla, lub poczekaj 2 s.",
   name: "Klej",
   target: "ja",
   duration: null,

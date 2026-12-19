@@ -34,7 +34,7 @@ Kliknij planszę, aby przejąć mysz. Pierwsze kliknięcie nie wywołuje ataku. 
 | Sterowanie | Działanie |
 | --- | --- |
 | Mysz | Steruj paletką we własnej strefie. Ruch pionowy podkręca piłkę, ruch do przodu wzmacnia odbicie. |
-| Lewy przycisk | Bez skilla nic nie robi. Smash ładuj przez 0,25–1 s do odbicia ×2,2. Przy Podkręcie trzymaj LPM w chwili odbicia i nadaj kierunek ruchem w pionie. |
+| Lewy przycisk | Puszczenie zwalnia piłkę z Kleju także bez skilla. Smash ładuj przez 0,25–1 s do odbicia ×2,2. Przy Podkręcie trzymaj LPM w chwili odbicia i nadaj kierunek ruchem w pionie. |
 | Prawy przycisk | Dash do środka o maks. 140 jednostek w 120 ms. Trafienie podczas zrywu lub do 80 ms później daje ×1,7. Odnowienie 1,5 s. |
 | Spacja | Przy pełnym pasku Magnes, Gigant i Huragan działają od razu. Superstrzał, Potrójny strzał, Mur obronny, Teleport i Cień wymagają odbicia w ciągu 3 s. |
 | Esc | Zwolnij mysz. Bot zaczeka, mecz PvP trwa dalej. Kliknij ponownie, żeby wrócić. |

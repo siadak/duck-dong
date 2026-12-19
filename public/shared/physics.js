@@ -240,7 +240,7 @@ export function simulate(s, inputs, dt, emit, onHit = () => false, hooks = {}) {
       const r = b.radius ?? R;
       if (b.held != null) {
         const owner = s.paddles[b.held],
-          pressed = !!owner.skill && inputs[b.held].charging;
+          pressed = inputs[b.held].charging;
         b.x = owner.x + (owner.side ? -1 : 1) * (THICK / 2 + r);
         b.y = owner.y;
         b.hold -= h;
