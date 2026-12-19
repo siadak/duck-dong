@@ -70,6 +70,7 @@ export function game(options = {}) {
     },
     effects: [],
     items: [],
+    rallyTicks: 0,
     time: 0,
     nextId: 0,
     spawn: bonuses.delay(),
@@ -152,6 +153,7 @@ export function tick(s, inputs, emit, bot) {
     if (s.ticks && !--s.ticks) s.phase = "play";
     return;
   }
+  s.rallyTicks++;
   bonuses.advanceBonuses(s);
   for (const p of s.paddles) if (p.defense) p.defense--;
   const winner = simulate(
@@ -188,6 +190,7 @@ export function tick(s, inputs, emit, bot) {
   if (fromUlti) s.stats.sides[winner].goals += points;
   if (previous) s.stats.sides[winner].points += points;
   s.score[winner] += points;
+  s.rallyTicks = 0;
   s.stats.rally = 0;
   bonuses.endRally(s, serve(1 - winner)[0]);
   s.phase = s.score[winner] >= s.settings.limit ? "over" : "break";

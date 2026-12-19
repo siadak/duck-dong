@@ -1,0 +1,21 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { wins, matchPoints } from "../public/shared/score.js";
+import { musicMode } from "../public/js/music-mode.js";
+import { game, tick } from "../server/game.js";
+test("piłka meczowa i muzyka", () => {
+  const s = game();
+  s.phase = "play";
+  s.score = [6, 6];
+  assert.deepEqual(matchPoints(s), [true, true]);
+  assert.equal(musicMode(s), "point");
+  s.settings.advantage = true;
+  assert.deepEqual(matchPoints(s), [false, false]);
+  assert.equal(musicMode(s), "close");
+  s.score = [12, 13];
+  assert.deepEqual(matchPoints(s), [false, true]);
+  assert.equal(musicMode(s), "point");
+  s.score = [5, 5];
+  s.round = { id: "gold" };
+  assert.deepEqual(matchPoints(s), [true, true]);
+});

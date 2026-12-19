@@ -188,3 +188,4 @@ export const CLASSIC = Object.freeze({
   limit: WIN,
   special: "ban",
 });
+export const MATCH_NOTICE = 1.5 * HZ;

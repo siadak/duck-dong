@@ -650,6 +650,20 @@ export function draw(s, t) {
     }
     c.drawImage(mask.canvas, 0, 0);
   }
+  if (s.phase === "play" && !s.replaying) {
+    const [a, b] = matchPoints(s);
+    if (a || b) {
+      const color = a && b ? "white" : colors[Number(b)];
+      c.save();
+      c.globalAlpha = 0.6 + 0.35 * Math.sin(t / 160);
+      c.strokeStyle = color;
+      c.lineWidth = 5;
+      c.strokeRect(1, 1, WIDTH - 2, HEIGHT - 2);
+      c.restore();
+      if (s.rallyTicks < MATCH_NOTICE)
+        label("PIŁKA MECZOWA", 240, 98, 12, color, 260);
+    }
+  }
   if (s.phase === "play") {
     layer = hud;
     const pop = age < HIT_FX && hit.type !== "hit";
@@ -708,3 +722,5 @@ export function draw(s, t) {
   if (elapsed < FX.flash) rect(0, 0, WIDTH, HEIGHT, "#ffffff42");
   c.restore();
 }
+import { matchPoints } from "../shared/score.js";
+import { MATCH_NOTICE } from "../shared/config.js";
