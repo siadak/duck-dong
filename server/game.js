@@ -39,18 +39,12 @@ export function game(options = {}) {
     defense: 0,
     meter: 0,
     armed: 0,
-    charge: 0,
-    smashes: 0,
-    skill: null,
-    uses: 0,
     dash: 0,
     cooldown: 0,
     vx: 0,
     vy: 0,
   }));
   return {
-    skillSpawn: bonuses.skillDelay(),
-    pickup: null,
     starSpawn: bonuses.starDelay(),
     stars: [],
     settings: {
@@ -138,8 +132,7 @@ export function tick(s, inputs, emit, bot) {
   if (s.wall?.warn) s.wall.warn--;
   for (const p of s.paddles) if (p.armed && !--p.armed) p.meter = FULL;
   if (winner === undefined) return;
-  for (const p of s.paddles)
-    Object.assign(p, { charge: 0, smashes: 0, dashHit: 0, dash: 0 });
+  for (const p of s.paddles) Object.assign(p, { dashHit: 0, dash: 0 });
   const previous = s.round;
   s.score[winner] += finishRound(s);
   bonuses.endRally(s, serve(1 - winner)[0]);

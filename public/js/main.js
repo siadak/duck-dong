@@ -179,7 +179,6 @@ socket.on("state", (s) => {
       ? { ...own }
       : inputs.correct(predicted, own, s.acks[side], performance.now());
   if (s.phase === "over" || (s.paused && !s.mousePaused)) {
-    charging = false;
     input = null;
   }
   if (s.phase === "break") predicted.dash = 0;
@@ -234,14 +233,13 @@ document.addEventListener("keydown", (e) => {
     if (!e.repeat && socket.connected) socket.emit("special");
   }
 });
-let charging = false;
+
 const mouse = pointer(
   canvas,
   socket,
   () => predicted,
   (value) => {
     if (!value) {
-      charging = false;
       if (predicted) {
         input = {
           x: predicted.x,
@@ -256,23 +254,18 @@ const mouse = pointer(
 canvas.onmousedown = (e) => {
   e.preventDefault();
   if (side < 0) return;
-  if (mouse.capture()) return;
+  if (e.button === 0) {
+    mouse.capture();
+    return;
+  }
+  if (!mouse.absolute() && document.pointerLockElement !== canvas) return;
   if (mouse.absolute()) trackMouse(e);
-  if (e.button === 0) charging = true;
+  if (e.button !== 2) return;
   const seq = sendInput(true);
   if (e.button === 2 && seq && frames.at(-1).s.phase === "play") {
     dash(predicted, input);
     socket.emit("dash", { seq });
   }
-};
-document.onmouseup = (e) => {
-  if (e.button === 0 && charging) {
-    charging = false;
-    sendInput(true);
-  }
-};
-window.onblur = () => {
-  charging = false;
 };
 canvas.ondragstart = () => false;
 canvas.oncontextmenu = (e) => e.preventDefault();
@@ -300,7 +293,6 @@ function sendInput(reliable = false) {
   (reliable ? socket : socket.volatile).emit("input", {
     ...input,
     seq,
-    charging,
   });
   return seq;
 }
@@ -322,8 +314,7 @@ function paint(t) {
     const s = newest.s;
     if (side >= 0 && !s.paused && s.phase === "play")
       advanceCooldown(predicted, dt);
-    if (input && !s.paused && s.phase !== "over")
-      move(predicted, { ...input, charging }, dt);
+    if (input && !s.paused && s.phase !== "over") move(predicted, input, dt);
     const paddles = s.paddles.map((p, i) =>
       i === side ? predicted : mix(a.s.paddles[i], b?.s.paddles[i]),
     );

@@ -1,4 +1,3 @@
-import { skills } from "../shared/skills.js";
 import { HZ } from "../shared/config.js";
 const symbols = [
   "..##.../.####../#.#..#./######./#....#./#....#./.####..",
@@ -54,10 +53,7 @@ export function guide(data) {
   }
   section("Sterowanie", [
     ["Mysz", "Kliknij planszę, potem poruszaj paletką w swojej strefie."],
-    [
-      "LPM",
-      "Zbierz skill piłką, aby odblokować trzy uderzenia. Puszczenie LPM zwalnia piłkę z Kleju także bez skilla.",
-    ],
+    ["LPM", "Kliknij planszę, aby przejąć mysz."],
     ["PPM", "Kliknij, aby wykonać dash do środka."],
     [
       "Spacja",
@@ -67,13 +63,8 @@ export function guide(data) {
   ]);
   section("Uderzenia i pasek", [
     [
-      "Skille",
-      "Co 25–40 s pojawia się skill na 15 s. Ostatni odbijający otrzymuje 3 użycia zamiast poprzednich. Tylko udane uderzenie zużywa skill.",
-    ],
-    ...Object.values(skills),
-    [
       "Dash",
-      "Do 140 jednostek w 120 ms. Traf w trakcie lub do 80 ms później, aby uderzyć ×1,7. Łączy się ze smashem. Odnowienie trwa 1,5 s.",
+      "Do 140 jednostek w 120 ms. Traf w trakcie lub do 80 ms później, aby uderzyć ×1,7. Odnowienie trwa 1,5 s.",
     ],
     [
       "Pasek",

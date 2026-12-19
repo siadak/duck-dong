@@ -196,7 +196,7 @@ export function createApp(db = memory()) {
           v.seq <= player.ack
         )
           return;
-        player.input = { x: v.x, y: v.y, charging: v.charging === true };
+        player.input = { x: v.x, y: v.y };
         player.ack = v.seq;
         tryDash();
       });

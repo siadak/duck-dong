@@ -151,9 +151,7 @@ test("pokój, odmowa, pauza i powrót", { timeout: 18000 }, async (t) => {
   b.emit("input", { x: 650, y: 100, seq: 3 });
   const confirmed = await state(a, (s) => s.acks[1] === 4 && s.acks[0] === 2);
   assert.deepEqual(confirmed.acks, [2, 4]);
-  assert.ok(
-    confirmed.paddles[1].charge === 0 && confirmed.paddles[1].cooldown > 0,
-  );
+  assert.ok(confirmed.paddles[1].cooldown > 0);
   assert.equal(confirmed.paddles[0].dirX, 1);
   b.disconnect();
   const frozen = await state(a, (s) => s.paused);

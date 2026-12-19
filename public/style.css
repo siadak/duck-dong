@@ -255,7 +255,7 @@ main {
 #legend canvas {
   width: 1.6cqw;
 }
-#legend span:nth-child(4) canvas {
+#legend span:nth-child(3) canvas {
   width: 3.75cqw;
 }
 .cooling {

@@ -1,5 +1,3 @@
-import { skills } from "../shared/skills.js";
-import { SHADOW_ALPHA, TELEPORT_STOP, SKILL_BLINK } from "../shared/config.js";
 import { revealed, kmh } from "../shared/physics.js";
 import {
   SLOW,
@@ -124,8 +122,7 @@ function icon(id, x, y, size = HUD.icon) {
     }),
   );
 }
-const charged = [],
-  stars = [];
+const stars = [];
 function glyph(rows, x, y, color, size = 1) {
   rows.forEach((row, j) =>
     [...row].forEach((ch, i) => {
@@ -137,18 +134,13 @@ const trails = new Map();
 let hit, point, bonus;
 export function effect(e) {
   if (e.type === "bonus") bonus = { ...e, t: performance.now() };
-  if (e.type === "charged") charged[e.side] = performance.now();
+
   if (e.type === "star") stars[e.side] = { ...e, t: performance.now() };
   if (e.type === "point") {
     point = { ...e, t: performance.now() };
     trails.clear();
   }
-  if (
-    e.type === "dashHit" ||
-    e.type === "smash" ||
-    e.type === "hit" ||
-    e.type === "super"
-  )
+  if (e.type === "dashHit" || e.type === "hit" || e.type === "super")
     hit = { ...e, t: performance.now() };
 }
 import { INTRO, IMPACT, NOTICE } from "../shared/config.js";
@@ -264,17 +256,6 @@ export function draw(s, t) {
         );
     });
   }
-  const pickup = s.pickup;
-  if (
-    pickup &&
-    (pickup.expires - s.time > SKILL_BLINK || Math.floor(t / BLINK) % 2)
-  ) {
-    const x = pickup.x * scale,
-      y = pickup.y * scale;
-    rect(x - 10, y - 10, 20, 20, "#ff80e8");
-    rect(x - 9, y - 9, 18, 18, "#26143c");
-    glyph(skills[pickup.id].sprite, x - 7, y - 7, "white", 2);
-  }
   for (const p of s.paddles)
     if (p.hurricane) {
       for (let j = 0; j < 28; j++) {
@@ -322,10 +303,6 @@ export function draw(s, t) {
     }
     label(s.names[i] || "…", x, 16, 8, colors[i]);
     label(s.score[i], x, 42, 18, colors[i]);
-    if (p.skill) {
-      glyph(skills[p.skill].sprite, x + 32, 24, "#ff80e8", 2);
-      label("×" + p.uses, x + 58, 36, 8, colors[i]);
-    }
     const meterX = x - HUD.meterWidth / 2;
     rect(meterX, HUD.meterY, HUD.meterWidth, HUD.meterHeight, "#444567");
     rect(
@@ -413,30 +390,6 @@ export function draw(s, t) {
         len * scale + 2 * HUD.armedPadding,
         Math.floor(t / BLINK) % 2 ? "#ff52be" : "white",
       );
-    if (t - charged[i] < FX.flash)
-      rect(px - 6, top - 3, 12, len * scale + 6, "#ffffffaa");
-    if (p.charge) {
-      c.shadowColor = colors[i];
-      c.shadowBlur = (HUD.glow * p.charge) / CHARGE;
-      c.globalAlpha = p.charge / CHARGE;
-      rect(px - HUD.glow / 2, top, HUD.glow, len * scale, colors[i] + "55");
-      c.globalAlpha = 1;
-      c.shadowBlur = 0;
-      rect(
-        px + (i ? -HUD.chargeOffset - HUD.barWidth : HUD.chargeOffset),
-        top,
-        2,
-        len * scale,
-        "#424567",
-      );
-      rect(
-        px + (i ? -HUD.chargeOffset - HUD.barWidth : HUD.chargeOffset),
-        top,
-        2,
-        (len * scale * p.charge) / CHARGE,
-        "white",
-      );
-    }
     if (p.cooldown) {
       rect(
         px + (i ? -HUD.dashOffset - HUD.barWidth : HUD.dashOffset),
@@ -458,11 +411,7 @@ export function draw(s, t) {
       (p.y - len / 2) * scale,
       THICK * scale,
       len * scale,
-      p.frozen
-        ? "#aae5ff"
-        : t - charged[i] < FX.flash || p.charge === CHARGE
-          ? "white"
-          : colors[i],
+      p.frozen ? "#aae5ff" : colors[i],
     );
   });
   let fastest = 0;
@@ -492,14 +441,12 @@ export function draw(s, t) {
     const r = b.radius ?? R,
       ratio = Math.min(1, Math.max(0, (speed - START) / (MAX - START)));
     const color =
-      b.smash > 1
-        ? "#ff374f"
-        : SPEED_COLORS[
-            Math.min(
-              SPEED_COLORS.length - 1,
-              Math.floor(ratio * SPEED_COLORS.length),
-            )
-          ];
+      SPEED_COLORS[
+        Math.min(
+          SPEED_COLORS.length - 1,
+          Math.floor(ratio * SPEED_COLORS.length),
+        )
+      ];
     if (s.phase === "play") {
       const path = trails.get(b.id) ?? [];
       path.push({ x: b.x, y: b.y });
@@ -566,14 +513,6 @@ export function draw(s, t) {
       Math.min(HEIGHT - 5, hit.y * scale + 17),
       8,
       "#ff8550",
-    );
-  if (hit?.smash > 1 && age < SMASH_FX)
-    label(
-      "SMASH! x" + hit.smash.toFixed(1),
-      Math.max(48, Math.min(WIDTH - 48, hit.x * scale)),
-      Math.max(15, hit.y * scale - 12),
-      8,
-      "#ffdf45",
     );
   if (age < 200)
     for (let i = 0; i < FX.sparks; i++)
