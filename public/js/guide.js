@@ -1,3 +1,4 @@
+import { skills } from "../shared/skills.js";
 import { HZ } from "../shared/config.js";
 const symbols = [
   "..##.../.####../#.#..#./######./#....#./#....#./.####..",
@@ -53,31 +54,50 @@ export function guide(data) {
   }
   section("Sterowanie", [
     ["Mysz", "Kliknij planszę, potem poruszaj paletką w swojej strefie."],
-    ["LPM", "Przytrzymaj, aby ładować smash."],
+    [
+      "LPM",
+      "Zbierz skill piłką, aby odblokować trzy uderzenia. Puszczenie LPM zwalnia piłkę z Kleju także bez skilla.",
+    ],
     ["PPM", "Kliknij, aby wykonać dash do środka."],
-    ["Spacja", "Przy pełnym pasku uzbrój specjal na 3 s."],
+    [
+      "Spacja",
+      "Przy pełnym pasku uruchom ulti. Gigant, Magnes i Huragan działają od razu. Pozostałe wymagają odbicia w ciągu 3 s.",
+    ],
     ["Esc", "Zwolnij mysz, w meczu z botem włączysz też pauzę."],
   ]);
   section("Uderzenia i pasek", [
     [
-      "Smash",
-      "Ładuj od 0,25 do 1 s, aby wzmocnić odbicie do ×2,2. Kolejne smashe słabną do końca wymiany.",
+      "Skille",
+      "Co 25–40 s pojawia się skill na 15 s. Ostatni odbijający otrzymuje 3 użycia zamiast poprzednich. Tylko udane uderzenie zużywa skill.",
     ],
+    ...Object.values(skills),
     [
       "Dash",
       "Do 140 jednostek w 120 ms. Traf w trakcie lub do 80 ms później, aby uderzyć ×1,7. Łączy się ze smashem. Odnowienie trwa 1,5 s.",
     ],
     [
       "Pasek",
-      "Środek daje 5%, im bliżej krawędzi, tym więcej, do 15%. Po stracie punktu dostajesz 10%.",
+      "Środek daje 2,5%, im bliżej krawędzi, tym więcej, do 7,5%. Po stracie punktu dostajesz 5%.",
     ],
     [
       "Gwiazdki",
-      "Traf piłką, aby dostać 25% jako ostatni odbijający. Gwiazdy znikają po 12 s.",
+      "Traf piłką, aby dostać 12,5% jako ostatni odbijający. Gwiazdy znikają po 12 s.",
     ],
   ]);
-  section("Specjale meczu", data.specials);
-  section("Bonusy", data.bonuses);
+  section("Ulti meczu", [
+    [
+      "Bany",
+      "Gospodarz i rywal banują po jednym ulti. Po 20 s serwer banuje losowo. Z pozostałych losuje wspólne ulti.",
+    ],
+    ...data.specials,
+  ]);
+  section("Bonusy", [
+    [
+      "Pula",
+      "Wszystkie, losowe cztery albo wyłączone. Skille i gwiazdki pojawiają się zawsze.",
+    ],
+    ...data.bonuses,
+  ]);
   section("Rundy specjalne", data.rounds);
   section("Ściana z cegieł", [
     [

@@ -46,16 +46,16 @@ import { MODES } from "../shared/config.js";
 import { draftScreen } from "./draft.js";
 for (const [id, name] of Object.entries(MODES))
   $("#bonuses").add(new Option(name, id));
-const draft = draftScreen($("#draft"), catalog.bonuses, socket);
+const draft = draftScreen($("#draft"), catalog.specials, socket);
 const help = guide(catalog);
 for (const def of catalog.specials)
   $("#special").add(new Option(def.name, def.id));
 $("#home").onclick = () => location.assign("/");
 function rules(settings) {
   return [
-    "Specjal · " +
+    "Ulti · " +
       (catalog.specials.find((d) => d.id === settings.special)?.name ??
-        "Losowy"),
+        (settings.special === "ban" ? "Bany" : "Losowe")),
     "Do " + settings.limit + " pkt",
     "Bonusy · " + MODES[settings.bonuses],
     ...["Ściana", "Rundy"].map(

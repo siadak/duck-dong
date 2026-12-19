@@ -14,7 +14,7 @@ import {
   MOVE,
   FULL,
 } from "../public/shared/config.js";
-import { fly, wallBounce, dash } from "../public/shared/physics.js";
+import { revealed, fly, wallBounce, dash } from "../public/shared/physics.js";
 import { arm } from "./game.js";
 export function makeBot(level) {
   return {
@@ -27,7 +27,7 @@ export function makeBot(level) {
     wait: BOT[level].reaction,
   };
 }
-export function intercept(ball, p, wall) {
+export function intercept(ball, p, wall, paddles = [null, p]) {
   if ((ball.vx <= 0 && (!wall || ball.x < W / 2)) || ball.held != null) return;
   const b = { ...ball },
     r = b.radius ?? R,
@@ -37,7 +37,7 @@ export function intercept(ball, p, wall) {
     if (b.vx > 0 && b.x >= face)
       return { y: b.y, time: i / HZ + b.stop / 1000 };
     const old = b.x;
-    fly(b, 1 / HZ, p.slow ? SLOW : 1);
+    fly(b, 1 / HZ, p.slow ? SLOW : 1, paddles);
     if (i >= (wall?.warn ?? 0))
       wallBounce(b, old, wall && { bricks: wall.bricks });
     if (b.vx < 0 && b.x < W / 2) return;
@@ -51,7 +51,8 @@ export function decide(s, level, random = Math.random) {
   const p = s.paddles[1],
     cfg = BOT[level];
   const hit = s.balls
-    .map((b) => intercept(b, p, s.wall))
+    .filter((b) => !revealed(b, 1))
+    .map((b) => intercept(b, p, s.wall, s.paddles))
     .filter(Boolean)
     .sort((a, b) => a.time - b.time)[0];
   const input = {
@@ -74,7 +75,8 @@ export function decide(s, level, random = Math.random) {
   }
   const distance = Math.abs(y - p.y);
   input.y = y;
-  input.charging = random() < cfg.smash && distance < MOVE * hit.time;
+  input.charging =
+    !!p.skill && random() < cfg.smash && distance < MOVE * hit.time;
   input.dash =
     random() < cfg.dash &&
     hit.time <= BOT_DASH_RANGE &&

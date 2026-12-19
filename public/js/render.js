@@ -1,4 +1,6 @@
-import { kmh } from "../shared/physics.js";
+import { skills } from "../shared/skills.js";
+import { SHADOW_ALPHA, TELEPORT_STOP, SKILL_BLINK } from "../shared/config.js";
+import { revealed, kmh } from "../shared/physics.js";
 import {
   SLOW,
   SPEED_COLORS,
@@ -206,22 +208,18 @@ function duel(s) {
   rect(0, 157, 480, 2, "#615593");
   const def = registry.get(s.paddles[0].special);
   glyph(def.sprite, 233, 165, "#ffdb58", 2);
-  label("Supermoc meczu: " + def.name, 240, 195, 10, "#ffdb58", 462);
+  label("Ulti meczu: " + def.name, 240, 195, 10, "#ffdb58", 462);
   label(def.description, 240, 210, 8, "white", 460);
-  const { draft, bonuses } = s.settings;
-  label(
-    {
-      ban: "Zbanowane",
-      pick: "W grze",
-      random: "Wylosowane",
-      off: "Bonusy wyłączone",
-    }[bonuses],
-    240,
-    230,
-    8,
-    "#b8b2e9",
-  );
-  draft.forEach((id, j) => icon(id, 180 + j * 32, 238));
+  if (s.settings.draft.length) {
+    label("Zbanowane", 240, 230, 8, "#b8b2e9");
+    s.settings.draft.forEach((id, j) => {
+      const x = 140 + 200 * j,
+        d = registry.get(id);
+      glyph(d.sprite, x - 86, 241, "#afa7bc", 2);
+      label(d.name, x + 10, 253, 9, "#afa7bc", 158);
+      rect(x - 68, 248, 156, 2, "#ff5876");
+    });
+  }
   if (shake) {
     c.globalAlpha = 0.5 * shake;
     rect(-5, -5, 490, 280, "white");
@@ -266,6 +264,30 @@ export function draw(s, t) {
         );
     });
   }
+  const pickup = s.pickup;
+  if (
+    pickup &&
+    (pickup.expires - s.time > SKILL_BLINK || Math.floor(t / BLINK) % 2)
+  ) {
+    const x = pickup.x * scale,
+      y = pickup.y * scale;
+    rect(x - 10, y - 10, 20, 20, "#ff80e8");
+    rect(x - 9, y - 9, 18, 18, "#26143c");
+    glyph(skills[pickup.id].sprite, x - 7, y - 7, "white", 2);
+  }
+  for (const p of s.paddles)
+    if (p.hurricane) {
+      for (let j = 0; j < 28; j++) {
+        const x = ((t * 0.35 + j * 71) % 540) - 30;
+        rect(
+          p.side ? WIDTH - x : x,
+          (j * 83) % HEIGHT,
+          16 + (j % 18),
+          1,
+          colors[p.side] + "55",
+        );
+      }
+    }
   for (const star of s.stars)
     if (star.expires - s.time > STAR_BLINK || Math.floor(t / BLINK) % 2)
       glyph(
@@ -300,6 +322,10 @@ export function draw(s, t) {
     }
     label(s.names[i] || "…", x, 16, 8, colors[i]);
     label(s.score[i], x, 42, 18, colors[i]);
+    if (p.skill) {
+      glyph(skills[p.skill].sprite, x + 32, 24, "#ff80e8", 2);
+      label("×" + p.uses, x + 58, 36, 8, colors[i]);
+    }
     const meterX = x - HUD.meterWidth / 2;
     rect(meterX, HUD.meterY, HUD.meterWidth, HUD.meterHeight, "#444567");
     rect(
@@ -312,12 +338,26 @@ export function draw(s, t) {
     const def = registry.get(p.special);
     if (s.phase !== "waiting") {
       glyph(def.sprite, meterX - 10, HUD.meterY - 2, colors[i]);
-      label(def.name, x, HUD.promptY, HUD.promptSize, colors[i]);
+      label(
+        def.instant && p[p.special]
+          ? def.name + " " + Math.ceil(p[p.special] / HZ) + " s"
+          : def.name,
+        x,
+        HUD.promptY,
+        HUD.promptSize,
+        colors[i],
+      );
     }
     const star = stars[i],
       elapsed = t - star?.t;
     if (elapsed < FX.celebrate) {
-      label("+" + STAR_METER + "%", x + 40, 40, 8, "white");
+      label(
+        "+" + STAR_METER.toLocaleString("pl-PL") + "%",
+        x + 89,
+        39,
+        6,
+        "white",
+      );
       for (let k = 0; k < FX.sparks; k++)
         rect(
           star.x * scale + elapsed * 0.06 * Math.cos(k * 7),
@@ -429,10 +469,25 @@ export function draw(s, t) {
   for (const b of s.balls) {
     const speed =
       Math.hypot(b.vx, b.vy) * (s.paddles[Number(b.vx > 0)].slow ? SLOW : 1);
-    fastest = Math.max(fastest, speed);
+    if (!b.fake) fastest = Math.max(fastest, speed);
     if (!visible(b, s.viewer)) {
       trails.delete(b.id);
       continue;
+    }
+    const alpha = revealed(b, s.viewer) ? SHADOW_ALPHA : 1;
+    if (b.origin != null && b.stop > 0) {
+      trails.delete(b.id);
+      for (const pos of [b.origin, b.x]) {
+        const radius = 6 + 14 * (1 - b.stop / TELEPORT_STOP);
+        c.strokeStyle = "white";
+        c.lineWidth = 2;
+        c.strokeRect(
+          Math.round(pos * scale - radius),
+          Math.round(b.y * scale - radius),
+          Math.round(2 * radius),
+          Math.round(2 * radius),
+        );
+      }
     }
     const r = b.radius ?? R,
       ratio = Math.min(1, Math.max(0, (speed - START) / (MAX - START)));
@@ -448,21 +503,30 @@ export function draw(s, t) {
     if (s.phase === "play") {
       const path = trails.get(b.id) ?? [];
       path.push({ x: b.x, y: b.y });
-      const limit = Math.round(FX.trail * (0.4 + ratio + (b.fire ? 0.8 : 0)));
+      const limit = Math.round(
+        FX.trail * (0.4 + ratio + (b.fire || b.curve ? 0.8 : 0)),
+      );
       if (path.length > limit) path.splice(0, path.length - limit);
       trails.set(b.id, path);
       path.forEach(({ x, y }, i) => {
-        c.globalAlpha = (0.7 * i) / path.length;
+        c.globalAlpha = (alpha * (0.7 * i)) / path.length;
         rect(
           x * scale - 2,
           y * scale - 2,
           4,
           4,
-          b.fire ? (i < path.length / 2 ? "#ff4521" : "#ffb833") : color,
+          b.curve
+            ? colors[b.last]
+            : b.fire
+              ? i < path.length / 2
+                ? "#ff4521"
+                : "#ffb833"
+              : color,
         );
       });
       c.globalAlpha = 1;
     }
+    c.globalAlpha = alpha;
     if (s.round?.id === "gold")
       rect(
         (b.x - r) * scale - 2,
@@ -488,6 +552,7 @@ export function draw(s, t) {
         2 * r * scale,
         color,
       );
+    c.globalAlpha = 1;
   }
   if (fogged(s.paddles, s.viewer)) {
     c.globalAlpha = FOG_ALPHA;
@@ -558,7 +623,7 @@ export function draw(s, t) {
     const def = registry.get(s.paddles[0].special);
     rect(40, 79, 400, 114, "#25234b");
     glyph(def.sprite, 230, 88, "#ffdb58", 3);
-    label("Supermoc meczu: " + def.name, 240, 129, 12, "#ffdb58", 390);
+    label("Ulti meczu: " + def.name, 240, 129, 12, "#ffdb58", 390);
     label(def.description, 240, 146, 8, "white", 384);
     label(Math.ceil(s.ticks / HZ), 240, 182, 26, "white");
   }

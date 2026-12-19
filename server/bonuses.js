@@ -1,3 +1,10 @@
+import { skills } from "../public/shared/skills.js";
+import {
+  SKILL_MIN,
+  SKILL_MAX,
+  SKILL_LIFE,
+  USES,
+} from "../public/shared/config.js";
 import { registry } from "../public/shared/bonuses/index.js";
 import {
   W,
@@ -30,6 +37,7 @@ function clear(s, condition) {
   for (const e of [...s.effects]) if (condition(e)) removeEffect(s, e);
 }
 export function endFlight(s, b) {
+  b.curve = false;
   b.fire = false;
   b.smash = 1;
   clear(s, (e) => e.ball === b.id && registry.get(e.id).scope === "flight");
@@ -74,6 +82,8 @@ export function grant(s, b, id) {
   if (def.duration !== 0) s.effects.push(e);
   return side;
 }
+export const skillDelay = () =>
+  SKILL_MIN + Math.floor(Math.random() * (SKILL_MAX - SKILL_MIN + 1));
 export const starDelay = () =>
   STAR_MIN + Math.floor(Math.random() * (STAR_MAX - STAR_MIN + 1));
 function position() {
@@ -86,12 +96,25 @@ function position() {
   };
 }
 function free(s, item) {
-  return ![...s.items, ...s.stars].some(
+  return ![...s.items, ...s.stars, ...(s.pickup ? [s.pickup] : [])].some(
     (i) => Math.hypot(i.x - item.x, i.y - item.y) < 2 * ITEM_RADIUS,
   );
 }
 export function advanceBonuses(s) {
   s.time++;
+  if (s.pickup?.expires <= s.time) s.pickup = null;
+  if (!s.pickup && s.time >= s.skillSpawn) {
+    const pos = position(),
+      ids = Object.keys(skills);
+    if (free(s, pos)) {
+      s.pickup = {
+        ...pos,
+        id: ids[Math.floor(Math.random() * ids.length)],
+        expires: s.time + SKILL_LIFE,
+      };
+      s.skillSpawn = s.time + skillDelay();
+    }
+  }
   s.stars = s.stars.filter((i) => i.expires > s.time);
   if (s.time >= s.starSpawn) {
     s.starSpawn = s.time + starDelay();
@@ -118,6 +141,24 @@ export function advanceBonuses(s) {
 }
 export function collect(s, b, emit) {
   if (b.last == null) return;
+  const item = s.pickup;
+  if (
+    item &&
+    Math.hypot(b.x - item.x, b.y - item.y) <= ITEM_RADIUS + (b.radius ?? R)
+  ) {
+    Object.assign(s.paddles[b.last], {
+      skill: item.id,
+      uses: USES,
+      charge: 0,
+      curving: false,
+    });
+    s.pickup = null;
+    emit("bonus", {
+      name: skills[item.id].name,
+      description: "LPM · " + USES + " użycia",
+      side: b.last,
+    });
+  }
   for (const star of [...s.stars]) {
     if (Math.hypot(b.x - star.x, b.y - star.y) > ITEM_RADIUS + (b.radius ?? R))
       continue;

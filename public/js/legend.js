@@ -1,3 +1,5 @@
+import { skills } from "../shared/skills.js";
+import { pixel } from "./guide.js";
 import { FULL } from "../shared/config.js";
 const mouse = [
   "..####..",
@@ -22,9 +24,9 @@ const space = [
 export function legend(root) {
   const entries = [
     "Ruch paletki",
-    "Przytrzymaj · smash",
+    "LPM: brak skilla",
     "Dash",
-    "SPACJA · specjal",
+    "SPACJA · ulti",
   ].map((name, i) => {
     const el = document.createElement("span"),
       icon = document.createElement("canvas");
@@ -51,7 +53,15 @@ export function legend(root) {
   const esc = document.createElement("span");
   esc.textContent = "ESC: zwolnij mysz";
   root.append(esc);
+  let last;
+  const mouseIcon = entries[1].firstChild;
   return (p) => {
+    const skill = skills[p.skill],
+      text = skill ? "LPM: " + skill.name + " ×" + p.uses : "LPM: brak skilla";
+    if (last !== text) {
+      entries[1].replaceChildren(skill ? pixel(skill.sprite) : mouseIcon, text);
+      last = text;
+    }
     entries[2].lastChild.textContent = p.cooldown
       ? "Dash " + p.cooldown.toFixed(1) + " s"
       : "Dash";
