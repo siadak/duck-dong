@@ -1,5 +1,6 @@
 import { CHAT_LIMIT, CHAT_SIZE, CHAT_DELAY } from "../shared/config.js";
 export function chat(socket) {
+  const bench = stands(socket);
   const box = document.querySelector("#social"),
     panel = box.querySelector("details"),
     log = box.querySelector("#messages"),
@@ -55,6 +56,7 @@ export function chat(socket) {
     }
   });
   return (s, side) => {
+    bench(s?.phase === "waiting");
     box.hidden = !s || s.bot;
     const open = s?.phase === "waiting" || side < 0;
     if (open !== last) {
@@ -62,5 +64,52 @@ export function chat(socket) {
       last = open;
       window.dispatchEvent(new Event("resize"));
     }
+  };
+}
+import { portrait } from "./avatar.js";
+import { BUBBLE } from "../shared/config.js";
+function stands(socket) {
+  const root = document.querySelector("#stands"),
+    seats = new Map();
+  let waiting = true;
+  function refresh() {
+    root.hidden = waiting || !seats.size;
+  }
+  socket.on("spectators", (rows) => {
+    seats.clear();
+    root.replaceChildren();
+    for (const p of rows) {
+      const seat = document.createElement("div"),
+        name = document.createElement("small"),
+        bubble = document.createElement("b");
+      name.textContent = p.nick;
+      seat.append(bubble, portrait(p.avatar), name);
+      root.append(seat);
+      seats.set(p.uid, seat);
+    }
+    refresh();
+  });
+  socket.on("chat", (m) => {
+    const seat = seats.get(m.uid);
+    if (!seat) return;
+    seat.firstChild.textContent = m.text.slice(0, 18);
+    clearTimeout(seat.timer);
+    seat.timer = setTimeout(() => (seat.firstChild.textContent = ""), BUBBLE);
+  });
+  socket.on("fx", (e) => {
+    if (e.type === "point")
+      for (const seat of seats.values())
+        seat.animate(
+          [
+            { transform: "translateY(0)" },
+            { transform: "translateY(-13px)" },
+            { transform: "translateY(0)" },
+          ],
+          480,
+        );
+  });
+  return (value) => {
+    waiting = value;
+    refresh();
   };
 }

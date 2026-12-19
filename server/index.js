@@ -154,6 +154,17 @@ export function createApp(db = memory()) {
       if (side >= 0) room.state.mousePaused = false;
       player.ack = 0;
       socket.join(code);
+      function spectators() {
+        io.to(code).emit(
+          "spectators",
+          Array.from(room.viewers, ({ uid, nick, avatar }) => ({
+            uid,
+            nick,
+            avatar,
+          })),
+        );
+      }
+      spectators();
       function say(text, author) {
         const entry = post(room, text, author);
         if (entry) io.to(code).emit("chat", entry);
@@ -212,6 +223,7 @@ export function createApp(db = memory()) {
       socket.on("seat", (to) => {
         if (seat(room, player, to)) {
           side = to;
+          spectators();
           say(player.nick + " → " + ["poczekalnia", "A", "B"][to + 1]);
           socket.emit("side", side);
         }
@@ -301,8 +313,10 @@ export function createApp(db = memory()) {
         player.online = false;
         say(player.nick + " opuszcza pokój");
         if (side < 0 || room.state.phase === "waiting") {
-          if (side < 0) room.viewers.delete(player);
-          else {
+          if (side < 0) {
+            room.viewers.delete(player);
+            spectators();
+          } else {
             ps[side] = null;
             for (const p of ps) if (p) p.ready = false;
           }
