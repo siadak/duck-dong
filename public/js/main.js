@@ -396,7 +396,7 @@ socket.on("state", (s) => {
       message(
         (side < 0
           ? "Koniec meczu"
-          : s.winner === side
+          : s.winner === side % 2
             ? "Wygrana"
             : "Przegrana") + (s.forfeit ? " walkowerem" : "!"),
         s.score.join(" : ") + change,
@@ -496,7 +496,7 @@ function trackMouse(e) {
   const r = canvas.getBoundingClientRect();
   input = {
     x: ((e.clientX - r.left) * W) / r.width,
-    y: ((e.clientY - r.top) * H) / r.height,
+    y: ((e.clientY - r.top) * (predicted?.height ?? H)) / r.height,
   };
 }
 document.onmousemove = (e) =>
@@ -568,7 +568,7 @@ function paint(t) {
         input,
         dt,
         s.phase === "play" ? s.balls : [],
-        s.paddles[1 - side],
+        s.paddles[1 - (side % 2)],
       );
     if (
       input &&

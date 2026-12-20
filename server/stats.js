@@ -1,12 +1,12 @@
 import { HZ, RECORD_LIMIT } from "../public/shared/config.js";
 import { kmh } from "../public/shared/physics.js";
 import { specials } from "../public/shared/specials/index.js";
-export function newStats() {
+export function newStats(count = 2) {
   return {
     ticks: 0,
     rally: 0,
     longest: 0,
-    sides: [0, 1].map(() => ({
+    sides: Array.from({ length: count }).map(() => ({
       speed: 0,
       dashes: 0,
       goals: 0,
@@ -66,7 +66,8 @@ export function aggregate(rows, id) {
       if (m.winner === side) {
         p.wins++;
         p.streak++;
-        const name = specials.get(m.settings.specials?.[side])?.name;
+        const id = m.settings.specials?.[side];
+        const name = id === "magnet" ? "Magnes" : specials.get(id)?.name;
         if (name && !m.settings.forfeit)
           p.favorites[name] = (p.favorites[name] || 0) + 1;
       } else p.streak = 0;

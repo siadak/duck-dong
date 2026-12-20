@@ -83,6 +83,7 @@ export function nextObstacle(s, random = Math.random) {
     ? obstacles(random, s.height)
     : {
         warn: WALL_WARN,
+        height: s.height,
         bricks: Array(Math.round((s.height || H) / h)).fill(1),
       };
 }

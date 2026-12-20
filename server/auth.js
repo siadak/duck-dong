@@ -96,6 +96,13 @@ export function authRoutes(app, db) {
     await db.avatar(req.player, a, field);
     res.json(a);
   });
+  app.get("/pairs", async (req, res) => res.json(await db.pairs()));
+  app.get("/doubles", authenticated, async (req, res) =>
+    res.json(await db.doubles(req.player.id)),
+  );
+  app.get("/double-stats", authenticated, async (req, res) =>
+    res.json(doubleStats(await db.doubles(req.player.id), req.player.id)),
+  );
   app.get("/ranking", async (req, res) => {
     const user = bearer(req) ? await resolve(bearer(req)) : null;
     res.json(await db.ranking(user?.id));
@@ -159,3 +166,4 @@ export function authRoutes(app, db) {
     });
   return { resolve, authenticated };
 }
+import { doubleStats } from "./pairs.js";

@@ -9,7 +9,7 @@ export function forfeit(state, leaver) {
   state.phase = "over";
   delete state.replay;
   state.forfeit = true;
-  state.winner = 1 - leaver;
+  state.winner = 1 - (leaver % 2);
   return true;
 }
 export async function finish(db, players, s) {
@@ -17,6 +17,38 @@ export async function finish(db, players, s) {
   const [left, right] = players;
   const winner = s.winner ?? Number(s.score[1] > s.score[0]);
   s.winner = winner;
+  if (s.settings.mode === "doubles") {
+    s.saving = true;
+    try {
+      const participants = players.map((p, slot) => ({
+        id: p.id ?? null,
+        nick: p.nick,
+        avatar: p.avatar,
+        bot: p.bot ?? null,
+        team: slot % 2,
+        slot,
+      }));
+      const change = await db.recordDouble({
+        mode: "doubles",
+        participants,
+        winner,
+        score: s.score,
+        settings: {
+          ...s.settings,
+          stats: s.stats,
+          forfeit: !!s.forfeit,
+          specials: s.paddles.map((p) => p.special),
+        },
+      });
+      s.result = { change };
+    } catch (err) {
+      logFailure("Błąd zapisu debla", err);
+      s.result = { error: true };
+    } finally {
+      s.saving = false;
+    }
+    return;
+  }
   if (!left.id || (!right.id && !right.bot) || left.id === right.id) {
     s.result = { change: null };
     return;

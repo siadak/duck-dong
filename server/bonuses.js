@@ -25,12 +25,12 @@ export const delay = (rng = Math.random, mode) =>
   rng() < PICKUP_RATES[pickupMode(mode)]
     ? between(ITEM_MIN, ITEM_MAX, rng)
     : null;
-function position() {
+function position(height) {
   const left = ZONE + ITEM_RADIUS,
     x = left + Math.random() * (W / 2 - left - WALL_WIDTH / 2 - ITEM_RADIUS);
   return {
     x: Math.random() < 0.5 ? x : W - x,
-    y: ITEM_RADIUS + Math.random() * (H - 2 * ITEM_RADIUS),
+    y: ITEM_RADIUS + Math.random() * (height - 2 * ITEM_RADIUS),
   };
 }
 function clear(s, condition) {
@@ -56,32 +56,35 @@ export function grant(s, b, id, rng = Math.random) {
   const def = registry.get(id),
     negative =
       def.target === "rywal" || (def.target === "losowo" && rng() < 0.5);
-  const side = negative ? 1 - b.last : b.last,
-    p = s.paddles[side];
-  const e = {
-    id,
-    side,
-    negative,
-    expires: def.duration == null ? null : s.time + def.duration,
-  };
-  if (id === "hide") e.ball = b.id;
-  clear(
-    s,
-    (old) =>
-      old.id === id &&
-      (e.ball != null
-        ? old.ball === e.ball
-        : old.side === side && old.negative === negative),
-  );
-  def.apply(p, e, b, s);
-  Object.assign(p, target(p, p));
-  s.effects.push(e);
-  return side;
+  const targets = negative ? s.teams[1 - (b.last % 2)] : [b.last];
+  for (const side of id === "hide" ? targets.slice(0, 1) : targets) {
+    const p = s.paddles[side];
+    const e = {
+      id,
+      side,
+      negative,
+      expires: def.duration == null ? null : s.time + def.duration,
+    };
+    if (id === "hide") e.ball = b.id;
+    clear(
+      s,
+      (old) =>
+        old.id === id &&
+        (e.ball != null
+          ? old.ball === e.ball
+          : old.side === side && old.negative === negative),
+    );
+    def.apply(p, e, b, s);
+    Object.assign(p, target(p, p));
+    s.effects.push(e);
+  }
+  return targets[0];
 }
 export function consume(s, p) {
-  clear(s, (e) => e.side === p.side && e.expires === null);
+  clear(s, (e) => e.side === (p.slot ?? p.side) && e.expires === null);
 }
 export function advanceBonuses(s) {
+  const height = s.height ?? H;
   s.time++;
   clear(s, (e) => e.expires != null && e.expires <= s.time);
   s.stars = s.stars.filter((i) => i.expires > s.time);
@@ -93,8 +96,8 @@ export function advanceBonuses(s) {
     );
   if (s.time >= s.starSpawn) {
     s.starSpawn = s.time + starDelay();
-    let pos = position();
-    if (!space(pos)) pos = position();
+    let pos = position(s.height);
+    if (!space(pos)) pos = position(s.height);
     if (s.stars.length < MAX_ITEMS && space(pos))
       s.stars.push({ ...pos, expires: s.time + STAR_LIFE });
   }
@@ -107,9 +110,10 @@ export function advanceBonuses(s) {
   s.spawn = null;
   const limit = s.settings.pickups === "CHAOS" ? MAX_ITEMS : 1;
   while (s.items.length < limit) {
-    const pos = position();
+    const pos = position(s.height);
     while (!space(pos))
-      pos.y = ITEM_RADIUS + ((pos.y + 2 * ITEM_RADIUS) % (H - 2 * ITEM_RADIUS));
+      pos.y =
+        ITEM_RADIUS + ((pos.y + 2 * ITEM_RADIUS) % (height - 2 * ITEM_RADIUS));
     s.items.push({
       ...pos,
       id: bonuses[Math.floor(Math.random() * bonuses.length)].id,
@@ -125,7 +129,7 @@ export function collect(s, b, emit) {
     if (touches(star)) {
       s.stars.splice(s.stars.indexOf(star), 1);
       const p = s.paddles[b.last];
-      p.meter = Math.min(FULL, p.meter + STAR_METER);
+      p.meter = Math.min(FULL, p.meter + STAR_METER * s.teams[0].length);
       emit("star", { ...star, side: b.last });
     }
   const index = s.items.findIndex(touches);

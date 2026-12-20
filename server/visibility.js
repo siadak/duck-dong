@@ -4,9 +4,9 @@ export function project(s, side) {
   if (side < 0) return s;
   return {
     ...s,
-    balls: s.balls.filter((b) => !(hidden(b, s) && b.hiddenFor === side)),
+    balls: s.balls.filter((b) => !(hidden(b, s) && b.hiddenFor === side % 2)),
     paddles: s.paddles.map((p) => {
-      if (!p.invisible || p.side === side) return p;
+      if (!p.invisible || p.side === side % 2) return p;
       const { x, y, vx, vy, dirX, dirY, ...visible } = p;
       return visible;
     }),

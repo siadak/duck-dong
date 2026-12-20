@@ -246,3 +246,6 @@ export const BLOCK_HEIGHT = H / BRICKS,
   SERVE_GAP = 40,
   EDGE_GAP = 20,
   GOAL_GAP = W * 0.2;
+export const DOUBLE_H = H * 1.3,
+  DOUBLE_METER = 2,
+  TEAM_BAN_WAIT = 15 * HZ;

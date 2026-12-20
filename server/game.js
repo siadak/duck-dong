@@ -34,31 +34,48 @@ import { pickupMode } from "../public/shared/config.js";
 import { replayPlan } from "../public/shared/replay.js";
 const contacts = new WeakMap();
 import { kmh, simulate, move } from "../public/shared/physics.js";
-const serve = (side) => [
-  { id: 0, x: W / 2, y: H / 2, vx: side ? START : -START, vy: 0, stop: 0 },
+import { DOUBLE_H, DOUBLE_METER } from "../public/shared/config.js";
+const serve = (side, height = H) => [
+  { id: 0, x: W / 2, y: height / 2, vx: side ? START : -START, vy: 0, stop: 0 },
 ];
 import { newStats, measure, event } from "./stats.js";
 export function game(options = {}) {
-  const paddles = [0, 1].map((side) => ({
-    side,
-    x: side ? W - INSET : INSET,
-    y: H / 2,
-    length: 1,
-    power: 1,
-    special: "super",
-    defense: 0,
-    meter: 0,
-    armed: 0,
-    dash: 0,
-    cooldown: 0,
-    vx: 0,
-    vy: 0,
-  }));
+  const doubles = options?.mode === "doubles",
+    height = doubles ? DOUBLE_H : H;
+  const teams = doubles
+    ? [
+        [0, 2],
+        [1, 3],
+      ]
+    : [[0], [1]];
+  const paddles = Array.from({ length: teams.flat().length }, (_, slot) => {
+    const side = slot % 2;
+    return {
+      slot,
+      side,
+      height,
+      x: side ? W - INSET : INSET,
+      y: height * (doubles ? (slot < 2 ? 0.25 : 0.75) : 0.5),
+      length: 1,
+      power: 1,
+      special: "super",
+      defense: 0,
+      meter: 0,
+      armed: 0,
+      dash: 0,
+      cooldown: 0,
+      vx: 0,
+      vy: 0,
+    };
+  });
   return {
-    stats: newStats(),
+    teams,
+    height,
+    stats: newStats(paddles.length),
     starSpawn: bonuses.starDelay(),
     stars: [],
     settings: {
+      ...(doubles ? { mode: "doubles" } : {}),
       advantage:
         typeof options?.advantage === "boolean"
           ? options.advantage
@@ -81,7 +98,7 @@ export function game(options = {}) {
     round: null,
     wall: null,
     paddles,
-    balls: serve(Math.random() < 0.5),
+    balls: serve(Math.random() < 0.5, height),
     score: [0, 0],
     phase: "waiting",
     ticks: 0,
@@ -122,18 +139,20 @@ export function onHit(b, p, incoming, s) {
     return true;
   }
   p.meter = Math.min(
-    CLICK_WAIT,
-    INTRO,
     FULL,
     p.meter +
-      HIT_METER +
-      (EDGE_METER - HIT_METER) *
-        Math.min(1, (2 * Math.abs((b.y ?? p.y) - p.y)) / (LENGTH * p.length)),
+      (p.height === DOUBLE_H ? DOUBLE_METER : 1) *
+        (HIT_METER +
+          (EDGE_METER - HIT_METER) *
+            Math.min(
+              1,
+              (2 * Math.abs((b.y ?? p.y) - p.y)) / (LENGTH * p.length),
+            )),
   );
   return false;
 }
 export function skipReplay(s, side) {
-  if (!s.replay || ![0, 1].includes(side)) return;
+  if (!s.replay || !s.paddles[side]) return;
   s.replay.skipped[side] = true;
   if (s.replay.skipped.every(Boolean)) delete s.replay;
 }
@@ -153,7 +172,9 @@ export function tick(s, inputs, emit, bot) {
   if (s.phase === "intro") {
     if (!--s.ticks) {
       s.phase = "start";
-      s.clicked = [false, !!bot];
+      s.clicked = s.paddles.map(
+        (p, i) => !!(p.bot || p.absent || (i === 1 && bot)),
+      );
       s.ticks = CLICK_WAIT;
     }
     return;
@@ -197,16 +218,21 @@ export function tick(s, inputs, emit, bot) {
     onHit,
     bonuses,
   );
-  const scorer = s.paddles[winner],
-    ball = s.balls.find((b) => !b.fake);
-  const fromUlti =
-    scorer &&
-    (scorer.giant ||
-      scorer.rewound ||
-      scorer.hurricane ||
-      (ball?.ulti && ball.last === winner));
+  const ball = s.balls.find((b) => !b.fake);
+  const scorer =
+    winner === undefined
+      ? null
+      : s.paddles.find(
+          (p) =>
+            p.side === winner &&
+            (p.rewound ||
+              p.hurricane ||
+              p.giant ||
+              (ball?.ulti && ball.last === p.slot)),
+        );
+  const fromUlti = !!scorer;
   for (const b of s.balls) measure(s.stats, b);
-  for (const p of s.paddles) s.stats.sides[p.side].ultis = p.uses || 0;
+  for (const p of s.paddles) s.stats.sides[p.slot].ultis = p.uses || 0;
   for (const p of s.paddles) {
     const def = specials.get(p.special);
     if (def.instant && p[def.id] && !--p[def.id]) def.expire?.(p);
@@ -227,20 +253,31 @@ export function tick(s, inputs, emit, bot) {
   for (const p of s.paddles) delete p.rewound;
   const previous = s.round;
   const points = finishRound(s);
-  if (fromUlti) s.stats.sides[winner].goals += points;
-  if (previous) s.stats.sides[winner].points += points;
+  if (fromUlti) s.stats.sides[scorer.slot].goals += points;
+  if (previous)
+    for (const slot of s.teams[winner]) s.stats.sides[slot].points += points;
   s.score[winner] += points;
   const plan = replayPlan(s.time, s.rallyTicks, contacts.get(s));
   contacts.delete(s);
   s.rallyTicks = 0;
   s.stats.rally = 0;
-  bonuses.endRally(s, serve(1 - winner)[0]);
+  bonuses.endRally(s, serve(1 - winner, s.height)[0]);
   s.phase = wins(s.score[winner], s.score[1 - winner], s.settings)
     ? "over"
     : "break";
   s.ticks = s.phase === "over" ? 0 : (BREAK * HZ) / 1000;
-  const loser = s.paddles[1 - winner];
-  loser.meter = Math.min(FULL, loser.meter + LOSS_METER);
+  for (const slot of s.teams[1 - winner]) {
+    const loser = s.paddles[slot];
+    loser.meter = Math.min(
+      FULL,
+      loser.meter + LOSS_METER * s.teams[winner].length,
+    );
+  }
+  for (const p of s.paddles)
+    if (p.returning) {
+      delete p.returning;
+      delete p.absent;
+    }
   s.wall = null;
   chooseRound(s, previous);
   if (
@@ -256,7 +293,10 @@ export function tick(s, inputs, emit, bot) {
     s.replay = {
       reason,
       ...plan,
-      skipped: [false, !!bot],
+      skipped: s.paddles.map(
+        (p, i) =>
+          !!(p.bot || p.absent || (s.paddles.length === 2 && i === 1 && bot)),
+      ),
       title:
         reason === "final"
           ? "PUNKT MECZOWY"

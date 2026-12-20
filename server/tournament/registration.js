@@ -34,7 +34,7 @@ export function create(p, data, now, used = new Set()) {
           ? "round_robin"
           : "groups_elim",
     max_players: data.max_players,
-    settings: game(data.settings).settings,
+    settings: game({ ...data.settings, mode: "singles" }).settings,
     status: "registration",
     players: [],
     matches: [],

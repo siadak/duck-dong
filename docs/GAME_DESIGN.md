@@ -209,3 +209,5 @@ Co trzy punkty poza rundami specjalnymi pojawia się na zmianę mur albo po trzy
 W podsumowaniu PvP wszyscy mogą wybrać Rewanż. Miejsca i ustawienia zostają, bany zaczynają się od nowa. Wyjście lub powrót do lobby anuluje głosowanie. Bot zawsze się zgadza.
 
 Otwarte zapisy pokazują publiczne turnieje. Pole Kod rozpoznaje pokoje i turnieje. Nowe turnieje mają cztery znaki, stare linki nadal działają. Etykieta kodu kopiuje link. Powtórz turniej otwiera kolejną edycję z tymi samymi ustawieniami. Zaproszeni gracze zapisują się samodzielnie.
+
+Silnik przypisuje każdej drużynie listę miejsc. W singlu są to A1 i B1. Historia debla zawiera uczestników wraz z drużyną i miejscem, a wyniki singla pozostają oddzielne.

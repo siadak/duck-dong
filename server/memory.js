@@ -4,12 +4,27 @@ import { profile } from "./auth.js";
 import { randomUUID } from "node:crypto";
 import { INITIAL_ELO } from "../public/shared/config.js";
 export function memory() {
+  const pairs = new Map(),
+    doubles = [];
   const cups = new Map(),
     matches = [],
     byId = new Map();
   const players = new Map(),
     sessions = new Map();
   return {
+    async recordDouble(m) {
+      const change = updatePairs(m, pairs);
+      doubles.unshift(
+        structuredClone({ ...m, change, created_at: Date.now() }),
+      );
+      return change;
+    },
+    async doubles(id) {
+      return doubles.filter((m) => m.participants.some((p) => p.id === id));
+    },
+    async pairs() {
+      return [...pairs.values()].sort((a, b) => b.elo - a.elo).slice(0, TOP);
+    },
     async saveCup(t) {
       cups.set(t.id, structuredClone(t));
     },
@@ -130,3 +145,4 @@ export function memory() {
 
 import { aggregate } from "./stats.js";
 import { allIds } from "./fields.js";
+import { updatePairs } from "./pairs.js";

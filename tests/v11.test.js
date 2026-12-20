@@ -121,3 +121,23 @@ test("wspólne kody, lista i kolejna edycja", () => {
     a.code === "ABCD" ? "cup" : "room",
   );
 });
+test("pełny mecz 1 na 1 z ziarnem 73", (t) => {
+  let n = 73;
+  t.mock.method(
+    Math,
+    "random",
+    () => (n = (n * 16807) % 2147483647) / 2147483647,
+  );
+  const s = game({ limit: 5, wall: false, rounds: false, pickups: false });
+  s.phase = "play";
+  for (let i = 0; i < 5000 && s.phase !== "over"; i++)
+    tick(
+      s,
+      s.paddles.map((p) => ({ x: p.x, y: Math.random() * 450 })),
+      () => {},
+    );
+  assert.deepEqual(
+    [s.score, s.stats.ticks, s.stats.longest],
+    [[4, 5], 2852, 3],
+  );
+});

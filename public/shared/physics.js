@@ -47,7 +47,7 @@ export function target(p, { x, y }) {
     left = p.side ? W - ZONE : 0;
   return {
     x: clamp(x, left + THICK / 2, left + ZONE - THICK / 2),
-    y: clamp(y, half, H - half),
+    y: clamp(y, half, (p.height ?? H) - half),
   };
 }
 export function move(p, input, dt) {
@@ -113,8 +113,10 @@ export function revealed(b) {
   return !!b.fake;
 }
 export function fly(b, dt, speedFactor = 1, paddles = []) {
-  const wind =
-    Number(!!paddles[0]?.hurricane) - Number(!!paddles[1]?.hurricane);
+  const wind = paddles.reduce(
+    (v, p, i) => v + (p?.hurricane ? (i % 2 ? -1 : 1) : 0),
+    0,
+  );
   if (wind) {
     const before = Math.hypot(b.vx, b.vy);
     b.vx += wind * WIND_FORCE * dt;
@@ -171,7 +173,8 @@ export function reflect(b, p, rival) {
   b.boost = !!p.boost;
   b.curve = !!p.curve;
   b.spin = b.curve
-    ? CURVE_SPIN * (Math.sign(p.vy) || Math.sign(H / 2 - b.y) || 1)
+    ? CURVE_SPIN *
+      (Math.sign(p.vy) || Math.sign((p.height ?? H) / 2 - b.y) || 1)
     : Math.sign(p.vy || 0) *
       SWING_SPIN *
       clamp(
@@ -196,7 +199,7 @@ export function wallBounce(b, oldX, wall, damage = false) {
   const face = W / 2 - dir * (r + WALL_WIDTH / 2);
   // A serve starts inside the wall and must be allowed to leave.
   if ((oldX - face) * dir > 0 || (b.x - face) * dir < 0) return false;
-  const height = H / wall.bricks.length;
+  const height = (wall.height ?? H) / wall.bricks.length;
   let hit = false;
   for (let i = 0; i < wall.bricks.length; i++) {
     if (!wall.bricks[i] || b.y + r <= i * height || b.y - r >= (i + 1) * height)
@@ -213,6 +216,7 @@ export function wallBounce(b, oldX, wall, damage = false) {
 }
 // Limit relative travel per substep, including a paddle moving toward the ball.
 export function simulate(s, inputs, dt, emit, onHit = () => false, hooks = {}) {
+  const height = s.height ?? H;
   const fastest = Math.max(
     ULTRA_MAX,
     ...s.balls.map((b) => Math.hypot(b.vx, b.vy)),
@@ -229,7 +233,7 @@ export function simulate(s, inputs, dt, emit, onHit = () => false, hooks = {}) {
       p.y = clamp(
         starts[j].y + p.vy * h * (i + 1),
         (LENGTH * p.length) / 2,
-        H - (LENGTH * p.length) / 2,
+        height - (LENGTH * p.length) / 2,
       );
     });
     for (const b of s.balls) {
@@ -247,8 +251,8 @@ export function simulate(s, inputs, dt, emit, onHit = () => false, hooks = {}) {
         emit("wall", b);
         if (s.wall?.blocks?.length === 0) s.wall = null;
       }
-      if (b.y < r || b.y > H - r) {
-        b.y = clamp(b.y, r, H - r);
+      if (b.y < r || b.y > height - r) {
+        b.y = clamp(b.y, r, height - r);
         b.vy *= -1;
         emit("wall", b);
       }
@@ -257,24 +261,25 @@ export function simulate(s, inputs, dt, emit, onHit = () => false, hooks = {}) {
         continue;
       }
       if (s.items?.length || s.stars?.length) hooks.collect?.(s, b, emit);
-      const p = s.paddles[Number(b.vx > 0)];
-      if (
-        Math.abs(b.x - p.x) <= THICK / 2 + r &&
-        Math.abs(b.y - p.y) <= (LENGTH * p.length) / 2 + r
-      ) {
+      const team = Number(b.vx > 0);
+      let p = contact(s.paddles, b, r);
+      if (p) {
         hooks.endFlight?.(s, b);
         const incoming = Math.hypot(b.vx, b.vy);
         reflect(b, p, s.paddles[1 - p.side]);
-        b.last = p.side;
+        b.last = p.slot ?? p.side;
         hooks.consume?.(s, p);
         const special = onHit(b, p, incoming, s);
         emit(special ? "super" : b.fire ? "dashHit" : "hit", b);
-      } else if (p.defense && (p.side ? b.x >= W - r : b.x <= r)) {
+      } else if (
+        (team ? b.x >= W - r : b.x <= r) &&
+        (p = s.paddles.find((q) => q.side === team && q.defense && !q.absent))
+      ) {
         hooks.endFlight?.(s, b);
 
         b.ulti = false;
         b.vx *= -1;
-        b.last = p.side;
+        b.last = p.slot ?? p.side;
         emit("wall", b);
       }
       if (b.x < -r || b.x > W + r) return Number(b.x < 0);
@@ -307,6 +312,7 @@ export function reconcile(predicted, actual, atSend) {
 export function extrapolateBall(ball, elapsedMs, paddles = [], wall) {
   if (wall?.blocks) wall = { ...wall, blocks: [...wall.blocks] };
   const r = ball.radius ?? R;
+  const height = paddles.find((p) => p?.height)?.height ?? H;
   const elapsed = clamp(elapsedMs, 0, EXTRAPOLATION_MS);
   const dt = Math.max(0, elapsed - ball.stop) / 1000;
   const b = { ...ball, stop: Math.max(0, ball.stop - elapsed) };
@@ -318,11 +324,11 @@ export function extrapolateBall(ball, elapsedMs, paddles = [], wall) {
     const before = b.x;
     fly(b, dt / n, 1, paddles);
     wallBounce(b, before, wall, !!wall?.blocks && !b.fake);
-    if (b.y < r || b.y > H - r) {
-      b.y = 2 * (b.y < r ? r : H - r) - b.y;
+    if (b.y < r || b.y > height - r) {
+      b.y = 2 * (b.y < r ? r : height - r) - b.y;
       b.vy *= -1;
     }
-    const p = paddles[Number(b.vx > 0)];
+    const p = contact(paddles, b, r, before);
     if (!p || b.fake) continue;
     const dir = Math.sign(b.vx),
       face = p.x - dir * (THICK / 2 + (b.radius ?? R));
@@ -340,3 +346,31 @@ export function extrapolateBall(ball, elapsedMs, paddles = [], wall) {
 import { START as BASE_SPEED } from "./config.js";
 export const pitch = (speed) =>
   2 ** clamp((speed - BASE_SPEED) / (ULTRA_MAX - BASE_SPEED), 0, 1);
+function contact(paddles, b, r, before) {
+  const dir = Math.sign(b.vx),
+    face = THICK / 2 + r;
+  let best;
+  for (let i = Number(dir > 0); i < paddles.length; i += 2) {
+    const p = paddles[i];
+    if (
+      !p ||
+      p.absent ||
+      !Number.isFinite(p.x) ||
+      Math.abs(b.y - p.y) > (LENGTH * p.length) / 2 + r
+    )
+      continue;
+    if (
+      before == null
+        ? Math.abs(b.x - p.x) > face
+        : (before - p.x) * dir > -face || (b.x - p.x) * dir < -face
+    )
+      continue;
+    if (
+      !best ||
+      dir * (p.x - best.x) < 0 ||
+      (p.x === best.x && Math.abs(b.y - p.y) < Math.abs(b.y - best.y))
+    )
+      best = p;
+  }
+  return best;
+}
