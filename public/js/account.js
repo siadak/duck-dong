@@ -82,3 +82,8 @@ export async function account(ready) {
   }
   auth.hidden = false;
 }
+export const guestId = () =>
+  (localStorage.guestId ??= Array.from(
+    crypto.getRandomValues(new Uint32Array(4)),
+  ).join("-"));
+export const trainingReport = () => api("/training", { guest: guestId() });

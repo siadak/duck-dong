@@ -1,4 +1,4 @@
-import { api, player } from "./account.js";
+import { api, player, trainingReport } from "./account.js";
 import { portrait } from "./avatar.js";
 import { HZ, BOT } from "../shared/config.js";
 function hours(ticks) {
@@ -6,15 +6,16 @@ function hours(ticks) {
   return Math.floor(min / 60) + " godz. " + (min % 60) + " min";
 }
 export const delta = (n) => (n > 0 ? "+" + n : String(n));
-export async function records(kind, doubles = false) {
+export async function records(kind, mode = "classic") {
+  const doubles = mode === "doubles";
   const tabs = document.querySelector("#recordTabs");
-  tabs.hidden = !["ranking", "history"].includes(kind);
+  tabs.hidden = !["ranking", "history", "best", "statistics"].includes(kind);
   tabs.replaceChildren(
-    ...["1 na 1", "Debel"].map((name, i) => {
+    ...Object.entries(modes).map(([id, [name]]) => {
       const b = document.createElement("button");
       b.textContent = name;
-      b.classList.toggle("alt", !!i !== doubles);
-      b.onclick = () => records(kind, !!i);
+      b.classList.toggle("alt", id !== mode);
+      b.onclick = () => records(kind, id);
       return b;
     }),
   );
@@ -32,8 +33,105 @@ export async function records(kind, doubles = false) {
   }[kind];
   box.textContent = "Ładowanie…";
   try {
+    if (kind === "statistics" && mode !== "classic") {
+      const table = document.createElement("table");
+      function row(values) {
+        const tr = table.insertRow();
+        for (const v of values) tr.insertCell().textContent = v;
+      }
+      if (doubles) {
+        const d = await api("/double-stats");
+        if (request !== tabs.request) return;
+        row(["Debel", "Mecze · " + d.matches]);
+        row(["Wygrane", d.wins]);
+        row(["Najlepszy partner", d.partner]);
+        row(["Gole z ulti", d.goals]);
+      } else if (mode === "king") {
+        const k = await api("/king-stats");
+        if (request !== tabs.request) return;
+        row(["Król · mecze", k.wins + k.losses]);
+        row(["Wygrane / przegrane", k.wins + " / " + k.losses]);
+        row(["Najdłuższa wymiana", k.longest]);
+        row(["Elo Króla", k.elo]);
+      } else {
+        const solo = await trainingReport();
+        if (request !== tabs.request) return;
+        row(["Trening · rekord", solo.best]);
+        row(["Próby", solo.attempts]);
+        row(["Maks. prędkość", solo.speed + " km/h"]);
+      }
+      return box.replaceChildren(table);
+    }
+    if (mode === "king") {
+      const history = kind === "history";
+      const rows = await api(
+        history ? "/king-history" : "/kings?best=" + Number(kind === "best"),
+      );
+      if (request !== tabs.request) return;
+      const table = document.createElement("table");
+      function line(values, own = false) {
+        const tr = table.insertRow();
+        if (own) tr.className = "own";
+        for (const v of values) tr.insertCell().append(v);
+      }
+      if (history) {
+        line(["Data", "Rywal", "Wynik", "Seria", "Elo"]);
+        for (const r of rows) {
+          const me = r.participants.findIndex((p) => p.id === player.id);
+          line([
+            new Date(r.created_at).toLocaleDateString("pl-PL"),
+            r.participants[1 - me].nick,
+            r.score[me] +
+              " : " +
+              r.score[1 - me] +
+              (r.settings.forfeit ? " WO" : ""),
+            r.settings.stats.longest,
+            r.change == null ? "—" : delta(me ? -r.change : r.change),
+          ]);
+        }
+      } else {
+        line(["#", "", "Gracz", "Elo", "W/L", "Odbicia"]);
+        rows.forEach((r, i) => {
+          const p = r.players[0];
+          line(
+            [
+              i + 1,
+              portrait(p.avatar),
+              p.nick,
+              r.elo,
+              r.wins + "/" + r.losses,
+              r.longest,
+            ],
+            p.id === player.id,
+          );
+        });
+      }
+      if (!rows.length) line(["Brak meczów"]);
+      return box.replaceChildren(table);
+    }
+    if (mode === "training") {
+      const data = await trainingReport();
+      if (request !== tabs.request) return;
+      const table = document.createElement("table");
+      function line(values, own = false) {
+        const tr = table.insertRow();
+        if (own) tr.className = "own";
+        for (const v of values) tr.insertCell().textContent = v;
+      }
+      if (kind === "history") {
+        line(["Data", "Odbicia", "km/h"]);
+        for (const r of data.history)
+          line([new Date(r.date).toLocaleString("pl-PL"), r.score, r.speed]);
+      } else {
+        line(["#", "Gracz", "Odbicia"]);
+        for (const r of kind === "best" ? data.rows.slice(0, 10) : data.rows)
+          line([r.rank, r.nick, r.score], r.own);
+      }
+      if (table.rows.length === 1) line(["Brak prób"]);
+      return box.replaceChildren(table);
+    }
     const rows = await api(
-      "/" + (doubles ? (ranking ? "pairs" : "doubles") : kind),
+      "/" + (doubles ? (kind !== "history" ? "pairs" : "doubles") : kind),
     );
     if (request !== tabs.request) return;
     if (rows.length === 0) {
@@ -49,9 +147,9 @@ export async function records(kind, doubles = false) {
       for (const value of values) tr.insertCell().append(value);
     }
     if (doubles) {
-      if (ranking) {
+      if (kind !== "history") {
         row(["#", "", "Gracz", "", "Partner", "Elo", "W", "L"]);
-        rows.forEach((r, i) =>
+        rows.slice(0, ranking ? rows.length : 10).forEach((r, i) =>
           row(
             [
               i + 1,
@@ -100,12 +198,6 @@ export async function records(kind, doubles = false) {
       row(["Ulti w wygranych", p.favorite]);
       for (const [key, value] of Object.entries(p.bot))
         row(["Bot · " + BOT[key].name, value]);
-      const d = await api("/double-stats");
-      if (request !== tabs.request) return;
-      row(["Debel", "Mecze · " + d.matches]);
-      row(["Wygrane", d.wins]);
-      row(["Najlepszy partner", d.partner]);
-      row(["Gole z ulti", d.goals]);
       return box.replaceChildren(table);
     }
     if (kind === "best") {
@@ -186,6 +278,15 @@ export function summary(table, s) {
       "Elo",
       s.names.map((_, i) => delta(i % 2 ? -s.result.change : s.result.change)),
     );
+  if (s.settings.mode === "king") {
+    for (const key of ["speed", "dashes"])
+      row(
+        key === "speed" ? "Max km/h" : "Trafienia z dasha",
+        s.stats.sides.map((p) => p[key]),
+        true,
+      );
+    return;
+  }
   for (const [key, name] of Object.entries({
     speed: "Max km/h",
     dashes: "Trafienia z dasha",
@@ -201,3 +302,4 @@ export function summary(table, s) {
       true,
     );
 }
+import { modes } from "./modes.js";

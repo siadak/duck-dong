@@ -2259,24 +2259,6 @@ button.invite {
   z-index: 20;
   padding: 12px;
 }
-#gameMode {
-  display: flex;
-  align-items: center;
-  position: absolute;
-  right: 52px;
-  top: 8px;
-  font-size: 8px;
-  gap: 4px;
-}
-#gameMode button {
-  width: auto;
-  white-space: nowrap;
-}
-#setup.editing #gameMode,
-#setup:has(#cupOptions:not([hidden])) #gameMode {
-  display: none;
-}
-#gameMode button,
 #recordTabs button,
 #teams:has(> :nth-child(4)) :is(button, select) {
   font-size: 8px;
@@ -2318,12 +2300,6 @@ article:has(#summary td:nth-child(5)) {
   font-size: 8px;
   padding: 5px;
   overflow-wrap: anywhere;
-}
-@container (max-width:720px) {
-  #gameMode {
-    position: static;
-    text-align: center;
-  }
 }
 section.doubles:has(#replay:not([hidden])) {
   aspect-ratio: 480/351;
@@ -2375,4 +2351,117 @@ section.doubles:has(#replay:not([hidden])) {
     width: 25%;
     border-bottom: 4px solid #d89a5c;
   }
+}
+#modes {
+  color: white;
+  background: #171534;
+  border: 3px solid #7361b4;
+  width: min(580px, 94vw);
+  padding: 24px;
+  text-align: center;
+  box-shadow: 0 6px #050410;
+}
+#modes::backdrop {
+  background: #090620bd;
+}
+#modes h2 {
+  color: #ffdb58;
+  margin: 6px 0 24px;
+  font-size: 16px;
+}
+#tiles,
+#opponents {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+#tiles button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 14px;
+  margin: 0;
+  background: #29264d;
+  color: white;
+  border: 2px solid #685f98;
+  min-height: 144px;
+  font-size: 16px;
+}
+#tiles button:is(:hover, :focus-visible) {
+  border-color: #ffdb58;
+  background: #413769;
+}
+#tiles canvas {
+  width: 42px;
+  height: auto;
+  image-rendering: pixelated;
+}
+#tiles small {
+  font-size: 8px;
+  color: #50ecd7;
+  line-height: 1.75;
+}
+#opponents button {
+  font-size: 12px;
+}
+#copy canvas {
+  width: 14px;
+  vertical-align: middle;
+  image-rendering: pixelated;
+  margin-right: 6px;
+}
+#room #copy {
+  font-size: 8px;
+}
+#records #recordTabs {
+  position: static;
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+@media (max-width: 550px) {
+  #tiles button {
+    font-size: 10px;
+    padding: 4px;
+  }
+  #modes {
+    padding: 14px;
+  }
+  #modes h2 {
+    font-size: 12px;
+  }
+}
+#modes > .dismiss {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  margin: 0;
+}
+#modes .glyph {
+  image-rendering: pixelated;
+}
+#solo {
+  line-height: 2.4;
+  font-size: 12px;
+}
+#solo h3 {
+  color: #50ecd7;
+}
+#solo button {
+  margin: 18px auto 0;
+  display: block;
+  width: 70%;
+}
+#solo div {
+  font-size: 10px;
+}
+#setup[data-mode="king"] :is(#tabs, #selection, #classic),
+#setup[data-mode="king"] .fields > label:not(:has(#limit, #advantage)) {
+  display: none;
+}
+#setup[data-mode="king"] .setupActions {
+  grid-template-columns: 1fr 1fr;
+}
+#setup[data-mode="king"] .fields {
+  padding-block: 14px;
 }

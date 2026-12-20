@@ -40,7 +40,9 @@ const serve = (side, height = H) => [
 ];
 import { newStats, measure, event } from "./stats.js";
 export function game(options = {}) {
-  const doubles = options?.mode === "doubles",
+  const king = options?.mode === "king",
+    training = options?.mode === "training",
+    doubles = options?.mode === "doubles",
     height = doubles ? DOUBLE_H : H;
   const teams = doubles
     ? [
@@ -68,6 +70,18 @@ export function game(options = {}) {
       vy: 0,
     };
   });
+  if (king)
+    for (const p of paddles)
+      Object.assign(p, {
+        side: 0,
+        zone: KING_ZONE,
+        x: INSET,
+        y: p.slot ? height * 0.75 : height * 0.25,
+      });
+  if (training) {
+    teams[1] = [];
+    paddles.length = 1;
+  }
   return {
     teams,
     height,
@@ -75,7 +89,13 @@ export function game(options = {}) {
     starSpawn: bonuses.starDelay(),
     stars: [],
     settings: {
-      ...(doubles ? { mode: "doubles" } : {}),
+      ...(king
+        ? { mode: "king" }
+        : training
+          ? { mode: "training" }
+          : doubles
+            ? { mode: "doubles" }
+            : {}),
       advantage:
         typeof options?.advantage === "boolean"
           ? options.advantage
@@ -89,6 +109,15 @@ export function game(options = {}) {
       limit: LIMITS.includes(options?.limit) ? options.limit : CLASSIC.limit,
       wall: typeof options?.wall === "boolean" ? options.wall : CLASSIC.wall,
       pickups: pickupMode(options?.pickups),
+      ...(king || training
+        ? {
+            wall: false,
+            pickups: "off",
+            rounds: "off",
+            selected: [],
+            special: "off",
+          }
+        : {}),
     },
     effects: [],
     items: [],
@@ -97,9 +126,15 @@ export function game(options = {}) {
     nextId: 0,
     spawn: bonuses.delay(Math.random, options?.pickups),
     round: null,
-    wall: null,
+    wall: king
+      ? { solid: true, x: KING_WALL, top: KING_TOP, bottom: KING_BOTTOM }
+      : training
+        ? { solid: true, x: W / 2 }
+        : null,
     paddles,
-    balls: serve(Math.random() < 0.5, height),
+    ...(king
+      ? kingServe(Number(Math.random() < 0.5))
+      : { balls: serve(training ? false : Math.random() < 0.5, height) }),
     score: [0, 0],
     phase: "waiting",
     ticks: 0,
@@ -108,6 +143,18 @@ export function game(options = {}) {
 import { begin, advanceDraft } from "./draft.js";
 export function playersConnected(s) {
   if (s.phase === "waiting") {
+    if (s.settings.mode === "king") {
+      s.phase = "start";
+      s.clicked = [false, false];
+      s.ticks = CLICK_WAIT;
+      return;
+    }
+    if (s.settings.mode === "training") {
+      s.phase = "start";
+      s.clicked = [false];
+      s.best ??= 0;
+      return;
+    }
     s.settings.pool = pool(s.settings);
     return begin(s);
   }
@@ -119,6 +166,7 @@ export function countdown(s) {
 }
 import { rememberBalls, rewind } from "./rewind.js";
 export function arm(p, s, emit) {
+  if (s?.wall?.solid) return;
   if (p.meter === FULL && !p.armed) {
     const def = specials.get(p.special);
     if (def.instant) {
@@ -181,7 +229,11 @@ export function tick(s, inputs, emit, bot) {
     return;
   }
   if (s.phase === "start") {
-    if (s.clicked.every(Boolean) || (!bot && !--s.ticks)) countdown(s);
+    if (
+      s.clicked.every(Boolean) ||
+      (s.settings.mode !== "training" && !bot && !--s.ticks)
+    )
+      countdown(s);
     return;
   }
   if (s.phase === "over") return;
@@ -191,6 +243,8 @@ export function tick(s, inputs, emit, bot) {
     if (s.ticks && !--s.ticks) s.phase = "play";
     return;
   }
+  if (s.settings.mode === "king") return kingStep(s, inputs, emit);
+  if (s.settings.mode === "training") return train(s, inputs, emit);
   rememberBalls(s);
   s.rallyTicks++;
   bonuses.advanceBonuses(s);
@@ -317,3 +371,29 @@ export function tick(s, inputs, emit, bot) {
 }
 import { wins } from "../public/shared/score.js";
 import { nextObstacle } from "../public/shared/blocks.js";
+import { TRAINING_MAX, GAIN, RECORD_NOTICE } from "../public/shared/config.js";
+function train(s, inputs, emit) {
+  if (s.recordNotice) s.recordNotice--;
+  const miss = simulate(s, inputs, 1 / HZ, emit, (b, p, incoming) => {
+    const speed = Math.min(TRAINING_MAX, incoming * GAIN);
+    const factor = speed / Math.hypot(b.vx, b.vy);
+    b.vx *= factor;
+    b.vy *= factor;
+    s.score[0]++;
+    if (s.score[0] === s.best + 1) s.recordNotice = RECORD_NOTICE;
+    s.stats.longest = s.score[0];
+    return false;
+  });
+  s.stats.sides[0].speed = Math.max(
+    s.stats.sides[0].speed,
+    kmh(Math.hypot(s.balls[0].vx, s.balls[0].vy)),
+  );
+  if (miss !== undefined) s.phase = "over";
+}
+import {
+  KING_ZONE,
+  KING_WALL,
+  KING_TOP,
+  KING_BOTTOM,
+} from "../public/shared/config.js";
+import { kingServe, kingStep } from "./king.js";

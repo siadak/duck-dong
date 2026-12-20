@@ -227,3 +227,19 @@ Po 30 s pauzy gra toczy się bez brakującej paletki. Partner może się poddać
 **Zamiana** działa od razu. Wymieniasz z rywalem wysokość i odległość od własnej bramki. Obie paletki stoją 200 ms i ruszają z nowych pozycji. W deblu decyduje odległość w pionie od piłki najbliższej bramki rywali spośród lecących w jej stronę. Bez takiej piłki wybierany jest rywal najbliżej środka. Punkt drużyny w tej wymianie liczy się jako gol z ulti.
 
 **Kaczork** to dostępny dla wszystkich wariant zielonej kaczki z kłami, kolczastymi naramiennikami i toporem. W profilu możesz łączyć go z dodatkami i emblematami.
+
+## Wersja 1.2.0-alpha
+
+GRAJ otwiera wybór trybu. Klasyczny i Debel pozwalają wybrać grę ze znajomym lub botem. Turnieje pozostają klasyczne. W Rankingu, Rekordach i Historii każdy tryb ma własną zakładkę. Na telefonie możesz obejrzeć dostępne tryby i kibicować przez link lub kod.
+
+### Trening
+
+Start, kliknięcie na planszy i odliczanie rozpoczynają próbę z jednym życiem. Każde odbicie paletką daje punkt i podnosi prędkość o 6% do 999 km/h. Pełny mur stoi na środku. Działają dash i podkręt z machnięcia, bez ulti i losowych wydarzeń. Spacja lub Enter po próbie pozwala spróbować ponownie.
+
+Serwer oblicza wynik i zapisuje próby. Ranking pokazuje po jednym najlepszym wyniku na konto lub identyfikator gościa w przeglądarce, top 50 i własne miejsce. Rekordy pokazują pierwszą dziesiątkę. Profil zawiera rekord, liczbę prób i maksymalną prędkość.
+
+### Król
+
+Dwóch graczy po lewej stronie dzieli strefę do 40% szerokości. Nie ma botów, ulti, znajdźek ani rund specjalnych. Działają dash i podkręt z machnięcia. Serwis z 55% szerokości leci do losowego gracza, potem do osoby, która straciła punkt. Gra toczy się do 5, 7 lub 11, opcjonalnie z przewagą dwóch.
+
+Paletka z napisem RUCH odbiera piłkę. Traf w ścianę na 70% szerokości między 25% i 75% wysokości. Dopiero odbicie od niej zmienia kolejkę i kolor piłki. Jeśli rywal zablokuje piłkę lecącą do ściany, traci punkt („Poza kolejką”). Uderzający odpowiada za aut oraz za ponowny kontakt lub wylot za lewą krawędź przed odbiciem od ściany („Bez ściany”). Ciągły kontakt z paletką podczas oddalania się piłki jest częścią uderzenia. Gdy piłka wraca w lewo, kontakt liczy się ponownie. Przy dwóch kontaktach w jednym podkroku rozstrzyga przednia krawędź paletki mijana jako pierwsza w kierunku lotu. Po odbiciu od ściany pudło obciąża gracza w kolejce. Dotknięcie poza kolejką obciąża osobę, która dotknęła piłki. Elo Króla startuje od 1000 z K równym 32 i zmienia się tylko przy dwóch zalogowanych graczach.

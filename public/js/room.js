@@ -134,6 +134,14 @@ export function roomUI(socket, copy, catalog) {
       symbol("box", "Znajdźki"),
       pickups === "off" ? "Wył." : pickups,
     );
+    if (s.settings.mode === "king")
+      $("#rules").replaceChildren(
+        symbol("flag", "Mecz do"),
+        "Król · do " +
+          limit +
+          " · przewaga 2 pkt " +
+          (s.settings.advantage ? "wł." : "wył."),
+      );
     $("#waiting").textContent =
       "Poczekalnia · " + viewers.length + "/" + WATCHERS;
     $("#teams").replaceChildren(

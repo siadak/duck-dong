@@ -1,0 +1,125 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { game, tick, playersConnected } from "../server/game.js";
+import { target, dash, move } from "../public/shared/physics.js";
+import { KING_ZONE, THICK, MAX, GAIN, START } from "../public/shared/config.js";
+function king() {
+  const s = game({ mode: "king", limit: 5, advantage: true });
+  playersConnected(s);
+  assert.equal(s.phase, "start");
+  assert.ok([0, 1].includes(s.turn));
+  s.phase = "play";
+  s.turn = 0;
+  return s;
+}
+function step(s, x, y, vx) {
+  Object.assign(s.balls[0], { x, y, vx, vy: 0, stop: 0 });
+  tick(s, structuredClone(s.paddles), () => {});
+}
+test("Król — obie paletki po lewej i dash do granicy 40%", () => {
+  const s = king();
+  for (const p of s.paddles) {
+    assert.equal(target(p, { x: 800, y: 200 }).x, KING_ZONE - THICK / 2);
+    dash(p, p);
+    move(p, { x: 320, y: 100 }, 0.2);
+    assert.ok(p.x > 40 && p.x <= 317);
+  }
+});
+test("Król — zmiana ruchu tylko na ścianie, obie paletki odbijają w prawo", () => {
+  const s = king();
+  const b = s.balls[0];
+  assert.deepEqual([b.x, b.y, b.vx], [440, 225, -START]);
+  for (const i of [0, 1]) {
+    step(s, 49, s.paddles[i].y, -START);
+    assert.equal(s.turn, i);
+    assert.ok(s.waitingWall);
+    assert.equal(b.vx, START * GAIN);
+    step(s, 551, 225, 400);
+    assert.equal(s.turn, 1 - i);
+    assert.ok(!s.waitingWall);
+    assert.ok(b.vx < 0);
+  }
+  assert.equal(s.wallHits, 2);
+  assert.equal(s.stats.longest, 2);
+});
+for (const [reason, shot, x, y, vx, loser] of [
+  ["Nie odbił", false, -4, 310, -400, 0],
+  ["Aut za ścianą", true, 558, 40, 400, 0],
+  ["Bez ściany", true, 49, 112, -400, 0],
+  ["Bez ściany", true, -4, 100, -400, 0],
+  ["Poza kolejką", false, 49, 337, -400, 1],
+])
+  test("Król — " + reason + " i serwis do przegrywającego przy x=" + x, () => {
+    const s = king();
+    s.waitingWall = shot;
+    if (shot) s.balls[0].last = s.turn;
+    step(s, x, y, vx);
+    assert.equal(s.reason, reason);
+    assert.equal(s.phase, "break");
+    assert.equal(s.score[1 - loser], 1);
+    assert.equal(s.turn, loser);
+    assert.equal(s.balls[0].x, 440);
+  });
+test("Król — przewaga dwóch punktów i limit zwykłego uderzenia", () => {
+  const s = king();
+  s.score = [4, 4];
+  step(s, 49, s.paddles[0].y, -MAX);
+  assert.equal(s.balls[0].vx, MAX);
+  step(s, 558, 42, 500);
+  assert.equal(s.phase, "break");
+  s.phase = "play";
+  step(s, -4, 120, -500);
+  assert.equal(s.phase, "over");
+  assert.equal(s.winner, 1);
+});
+
+test("Król — blokujący traci punkt przed ścianą", () => {
+  const s = king();
+  step(s, 49, s.paddles[0].y, -START);
+  Object.assign(s.paddles[1], { x: 120, y: s.paddles[0].y });
+  for (let i = 0; i < 20 && s.phase === "play"; i++)
+    tick(s, structuredClone(s.paddles), () => {});
+  assert.equal(s.reason, "Poza kolejką");
+  assert.deepEqual(s.score, [1, 0]);
+  assert.equal(s.turn, 1);
+});
+
+test("Król — ponowny kontakt po odłączeniu piłki obciąża strzelca", () => {
+  const s = king();
+  const y = s.paddles[0].y;
+  step(s, 49, y, -START);
+  step(s, 90, y, START);
+  assert.ok(!s.balls[0].leaving);
+  s.paddles[0].x = 105;
+  step(s, 99, y, START);
+  assert.equal(s.reason, "Bez ściany");
+  assert.deepEqual(s.score, [0, 1]);
+});
+
+for (const vx of [START, -START])
+  test("Król — kolejność kontaktów przy vx=" + vx, () => {
+    const s = king();
+    s.waitingWall = true;
+    s.balls[0].last = 0;
+    Object.assign(s.paddles[0], { x: 102, y: 225 });
+    Object.assign(s.paddles[1], { x: 98, y: 225 });
+    step(s, 100, 225, vx);
+    assert.equal(s.reason, vx > 0 ? "Poza kolejką" : "Bez ściany");
+    assert.deepEqual(s.score, vx > 0 ? [1, 0] : [0, 1]);
+  });
+
+test("Król — zwykła wymiana zmienia kolejkę dopiero na ścianie", () => {
+  const s = king();
+  Object.assign(s.paddles[0], { x: 180, y: 225 });
+  step(s, 189, 225, -START);
+  assert.equal(s.turn, 0);
+  s.paddles[0].y = 100;
+  s.paddles[1].y = 225;
+  for (let i = 0; i < 200 && s.stats.rally < 2 && s.phase === "play"; i++)
+    tick(s, structuredClone(s.paddles), () => {});
+  assert.equal(s.wallHits, 1);
+  assert.equal(s.turn, 1);
+  assert.equal(s.balls[0].last, 1);
+  assert.equal(s.stats.rally, 2);
+  assert.deepEqual(s.score, [0, 0]);
+});

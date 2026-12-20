@@ -4,6 +4,8 @@ import { profile } from "./auth.js";
 import { randomUUID } from "node:crypto";
 import { INITIAL_ELO } from "../public/shared/config.js";
 export function memory() {
+  const kings = new Map(),
+    kingGames = [];
   const pairs = new Map(),
     doubles = [];
   const cups = new Map(),
@@ -12,6 +14,48 @@ export function memory() {
   const players = new Map(),
     sessions = new Map();
   return {
+    ...memoryTraining(),
+    async recordKing(m) {
+      const change = updatePairs({ ...m, mode: "king" }, kings);
+      kingGames.unshift(
+        structuredClone({ ...m, change, created_at: Date.now() }),
+      );
+      return change;
+    },
+    async kingHistory(id) {
+      return kingGames
+        .filter((m) => m.participants.some((p) => p.id === id))
+        .slice(0, RECENT);
+    },
+    async kingStats(id) {
+      const games = kingGames.filter((m) =>
+        m.participants.some((p) => p.id === id),
+      );
+      const wins = games.filter(
+        (m) => m.participants[m.winner].id === id,
+      ).length;
+      return {
+        wins,
+        losses: games.length - wins,
+        longest: games.reduce(
+          (n, m) => Math.max(n, m.settings.stats.longest),
+          0,
+        ),
+        elo: kings.get(id)?.elo ?? INITIAL_ELO,
+      };
+    },
+    async kingRating(id) {
+      return kings.get(id);
+    },
+    async kings(best = false) {
+      const key = best ? "longest" : "elo";
+      return [...kings.values()]
+        .sort(
+          (a, b) =>
+            b[key] - a[key] || a.players[0].id.localeCompare(b.players[0].id),
+        )
+        .slice(0, best ? 10 : TOP);
+    },
     async recordDouble(m) {
       const change = updatePairs(m, pairs);
       doubles.unshift(
@@ -146,3 +190,4 @@ export function memory() {
 import { aggregate } from "./stats.js";
 import { allIds } from "./fields.js";
 import { updatePairs } from "./pairs.js";
+import { memoryTraining } from "./training.js";

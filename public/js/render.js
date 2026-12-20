@@ -341,6 +341,7 @@ export function draw(s, t) {
   c.scale(1, HEIGHT / BASE_HEIGHT);
   drawField(c, s.field, t);
   c.restore();
+  if (s.wall?.solid) return wallGame(s, t);
   c.save();
   const age = t - hit?.t;
   if (age < 150) {
@@ -969,5 +970,98 @@ function teamIntro(s) {
     8,
     "white",
     465,
+  );
+}
+let ballPath = [];
+function wallGame(s, t) {
+  if (s.settings.mode === "king") return drawKing(s, t);
+  const b = s.balls[0],
+    x = s.wall.x * scale;
+  const w = WALL_WIDTH * scale;
+  rect(x - w / 2, 0, w, HEIGHT, "#d1ceff");
+  const p = s.paddles[0];
+  rect(
+    p.x * scale - 2,
+    (p.y - LENGTH / 2) * scale,
+    4,
+    LENGTH * scale,
+    p.dash ? "white" : colors[0],
+  );
+  label("ODBICIA", 360, 66, 8, colors[0]);
+  label(s.score[0], 360, 118, 32, "white");
+  label(kmh(Math.hypot(b.vx, b.vy)) + " km/h", 360, 159, 12, colors[1]);
+  label("Rekord · " + Math.max(s.best, s.score[0]), 360, 197, 8, "white");
+  if (s.recordNotice) label("NOWY REKORD!", 360, 229, 10, colors[0]);
+  drawWallBall(s, b, "white");
+  if (s.phase === "count")
+    label(Math.ceil(s.ticks / HZ), 120, 145, 32, "white");
+}
+function drawWallBall(s, b, color) {
+  if (s.phase !== "play") ballPath = [];
+  if (!s.paused && s.phase === "play")
+    ballPath.push([b.x * scale, b.y * scale]);
+  if (ballPath.length > 10) ballPath.shift();
+  ballPath.forEach(([x, y], j) => {
+    c.globalAlpha = j / 16;
+    rect(x - 2, y - 2, 4, 4, color);
+  });
+  c.globalAlpha = 1;
+  rect(b.x * scale - 3, b.y * scale - 3, 6, 6, color);
+}
+function drawKing(s, t) {
+  const x = s.wall.x * scale,
+    top = s.wall.top * scale,
+    bottom = s.wall.bottom * scale,
+    w = WALL_WIDTH * scale;
+  const active = colors[s.turn];
+  rect(x, 0, WIDTH - x, HEIGHT, "#06051d99");
+  rect(x - w / 2, top, w, bottom - top, "#f7f4ff");
+  for (let y = 0; y < HEIGHT; y += 8) rect(x - 1, y, 2, 4, "#9989bb80");
+  label("AUT", 410, 29, 8, "#a399c1");
+  s.paddles.forEach((p, i) => {
+    const px = p.x * scale,
+      py = (p.y - LENGTH / 2) * scale,
+      own = s.turn === i,
+      color = colors[i],
+      tx = Math.min(300, Math.max(51, px));
+    c.globalAlpha = own ? 0.82 + 0.18 * Math.sin(t / 105) : 0.45;
+    if (own) rect(px - 4, py - 2, 8, LENGTH * scale + 4, color + "44");
+    rect(px - 2, py, 4, LENGTH * scale, p.dash ? "white" : color);
+    c.globalAlpha = 1;
+    const y = py < 27 ? py + LENGTH * scale + 12 : py - 7;
+    label(s.names[i], tx, y, 7, color, 98);
+    if (own) {
+      label("RUCH", tx, y + (py < 27 ? 11 : -11), 7, color, 58);
+      for (let j = 0; j < 4; j++)
+        rect(
+          px - 3 + j,
+          py < 27 ? py + LENGTH * scale + 5 - j : py - 5 + j,
+          7 - j * 2,
+          1,
+          color,
+        );
+    }
+    label(s.names[i], 410, 65 + 98 * i, 8, color, 134);
+    label(s.score[i], 410, 102 + 98 * i, 21, color, 90);
+  });
+  drawWallBall(s, s.balls[0], active);
+  if (s.viewer === s.turn) {
+    c.strokeStyle = active;
+    c.lineWidth = 2;
+    c.strokeRect(1, 1, WIDTH - 2, HEIGHT - 2);
+    if (s.cue) label("TWÓJ RUCH", 242, 35, 12, active, 170);
+  }
+  if (s.phase === "count")
+    label(Math.ceil(s.ticks / HZ), 165, 144, 28, "white");
+  if (s.phase === "break") {
+    rect(53, 114, 234, 37, "#16142f");
+    label(s.reason, 170, 138, 12, "white", 223);
+  }
+  label(
+    kmh(Math.hypot(s.balls[0].vx, s.balls[0].vy)) + " km/h",
+    410,
+    246,
+    8,
+    "white",
   );
 }

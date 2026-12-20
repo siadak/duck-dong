@@ -2,6 +2,12 @@ import { elo } from "./results.js";
 import { INITIAL_ELO } from "../public/shared/config.js";
 export function pairKeys(m) {
   const ps = m.participants;
+  if (m.mode === "king")
+    return ps.length === 2 &&
+      ps.every((p) => p.id && !p.bot) &&
+      ps[0].id !== ps[1].id
+      ? ps.map((p) => p.id)
+      : [];
   if (
     m.settings.forfeit ||
     ps.some((p) => !p.id || p.bot) ||
@@ -27,6 +33,9 @@ export function updatePairs(m, map) {
   pairs.forEach((p, i) =>
     map.set(keys[i], {
       players: p.players,
+      ...(m.mode === "king"
+        ? { longest: Math.max(p.longest ?? 0, m.settings.stats.longest) }
+        : {}),
       elo: (p.elo ?? INITIAL_ELO) + (i ? -change : change),
       wins: (p.wins ?? 0) + Number(i === m.winner),
       losses: (p.losses ?? 0) + Number(i !== m.winner),
@@ -60,43 +69,39 @@ export function doubleStats(rows, id) {
       [...partners.values()].sort((a, b) => b.count - a.count)[0]?.nick ?? "—",
   };
 }
-export async function saveDouble(pool, m, id) {
+export async function saveRated(pool, m, id) {
+  const games = m.mode === "king" ? "king_matches" : "doubles_matches",
+    ratings = m.mode === "king" ? "king_ratings" : "doubles_pairs";
   const c = await pool.connect();
   try {
     await c.query("BEGIN");
     const added = await c.query(
-      "insert into doubles_matches(id,data) values($1,$2) on conflict do nothing",
+      `insert into ${games}(id,data) values($1,$2) on conflict do nothing`,
       [id, m],
     );
     if (!added.rowCount) {
-      const prev = await c.query(
-        "select data from doubles_matches where id=$1",
-        [id],
-      );
+      const prev = await c.query(`select data from ${games} where id=$1`, [id]);
       await c.query("COMMIT");
       return prev.rows[0].data.change;
     }
     const keys = pairKeys(m).sort();
     for (const key of keys)
       await c.query(
-        "insert into doubles_pairs(pair,data) values($1,'{}') on conflict do nothing",
+        `insert into ${ratings}(pair,data) values($1,'{}') on conflict do nothing`,
         [key],
       );
     const map = new Map(
       (
         await c.query(
-          "select * from doubles_pairs where pair=any($1) order by pair for update",
+          `select * from ${ratings} where pair=any($1) order by pair for update`,
           [keys],
         )
       ).rows.map((r) => [r.pair, r.data]),
     );
     const change = updatePairs(m, map);
     for (const [key, data] of map)
-      await c.query("update doubles_pairs set data=$2 where pair=$1", [
-        key,
-        data,
-      ]);
-    await c.query("update doubles_matches set data=$2 where id=$1", [
+      await c.query(`update ${ratings} set data=$2 where pair=$1`, [key, data]);
+    await c.query(`update ${games} set data=$2 where id=$1`, [
       id,
       { ...m, change },
     ]);

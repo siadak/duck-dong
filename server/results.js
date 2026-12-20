@@ -15,9 +15,29 @@ export function forfeit(state, leaver) {
 export async function finish(db, players, s) {
   if (s.phase !== "over" || s.saving || s.result) return;
   const [left, right] = players;
+  if (s.settings.mode === "training") {
+    s.saving = true;
+    try {
+      const key = trainingKey(left.id, left.guest);
+      await db.recordTraining(key, {
+        nick: left.nick + (left.id ? "" : " (gość)"),
+        score: s.score[0],
+        speed: s.stats.sides[0].speed,
+      });
+      const { best, rank } = await db.training(key);
+      s.result = { best, rank };
+    } catch (err) {
+      logFailure("Błąd zapisu treningu", err);
+      s.result = { error: true };
+    } finally {
+      delete s.saving;
+    }
+    return;
+  }
   const winner = s.winner ?? Number(s.score[1] > s.score[0]);
   s.winner = winner;
-  if (s.settings.mode === "doubles") {
+  const king = s.settings.mode === "king";
+  if (king || s.settings.mode === "doubles") {
     s.saving = true;
     try {
       const participants = players.map((p, slot) => ({
@@ -28,8 +48,8 @@ export async function finish(db, players, s) {
         team: slot % 2,
         slot,
       }));
-      const change = await db.recordDouble({
-        mode: "doubles",
+      const change = await db[king ? "recordKing" : "recordDouble"]({
+        mode: s.settings.mode,
         participants,
         winner,
         score: s.score,
@@ -42,7 +62,7 @@ export async function finish(db, players, s) {
       });
       s.result = { change };
     } catch (err) {
-      logFailure("Błąd zapisu debla", err);
+      logFailure("Błąd zapisu meczu", err);
       s.result = { error: true };
     } finally {
       s.saving = false;
@@ -78,3 +98,4 @@ export async function finish(db, players, s) {
     s.saving = false;
   }
 }
+import { trainingKey } from "./training.js";

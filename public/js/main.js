@@ -2,7 +2,7 @@ import { pointer } from "./pointer.js";
 import { records, summary } from "./records.js";
 import { legend } from "./legend.js";
 import { editAvatar, portrait } from "./avatar.js";
-import { account, player } from "./account.js";
+import { account, player, guestId, trainingReport } from "./account.js";
 import { NOTICE } from "../shared/config.js";
 import { InputHistory } from "./input-history.js";
 import {
@@ -32,7 +32,7 @@ import {
 const $ = (q) => document.querySelector(q);
 import { spectatorOnly } from "./device.js";
 $("#mobileInfo").hidden = !spectatorOnly;
-for (const id of ["#friend", "#bot"]) $(id).disabled = spectatorOnly;
+
 const canvas = $("#board"),
   form = $("#setup"),
   panel = $("article"),
@@ -126,20 +126,20 @@ function message(title, detail = "", action = "", handler = null) {
   button.textContent = action;
   button.onclick = handler;
 }
-let doubles = false;
-function setMode(on) {
-  doubles = on;
-  $("#single").classList.toggle("alt", on);
-  $("#double").classList.toggle("alt", !on);
-  $("#special").disabled = on || form.dataset.readonly === "true";
-  if (on) $("#special").value = "ban";
+import { choose, modes } from "./modes.js";
+let mode = "classic";
+function setMode(value = "classic") {
+  mode = value;
+  form.dataset.mode = mode;
+  $("#special").disabled =
+    mode === "doubles" || form.dataset.readonly === "true";
+  if (mode === "doubles") $("#special").value = "ban";
+  $("#setup h2").textContent = modes[mode][0] + " · " + modes[mode][1];
 }
-$("#single").onclick = () => setMode(false);
-$("#double").onclick = () => setMode(true);
 $("#surrender").onclick = () => socket.emit("surrender");
 function readOptions() {
   return {
-    ...(doubles ? { mode: "doubles" } : {}),
+    ...(mode === "classic" ? {} : { mode }),
     advantage: $("#advantage").checked,
     special: $("#special").value,
     rounds: $("#rounds").value,
@@ -196,7 +196,7 @@ $("#settings").onclick = () => {
   $("#tabs button").click();
   readOnly($("#settings").dataset.edit !== "true");
   setOptions(frames.at(-1).s.settings);
-  setMode(frames.at(-1).s.paddles.length === 4);
+  setMode(frames.at(-1).s.settings.mode);
   $("#levelLabel").hidden = true;
   $("#go").textContent = "Zapisz ustawienia";
   form.classList.add("editing");
@@ -225,9 +225,7 @@ socket.on("connect", () =>
     botLevel,
     spectatorOnly,
     settings: readOptions(),
-    guest: (localStorage.guestId ??= Array.from(
-      crypto.getRandomValues(new Uint32Array(4)),
-    ).join("-")),
+    guest: guestId(),
     nick: player.nick,
     session: player.id ? localStorage.session : null,
     token: sessionStorage["duck:" + code],
@@ -246,13 +244,17 @@ socket.on("joined", (data) => {
   side = data.side;
   code = data.code;
   $("#copy").textContent =
-    (data.settings.mode === "doubles" ? "2×2 · " : "") + "⧉ Kod: " + code;
+    modes[data.settings.mode ?? "classic"][0] + " · ⧉ Kod: " + code;
+  $("#copy").prepend(
+    pixel(modes[data.settings.mode ?? "classic"][2].split("/")),
+  );
   $("#waitCode").onclick = copy;
   returnCup = data.cup;
   sessionStorage["duck:" + code] = data.token;
 
   history.replaceState(null, "", "/?room=" + code);
-  $("#info").textContent = "POKÓJ " + code;
+  $("#info").textContent =
+    data.settings.mode === "training" ? "TRENING" : "POKÓJ " + code;
   setSide(side);
 });
 import { roomUI } from "./room.js";
@@ -368,7 +370,10 @@ socket.on("state", (s) => {
   $("#room").hidden = s.phase !== "waiting";
   updateChat(s, side);
   draft(s, side);
-  updateLegend({ ...own, replaying: !!s.replay }, s.bot);
+  updateLegend(
+    { ...own, wallGame: !!s.wall?.solid, replaying: !!s.replay },
+    s.bot,
+  );
   if (s.phase === "waiting") {
     showLobby(s, side);
     if (
@@ -412,6 +417,18 @@ socket.on("state", (s) => {
     else if (s.paused) message("Gracz rozłączony");
     else if (s.phase === "waiting") {
       message("");
+    } else if (s.phase === "over" && s.settings.mode === "training") {
+      const r = s.result;
+      message(
+        "Odbicia · " + s.score[0],
+        !r
+          ? "Zapisywanie…"
+          : r.error
+            ? "Błąd zapisu"
+            : "Rekord " + r.best + " · miejsce #" + r.rank,
+        r ? "Jeszcze raz" : "",
+        () => socket.emit("again"),
+      );
     } else if (s.phase === "over") {
       const result = s.result;
       const change = !result
@@ -427,7 +444,9 @@ socket.on("state", (s) => {
           : s.winner === side % 2
             ? "Wygrana"
             : "Przegrana") + (s.forfeit ? " walkowerem" : "!"),
-        s.score.join(" : ") + change,
+        s.score.join(" : ") +
+          change +
+          (s.settings.mode === "king" && !s.forfeit ? " · " + s.reason : ""),
         s.cup ? "" : s.bot ? (result ? "Rewanż" : "") : "Wróć do lobby",
         () => {
           socket.emit(s.bot ? "again" : "back");
@@ -478,6 +497,18 @@ document.addEventListener("keydown", (e) => {
     if (!e.repeat) skip();
     return;
   }
+  const state = frames.at(-1)?.s;
+  if (
+    state?.settings.mode === "training" &&
+    state.phase === "over" &&
+    state.result &&
+    ["Space", "Enter"].includes(e.code)
+  ) {
+    e.preventDefault();
+    if (!e.repeat) socket.emit("again");
+    return;
+  }
+  if (state?.wall?.solid) return;
   if (side >= 0 && e.code === "Space" && frames.at(-1)?.s.phase === "play") {
     e.preventDefault();
     if (!e.repeat && socket.connected) socket.emit("special");
@@ -695,15 +726,14 @@ function showMenu() {
   $("#profile").textContent = player.id ? "Profil i awatar" : "Ustawienia";
   $("#history").hidden = !player.id;
 }
-function setup(bot) {
-  setMode(false);
+function setup(bot, value) {
+  setMode(value);
   menu.hidden = true;
   form.hidden = false;
   $("#levelLabel").hidden = !bot;
   $("#go").textContent = bot ? "Rozpocznij mecz" : "Utwórz pokój";
 }
-$("#friend").onclick = () => setup(false);
-$("#bot").onclick = () => setup(true);
+choose(setup, (dialog) => startTraining(dialog));
 form.addEventListener(
   "submit",
   () => {
@@ -766,3 +796,37 @@ function enterGame() {
 import { musicMode } from "./music-mode.js";
 import { copyCup } from "./cup.js";
 import { relativeCursor } from "../shared/cursor.js";
+async function startTraining(dialog) {
+  const box = $("#solo");
+  box.textContent = "Ładowanie…";
+  try {
+    const { best, rows } = await trainingReport();
+    box.replaceChildren();
+    const heading = document.createElement("h3");
+    heading.textContent = "Twój rekord · " + best;
+    box.append(heading, "TOP 5");
+    for (const r of rows.slice(0, 5)) {
+      const line = document.createElement("div");
+      line.textContent = r.rank + ". " + r.nick + " · " + r.score;
+      box.append(line);
+    }
+    if (!rows.length)
+      box.append(
+        document.createElement("div"),
+        "Pierwszy wynik może być Twój!",
+      );
+    const start = document.createElement("button");
+    start.textContent = "Start";
+    start.title = "Jedna próba, jedno życie. Kliknij planszę, aby zacząć.";
+    start.onclick = () => {
+      dialog.close();
+      menu.hidden = true;
+      setMode("training");
+      $("#levelLabel").hidden = true;
+      form.requestSubmit();
+    };
+    box.append(start);
+  } catch (e) {
+    box.textContent = e.message;
+  }
+}

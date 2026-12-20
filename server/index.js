@@ -144,14 +144,42 @@ export function createApp(db = memory()) {
       const spectatorOnly = data?.spectatorOnly === true;
       if (spectatorOnly && !code)
         return reject("Na tym urządzeniu możesz oglądać mecze");
+      let rating = user?.elo;
+      if (
+        user &&
+        (code ? rooms.get(code)?.state.settings.mode : data.settings?.mode) ===
+          "king"
+      ) {
+        try {
+          rating = (await db.kingRating(user.id))?.elo ?? INITIAL_ELO;
+        } catch {
+          return reject(unavailable);
+        }
+        if (joined || !socket.connected) return;
+      }
       const creator = !code;
       if (!code) {
+        if (data.settings?.mode === "king" && data.botLevel)
+          return reject("Król wymaga dwóch graczy");
+        let best = 0;
+        if (data.settings?.mode === "training") {
+          if (!user && typeof data.guest !== "string")
+            return reject("Brak identyfikatora gościa");
+          try {
+            best = (await db.training(trainingKey(user?.id, data.guest))).best;
+          } catch {
+            return reject(unavailable);
+          }
+          if (joined || !socket.connected) return;
+        }
         code = roomCode(cups.used);
         if (!code) return reject("Brak wolnych kodów pokoi");
         const state = game(data.settings),
           practice =
-            typeof data.botLevel === "string" &&
-            Object.hasOwn(BOT, data.botLevel);
+            state.settings.mode === "training" ||
+            (typeof data.botLevel === "string" &&
+              Object.hasOwn(BOT, data.botLevel));
+        if (state.settings.mode === "training") state.best = best;
         rooms.set(code, {
           chat: [],
           order: 0,
@@ -210,7 +238,7 @@ export function createApp(db = memory()) {
         avatar: user?.avatar || {},
         field: user?.field ?? "classic",
         id: user?.id,
-        elo: user?.elo,
+        elo: rating,
         order: room.order++,
         guest,
         uid: randomUUID(),
@@ -395,6 +423,7 @@ export function createApp(db = memory()) {
         if (
           playing() &&
           !room.state.replay &&
+          !room.state.wall?.solid &&
           arm(room.state.paddles[side], room.state, (type, e) =>
             specialEffect(io, code, room, type, e),
           ) === false
@@ -461,7 +490,11 @@ export function createApp(db = memory()) {
           if (ps.length === 4) {
             expireSeat(room, side);
             if (room.state.forfeit) void finish(db, ps, room.state);
-          } else if (forfeit(room.state, side)) void finish(db, ps, room.state);
+          } else if (
+            room.state.settings.mode !== "training" &&
+            forfeit(room.state, side)
+          )
+            void finish(db, ps, room.state);
           if (ps.every((p) => !p?.online || p.bot) && !room.viewers.size)
             closeRoom(code);
         }, RETURN);
@@ -653,3 +686,5 @@ function specialEffect(io, code, room, type, e) {
   }
   io.to(code).emit("fx", { type, ...e });
 }
+import { trainingKey } from "./training.js";
+import { INITIAL_ELO } from "../public/shared/config.js";

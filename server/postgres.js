@@ -37,6 +37,10 @@ export async function postgres(pool) {
  pin_hash text NOT NULL,avatar jsonb NOT NULL DEFAULT '{}',elo integer NOT NULL DEFAULT ${INITIAL_ELO},
  wins integer NOT NULL DEFAULT 0, losses integer NOT NULL DEFAULT 0,created_at timestamptz NOT NULL DEFAULT now());
  CREATE TABLE IF NOT EXISTS sessions(token text PRIMARY KEY,player_id uuid NOT NULL REFERENCES players,created_at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS king_matches(id uuid primary key,data jsonb not null,created_at timestamptz not null default now());
+ CREATE TABLE IF NOT EXISTS king_ratings(pair text primary key,data jsonb not null);
+CREATE TABLE IF NOT EXISTS training_attempts(id uuid primary key,owner text not null,nick text not null,score integer not null,speed integer not null,created_at timestamptz not null default now());
+ CREATE INDEX IF NOT EXISTS training_owner ON training_attempts(owner,created_at desc);
 CREATE TABLE IF NOT EXISTS doubles_matches(id uuid primary key,data jsonb not null,created_at timestamptz not null default now());
  CREATE TABLE IF NOT EXISTS doubles_pairs(pair text primary key,data jsonb not null);
  CREATE TABLE IF NOT EXISTS matches(
@@ -64,9 +68,65 @@ CREATE TABLE IF NOT EXISTS doubles_matches(id uuid primary key,data jsonb not nu
   );
   const one = async (sql, ...values) => (await query(sql, values)).rows[0];
   return {
+    async recordTraining(key, { nick, score, speed }) {
+      await query(
+        "insert into training_attempts(id,owner,nick,score,speed) values($1,$2,$3,$4,$5) on conflict do nothing",
+        [randomUUID(), key, nick, score, speed],
+      );
+    },
+    async training(key) {
+      const rows = await query(
+        `with best as (select distinct on(owner) owner,nick,max(score) over w score,max(speed) over w speed,(count(*) over w)::int attempts from training_attempts window w as(partition by owner) order by owner,created_at desc),
+ ranked as (select *,row_number() over(order by score desc,owner)::int as rank from best)
+ select * from ranked where rank<=$1 or owner=$2 order by rank`,
+        [TOP, key],
+      );
+      const history = await query(
+        "select score,speed,created_at as date from training_attempts where owner=$1 order by created_at desc limit $2",
+        [key, RECENT],
+      );
+      return trainingReport(rows.rows, key, history.rows);
+    },
+    recordKing(m) {
+      const id = randomUUID();
+      return retryConnection(() => saveRated(pool, { ...m, mode: "king" }, id));
+    },
+    async kingHistory(id) {
+      return (
+        await query(
+          "select data,created_at from king_matches where data->'participants' @> $1::jsonb order by created_at desc limit $2",
+          [JSON.stringify([{ id }]), RECENT],
+        )
+      ).rows.map((r) => ({ ...r.data, created_at: r.created_at }));
+    },
+    async kingStats(id) {
+      const { matches, wins, longest } = await one(
+        `select count(*)::int as matches,count(*) filter(where data->'participants'->((data->>'winner')::int)->>'id'=$1)::int as wins,coalesce(max((data->'settings'->'stats'->>'longest')::int),0) as longest from king_matches where data->'participants' @> $2::jsonb`,
+        id,
+        JSON.stringify([{ id }]),
+      );
+      return {
+        wins,
+        losses: matches - wins,
+        longest,
+        elo: (await this.kingRating(id))?.elo ?? INITIAL_ELO,
+      };
+    },
+    async kingRating(id) {
+      return (await one("select data from king_ratings where pair=$1", id))
+        ?.data;
+    },
+    async kings(best = false) {
+      return (
+        await query(
+          "select data from king_ratings order by (data->>($1::text))::int desc,pair limit $2",
+          [best ? "longest" : "elo", best ? 10 : TOP],
+        )
+      ).rows.map((r) => r.data);
+    },
     recordDouble(m) {
       const id = randomUUID();
-      return retryConnection(() => saveDouble(pool, m, id));
+      return retryConnection(() => saveRated(pool, m, id));
     },
     async doubles(id) {
       return (
@@ -249,4 +309,5 @@ async function recordAttempt(pool, m, id, t) {
 }
 
 import { aggregate } from "./stats.js";
-import { saveDouble } from "./pairs.js";
+import { saveRated } from "./pairs.js";
+import { trainingReport } from "./training.js";

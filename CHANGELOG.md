@@ -82,3 +82,9 @@
 - Silnik drużynowy i debel 2 na 2 z botami, banami drużyn, historią, statystykami i Elo par. Domyślnym trybem pozostaje 1 na 1.
 - Zamiana jako ósme ulti, z przeniesieniem sterowania i blokadą ruchu na 200 ms.
 - Kaczork do wyboru w profilu, z obsługą dodatków i emblematów.
+
+## 1.2.0-alpha
+
+- GRAJ z czterema kafelkami i osobnymi zakładkami wyników.
+- Trening z jednym życiem, rekordami gości i kont oraz limitem technicznym 999 km/h.
+- Król z naprzemiennym odbijaniem o ścianę, sygnalizacją kolejki i osobnym Elo.

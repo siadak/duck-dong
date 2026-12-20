@@ -35,7 +35,7 @@ export function guide(data) {
   let i = 0;
   function section(title, entries) {
     const h = document.createElement("h3");
-    h.append(pixel(symbols[i++].split("/")), title);
+    h.append(pixel(symbols[i++ % symbols.length].split("/")), title);
     box.append(h);
     for (const entry of entries) {
       const row = document.createElement("div"),
@@ -57,6 +57,42 @@ export function guide(data) {
       box.append(row);
     }
   }
+  section("Klasyczny", [
+    [
+      "1 na 1",
+      "Wybierz GRAJ, potem Ze znajomym lub Z botem. Broń swojej bramki i odbijaj na stronę rywala.",
+    ],
+  ]);
+  section("Debel", [
+    [
+      "2 na 2",
+      "Obie pary bronią swoich bramek. Każda drużyna banuje jedno ulti, każdy gracz dostaje własną moc.",
+    ],
+  ]);
+  section("Król", [
+    [
+      "Na zmianę",
+      "Obaj po lewej. Pulsująca paletka z napisem RUCH odbiera piłkę. Traf w środkową połowę ściany. Po odbiciu od niej kolor piłki wskaże drugiego gracza.",
+    ],
+    [
+      "Utrata punktu",
+      "Pudło to „Nie odbił”. Po strzale tracisz punkt za aut za ścianą lub ponowny kontakt przed ścianą („Bez ściany”). Jeśli rywal zablokuje strzał, to on traci punkt („Poza kolejką”). Przy dwóch kontaktach liczy się pierwsza paletka na torze piłki.",
+    ],
+    [
+      "Serwis",
+      "Po stracie punktu odbierasz serwis. Używaj dasha i podkrętu, bez ulti i bonusów. Elo Króla jest oddzielne.",
+    ],
+  ]);
+  section("Trening", [
+    [
+      "Jedno życie",
+      "Kliknij planszę. Odbijaj od pełnego muru na środku. Każde odbicie daje punkt i 6% prędkości do 999 km/h. Możesz używać dasha i podkręcać piłkę machnięciem.",
+    ],
+    [
+      "Wyniki",
+      "Po próbie naciśnij spację lub Enter. W rankingu liczy się najlepsza próba. Goście mają oddzielne wpisy na tym urządzeniu.",
+    ],
+  ]);
   section("Turnieje", [
     [
       "Konto",
