@@ -205,3 +205,5 @@ Najedź na podpis Siaduck w stopce, żeby przywołać kaczkę. Poza meczem pojaw
 Cofnięcie czasu nie odnawia cegieł ani znajdźek. Przy krótkim locie wraca do serwisu. Po 0,5 s przewijania piłka czeka jeszcze 250 ms. Bez celu pasek zostaje pełny.
 
 Co trzy punkty poza rundami specjalnymi pojawia się na zmianę mur albo po trzy skupiska trzech bloczków na każdej połowie. Pierwszy wariant jest losowy. Po sekundzie ostrzeżenia piłka rozbija bloczki. Paletki przechodzą przez nie swobodnie.
+
+W podsumowaniu PvP wszyscy mogą wybrać Rewanż. Miejsca i ustawienia zostają, bany zaczynają się od nowa. Wyjście lub powrót do lobby anuluje głosowanie. Bot zawsze się zgadza.

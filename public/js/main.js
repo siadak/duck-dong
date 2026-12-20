@@ -96,7 +96,7 @@ function leave() {
 }
 $("#home").onclick = $("#exitRoom").onclick = leave;
 window.addEventListener("pagehide", () => socket.disconnect());
-let until = 0;
+$("#again").onclick = () => socket.emit("again");
 function rules(settings) {
   return [
     "Ulti · " +
@@ -312,8 +312,22 @@ socket.on("fx", (e) => {
 socket.on("state", (s) => {
   walker.hidden = s.phase !== "waiting";
   record(s, side, skip);
-  if (s.phase === "waiting" && performance.now() < until) return;
-  if (s.phase !== "waiting" && s.phase !== "over") until = 0;
+  const again = $("#again");
+  again.hidden = !(
+    s.phase === "over" &&
+    s.result &&
+    !s.bot &&
+    !s.cup &&
+    !s.forfeit &&
+    side >= 0
+  );
+  again.disabled = !!s.votes?.[side];
+  const votes = $("#rematchVotes");
+  votes.hidden = !s.votes;
+  if (s.votes)
+    votes.textContent = s.names
+      .map((n, i) => n + (s.votes[i] ? " ✓" : " …"))
+      .join(" · ");
   if (s.phase !== "waiting") {
     closeSettings();
     $("#manage").close();
@@ -386,12 +400,10 @@ socket.on("state", (s) => {
         s.score.join(" : ") + change,
         s.cup ? "" : s.bot ? (result ? "Rewanż" : "") : "Wróć do lobby",
         () => {
-          until = 0;
           socket.emit(s.bot ? "again" : "back");
         },
       );
-      if (!s.bot && prev?.phase !== "over")
-        until = performance.now() + (SUMMARY * 1000) / HZ;
+
       summary(report, s);
     } else message("");
   }

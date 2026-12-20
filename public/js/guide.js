@@ -137,7 +137,7 @@ export function guide(data) {
     ],
     [
       "Pokój",
-      "Z linku trafiasz do poczekalni dla 8 widzów. Zajmij miejsce A lub B i kliknij Gotowy. Wróć do lobby od razu po meczu lub po 15 s. Ponownie kliknij Gotowy przed rewanżem. Bot pomija lobby.",
+      "Z linku trafiasz do poczekalni dla 8 widzów. Zajmij miejsce A lub B i kliknij Gotowy. Wróć do lobby od razu po meczu lub po 15 s. Rewanż wymaga głosów wszystkich, powrót lub wyjście anuluje go. Bot pomija lobby.",
     ],
     [
       "F3",

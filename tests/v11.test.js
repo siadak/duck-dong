@@ -77,3 +77,18 @@ test("500 losowań przeszkód i naprzemienność", () => {
   assert.equal(wall.blocks.length, 17);
   assert.equal(b.vx, -100);
 });
+import { rematch, back } from "../server/lobby.js";
+test("rewanż, reset banów i anulowanie", () => {
+  const players = [{ online: true }, { online: true }],
+    room = { state: game({ limit: 11 }), players, viewers: new Set() };
+  Object.assign(room.state, { phase: "over", result: {} });
+  assert.ok(!rematch(room, players[0]));
+  back(room, players[0]);
+  assert.ok(!rematch(room, players[1]));
+  room.returning = false;
+  rematch(room, players[0]);
+  assert.ok(rematch(room, players[1]));
+  assert.equal(room.state.settings.limit, 11);
+  assert.deepEqual(room.state.settings.draft, [null, null]);
+  assert.equal(room.state.phase, "draft");
+});

@@ -390,16 +390,7 @@ export function createApp(db = memory()) {
         "back",
         () => !room.cup && !room.state.replay && back(room, player),
       );
-      socket.on("again", () => {
-        if (
-          side === 0 &&
-          ps[1]?.bot &&
-          room.state.phase === "over" &&
-          room.state.result &&
-          !room.state.forfeit
-        )
-          resetRoom(room);
-      });
+      socket.on("again", () => rematch(room, player));
       socket.on("disconnect", () => {
         if (!rooms.has(code)) return;
         player.online = false;
@@ -577,3 +568,4 @@ export function advanceClock(next, now, step) {
   return next <= now ? now : next;
 }
 import { PING_INTERVAL, TICK_BUDGET } from "../public/shared/config.js";
+import { rematch } from "./lobby.js";

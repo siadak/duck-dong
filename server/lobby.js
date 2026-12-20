@@ -70,6 +70,7 @@ export function back(room, player) {
     !room.players.includes(player)
   )
     return false;
+  delete room.state.votes;
   room.returning = true;
   return true;
 }
@@ -140,5 +141,27 @@ export function emote(player, index, now = Date.now()) {
   )
     return false;
   player.lastEmote = now;
+  return true;
+}
+export function rematch(room, player) {
+  const { state, players } = room;
+  if (
+    room.cup ||
+    room.returning ||
+    state.phase !== "over" ||
+    !state.result ||
+    state.replay ||
+    state.forfeit ||
+    !players.includes(player) ||
+    players.some((p) => !p?.online)
+  )
+    return false;
+  state.votes ??= players.map((p) => !!p.bot);
+  state.votes[players.indexOf(player)] = true;
+  if (!state.votes.every(Boolean)) return false;
+  resetRoom(room);
+  room.elapsed = 0;
+  room.state.field = state.field;
+  if (room.state.phase === "waiting") playersConnected(room.state);
   return true;
 }
