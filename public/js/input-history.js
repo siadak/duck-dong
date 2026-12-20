@@ -46,3 +46,21 @@ export class InputHistory {
     return reconcile(predicted, actual, past);
   }
 }
+import { SWAP_HOLD } from "../shared/config.js";
+export function resetSwap(p, history, mouse, { x, y, swapId }) {
+  history.positions.clear();
+  history.lastAck = history.seq;
+  history.error = 0;
+  Object.assign(p, {
+    x,
+    y,
+    swapId,
+    hold: SWAP_HOLD,
+    dash: 0,
+    dashHit: 0,
+    vx: 0,
+    vy: 0,
+  });
+  mouse.reset({ x, y });
+  return { x, y };
+}

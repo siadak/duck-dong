@@ -299,9 +299,15 @@ socket.on("veil", (e) => {
   if (!e.flash) play("puff");
 });
 import { celebrate } from "./fields.js";
-import { showRewind } from "./render.js";
+import { resetSwap } from "./input-history.js";
+import { showSwap, showRewind } from "./render.js";
 socket.on("noBall", () => notice("Brak piłki do cofnięcia", NOTICE));
 socket.on("fx", (e) => {
+  if (e.type === "swap") {
+    showSwap(e);
+    play("swap");
+    return;
+  }
   if (e.type === "rewind") {
     showRewind(e.trail);
     play("rewind");
@@ -391,6 +397,7 @@ socket.on("state", (s) => {
     input = null;
   }
   if (s.phase === "waiting") input = null;
+  if (!own?.swapId) relativeFallback = false;
   if (s.phase === "break") predicted.dash = 0;
   if (
     prev?.deadline !== s.deadline ||
@@ -513,7 +520,25 @@ canvas.onmousedown = (e) => {
 };
 canvas.ondragstart = () => false;
 canvas.oncontextmenu = (e) => e.preventDefault();
+let relativeFallback = false;
+socket.on("swap", (e) => {
+  if (!predicted) return;
+  input = resetSwap(predicted, inputs, mouse, e);
+  relativeFallback = mouse.absolute();
+  sendInput(true);
+});
 function trackMouse(e) {
+  if (relativeFallback && input) {
+    if (e.type === "mousemove")
+      input = relativeCursor(
+        predicted,
+        input,
+        e,
+        canvas.getBoundingClientRect(),
+        1,
+      );
+    return;
+  }
   const r = canvas.getBoundingClientRect();
   input = {
     x: ((e.clientX - r.left) * W) / r.width,
@@ -537,6 +562,7 @@ function sendInput(reliable = false) {
   const seq = inputs.record(predicted, performance.now());
   (reliable ? socket : socket.volatile).emit("input", {
     ...input,
+    swapId: predicted.swapId,
     seq,
   });
   return seq;
@@ -619,7 +645,10 @@ function paint(t) {
     const paddles = s.paddles.map((p, i) =>
       i === side
         ? predicted
-        : p.invisible || a.s.paddles[i].invisible || b?.s.paddles[i].invisible
+        : p.swapId !== a.s.paddles[i].swapId ||
+            p.invisible ||
+            a.s.paddles[i].invisible ||
+            b?.s.paddles[i].invisible
           ? p
           : mix(a.s.paddles[i], b?.s.paddles[i]),
     );
@@ -736,3 +765,4 @@ function enterGame() {
 }
 import { musicMode } from "./music-mode.js";
 import { copyCup } from "./cup.js";
+import { relativeCursor } from "../shared/cursor.js";

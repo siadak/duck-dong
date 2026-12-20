@@ -30,7 +30,7 @@ Bez `DATABASE_URL` serwer ostrzega o użyciu pamięci. Restart usuwa wtedy takż
 
 Gospodarz zajmuje A. Link lub kod prowadzi do poczekalni dla 8 widzów. Wybierz wolną drużynę A lub B i kliknij **Gotowy**. Zmiana miejsca zeruje gotowość. Gdy obaj gracze są gotowi, zaczyna się mecz. Widzowie oglądają wszystkie fazy bez sterowania. Ich rozłączenie nie pauzuje gry. Po meczu gracz może od razu wybrać **Wróć do lobby**. Pozostali oglądają wynik do własnego kliknięcia lub przez 15 s. Menu i zamknięcie karty w lobby zwalniają miejsce. Rewanż wymaga ponownej gotowości. Bot pomija lobby.
 
-W trybie **Bany** obaj gracze jednocześnie wykluczają po jednym z 7 ulti przez wspólne 20 s. Pierwsze zgłoszenie wygrywa konflikt, druga osoba wybiera ponownie. Bot banuje losowo po 1–2 s. Rozłączenie gracza zatrzymuje zegar. Serwer uzupełnia brakujące bany i losuje z pozostałej piątki. Ruletka z tykaniem pokazuje wynik przez 2,5 s. **Losowe** pomija bany, wskazanie konkretnego ulti pomija też ruletkę. Po pojedynku (4 s) kliknij planszę, aby przejąć mysz. Po obu kliknięciach lub 10 s od końca pojedynku zaczyna się odliczanie 3–2–1. Bot zawsze czeka na kliknięcie. Te same zasady obowiązują przy rewanżu.
+W trybie **Bany** obaj gracze jednocześnie wykluczają po jednym z 8 ulti przez wspólne 20 s. Pierwsze zgłoszenie wygrywa konflikt, druga osoba wybiera ponownie. Bot banuje losowo po 1–2 s. Rozłączenie gracza zatrzymuje zegar. Serwer uzupełnia brakujące bany i losuje z pozostałej piątki. Ruletka z tykaniem pokazuje wynik przez 2,5 s. **Losowe** pomija bany, wskazanie konkretnego ulti pomija też ruletkę. Po pojedynku (4 s) kliknij planszę, aby przejąć mysz. Po obu kliknięciach lub 10 s od końca pojedynku zaczyna się odliczanie 3–2–1. Bot zawsze czeka na kliknięcie. Te same zasady obowiązują przy rewanżu.
 
 ### Zarządzanie pokojem
 
@@ -94,7 +94,7 @@ Kliknij planszę, aby przejąć mysz. Pierwsze kliknięcie nie wywołuje ataku. 
 | Mysz | Steruj paletką we własnej strefie. Ruch do przodu wzmacnia odbicie. |
 | Lewy przycisk | Przejmij mysz. |
 | Prawy przycisk | Dash do środka o maks. 140 jednostek w 120 ms. Trafienie podczas zrywu lub do 80 ms później daje ×1,7. Odnowienie 1,5 s. |
-| Spacja | Przy pełnym pasku Cofnięcie czasu, Gigant i Huragan działają od razu. Superstrzał, Mur obronny, Teleport i Cień wymagają odbicia w ciągu 3 s. |
+| Spacja | Przy pełnym pasku Cofnięcie czasu, Zamiana, Gigant i Huragan działają od razu. Superstrzał, Mur obronny, Teleport i Cień wymagają odbicia w ciągu 3 s. |
 | Esc | Zwolnij mysz. Bot zaczeka, mecz PvP trwa dalej. Kliknij ponownie, żeby wrócić. |
 
 Bez Pointer Lock gra korzysta z pozycji kursora nad planszą. Jeśli po Esc przeglądarka odrzuci natychmiastową próbę przejęcia myszy, odczekaj chwilę i kliknij ponownie.
@@ -181,3 +181,5 @@ Obie drużyny banują równocześnie. Liczy się pierwszy prawidłowy wybór dru
 Plansza ma 800 × 585 jednostek. Partnerzy startują w ¼ i ¾ wysokości, mogą się mijać w całej strefie 30%. Pierwsza napotkana krawędź odbija piłkę. Przy remisie decyduje odległość środka paletki od piłki. Serwis leci do drużyny, która straciła punkt.
 
 Po 30 s pauzy gra toczy się bez brakującej paletki. Partner może się poddać po Esc. Powracający gracz wchodzi od kolejnej wymiany. Utrata obu graczy to walkower. Ranking par jest niezależny od singla. Ukończone mecze czterech zalogowanych osób zmieniają Elo pary od 1000 z K równym 32, niezależnie od kolejności partnerów. Mecze z gośćmi i botami oraz walkowery trafiają tylko do historii i statystyk debla.
+
+**Zamiana** działa od razu. Wymieniasz z rywalem wysokość i odległość od własnej bramki. Obie paletki stoją 200 ms i ruszają z nowych pozycji. W deblu decyduje odległość w pionie od piłki najbliższej bramki rywali spośród lecących w jej stronę. Bez takiej piłki wybierany jest rywal najbliżej środka. Punkt drużyny w tej wymianie liczy się jako gol z ulti.

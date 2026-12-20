@@ -124,7 +124,7 @@ export function arm(p, s, emit) {
     if (def.instant) {
       if (def.id === "rewind") {
         if (!s || !rewind(s, p, emit)) return false;
-      } else def.apply(null, 0, p);
+      } else if (def.apply(null, 0, p, s, emit) === false) return;
       p.uses = (p.uses || 0) + 1;
     } else p.armed = ARM;
     p.meter = 0;
@@ -226,7 +226,8 @@ export function tick(s, inputs, emit, bot) {
       : s.paddles.find(
           (p) =>
             p.side === winner &&
-            (p.rewound ||
+            (p.swapped ||
+              p.rewound ||
               p.hurricane ||
               p.giant ||
               (ball?.ulti && ball.last === p.slot)),
@@ -251,7 +252,10 @@ export function tick(s, inputs, emit, bot) {
     round: s.round,
     time: s.time,
   });
-  for (const p of s.paddles) delete p.rewound;
+  for (const p of s.paddles) {
+    delete p.rewound;
+    delete p.swapped;
+  }
   const previous = s.round;
   const points = finishRound(s);
   if (fromUlti) s.stats.sides[scorer.slot].goals += points;

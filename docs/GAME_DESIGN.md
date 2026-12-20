@@ -33,7 +33,7 @@ Zbierz Podkręt. Piłka skręca zgodnie z ruchem pionowym paletki, a przy bezruc
 ## Ulti i ładowanie
 - Każdy ładuje własny pasek. Odbicie daje od 2,5% na środku do 7,5% na krawędzi, liniowo względem odległości od środka. Po stracie punktu przybywa 5%.
 - Co 6–10 s niezależnie od znajdźek pojawia się gwiazdka, do dwóch naraz. Znika po 12 s i miga przez ostatnie 2 s. Trafienie piłką daje ostatniemu odbijającemu 12,5%, iskry, dźwięk i informację przy pasku.
-- Przy pełnym pasku spacja uruchamia Giganta, Cofnięcie czasu lub Huragan od razu. Pozostałe ulti uzbraja na 3 s. Bez odbicia w tym czasie pasek wraca do pełna.
+- Przy pełnym pasku spacja uruchamia Giganta, Zamianę, Cofnięcie czasu lub Huragan od razu. Pozostałe ulti uzbraja na 3 s. Bez odbicia w tym czasie pasek wraca do pełna.
 - **Superstrzał** mnoży prędkość wejściową przez 1,5 z minimum 0,9 × MAX przed zastosowaniem innych mocy i dodaje spin 6 rad/s.
 - **Mur obronny** chroni własną krawędź przez 4 s od odbicia.
 - **Cofnięcie czasu** cofa najbliższą nadlatującą piłkę o 1,5 s.
@@ -50,7 +50,7 @@ Zbierz Podkręt. Piłka skręca zgodnie z ruchem pionowym paletki, a przy bezruc
 
 Gospodarz zajmuje A. Link lub kod prowadzi do poczekalni dla 8 widzów. Wybierz wolną drużynę A lub B i kliknij **Gotowy**. Zmiana miejsca zeruje gotowość. Gdy obaj gracze są gotowi, zaczyna się mecz. Widzowie oglądają wszystkie fazy bez sterowania. Ich rozłączenie nie pauzuje gry. Po meczu gracz może od razu wybrać **Wróć do lobby**. Pozostali oglądają wynik do własnego kliknięcia lub przez 15 s. Menu i zamknięcie karty w lobby zwalniają miejsce. Rewanż wymaga ponownej gotowości. Bot pomija lobby.
 
-W trybie **Bany** obaj gracze jednocześnie wykluczają po jednym z 7 ulti przez wspólne 20 s. Pierwsze zgłoszenie wygrywa konflikt, druga osoba wybiera ponownie. Bot banuje losowo po 1–2 s. Rozłączenie gracza zatrzymuje zegar. Serwer uzupełnia brakujące bany i losuje z pozostałej piątki. Ruletka z tykaniem pokazuje wynik przez 2,5 s. **Losowe** pomija bany, wskazanie konkretnego ulti pomija też ruletkę. Po pojedynku (4 s) kliknij planszę, aby przejąć mysz. Po obu kliknięciach lub 10 s od końca pojedynku zaczyna się odliczanie 3–2–1. Bot zawsze czeka na kliknięcie. Te same zasady obowiązują przy rewanżu.
+W trybie **Bany** obaj gracze jednocześnie wykluczają po jednym z 8 ulti przez wspólne 20 s. Pierwsze zgłoszenie wygrywa konflikt, druga osoba wybiera ponownie. Bot banuje losowo po 1–2 s. Rozłączenie gracza zatrzymuje zegar. Serwer uzupełnia brakujące bany i losuje z pozostałej piątki. Ruletka z tykaniem pokazuje wynik przez 2,5 s. **Losowe** pomija bany, wskazanie konkretnego ulti pomija też ruletkę. Po pojedynku (4 s) kliknij planszę, aby przejąć mysz. Po obu kliknięciach lub 10 s od końca pojedynku zaczyna się odliczanie 3–2–1. Bot zawsze czeka na kliknięcie. Te same zasady obowiązują przy rewanżu.
 
 ### Zarządzanie pokojem
 
@@ -223,3 +223,5 @@ Obie drużyny banują równocześnie. Liczy się pierwszy prawidłowy wybór dru
 Plansza ma 800 × 585 jednostek. Partnerzy startują w ¼ i ¾ wysokości, mogą się mijać w całej strefie 30%. Pierwsza napotkana krawędź odbija piłkę. Przy remisie decyduje odległość środka paletki od piłki. Serwis leci do drużyny, która straciła punkt.
 
 Po 30 s pauzy gra toczy się bez brakującej paletki. Partner może się poddać po Esc. Powracający gracz wchodzi od kolejnej wymiany. Utrata obu graczy to walkower. Ranking par jest niezależny od singla. Ukończone mecze czterech zalogowanych osób zmieniają Elo pary od 1000 z K równym 32, niezależnie od kolejności partnerów. Mecze z gośćmi i botami oraz walkowery trafiają tylko do historii i statystyk debla.
+
+**Zamiana** działa od razu. Wymieniasz z rywalem wysokość i odległość od własnej bramki. Obie paletki stoją 200 ms i ruszają z nowych pozycji. W deblu decyduje odległość w pionie od piłki najbliższej bramki rywali spośród lecących w jej stronę. Bez takiej piłki wybierany jest rywal najbliżej środka. Punkt drużyny w tej wymianie liczy się jako gol z ulti.

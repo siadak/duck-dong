@@ -380,6 +380,7 @@ export function createApp(db = memory()) {
           side < 0 ||
           room.state.replay ||
           !["count", "play", "break"].includes(room.state.phase) ||
+          v?.swapId !== room.state.paddles[side]?.swapId ||
           !Number.isFinite(v?.x) ||
           !Number.isFinite(v.y) ||
           !Number.isSafeInteger(v.seq) ||
@@ -393,8 +394,9 @@ export function createApp(db = memory()) {
       socket.on("special", () => {
         if (
           playing() &&
+          !room.state.replay &&
           arm(room.state.paddles[side], room.state, (type, e) =>
-            io.to(code).emit("fx", { type, ...e }),
+            specialEffect(io, code, room, type, e),
           ) === false
         )
           socket.emit("noBall");
@@ -505,7 +507,16 @@ export function createApp(db = memory()) {
           });
         if (!state.replay)
           players.forEach((p, i) => {
-            if (p?.bot) runBot(state, p, emit, i);
+            if (p?.bot)
+              runBot(
+                state,
+                p,
+                (type, e) =>
+                  type === "swap"
+                    ? specialEffect(io, code, room, type, e)
+                    : emit(type, e),
+                i,
+              );
           });
         tick(
           state,
@@ -618,3 +629,27 @@ import {
   expireSeat,
   restoreSeat,
 } from "./lobby.js";
+function specialEffect(io, code, room, type, e) {
+  if (type === "swap") {
+    for (const { slot, x, y, swapId } of e.moves) {
+      const player = room.players[slot];
+      player.input = { x, y };
+      player.socket?.emit("swap", { x, y, swapId });
+    }
+    // Do not reveal invisible paddles to opponents.
+    if (e.moves.some((m) => room.state.paddles[m.slot].invisible)) {
+      for (const [i, p] of room.players.entries())
+        p.socket?.emit("fx", {
+          type,
+          owner: e.owner,
+          moves: e.moves.filter(
+            (m) =>
+              !room.state.paddles[m.slot].invisible || m.slot % 2 === i % 2,
+          ),
+        });
+      for (const p of room.viewers) p.socket?.emit("fx", { type, ...e });
+      return;
+    }
+  }
+  io.to(code).emit("fx", { type, ...e });
+}

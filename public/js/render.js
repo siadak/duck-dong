@@ -288,6 +288,12 @@ function duel(s) {
   c.restore();
 }
 import { REWIND_MS } from "../shared/config.js";
+import { SWAP_FX } from "../shared/config.js";
+let exchange;
+export function showSwap(e) {
+  exchange = { ...e, t: performance.now() };
+  for (const m of e.moves) ghosts[m.slot].length = 0;
+}
 let tape;
 export function showRewind(trail) {
   tape = { trail, t: performance.now() };
@@ -568,6 +574,25 @@ export function draw(s, t) {
         colors[i],
         90,
       );
+    const swap = exchange?.moves.find((m) => m.slot === i),
+      ageSwap = t - exchange?.t;
+    if (swap && ageSwap < SWAP_FX) {
+      c.save();
+      c.globalAlpha = 1 - ageSwap / SWAP_FX;
+      if (Math.floor(ageSwap / 60) % 2 === 0)
+        rect(px - 4, top - 2, 8, len * scale + 4, colors[exchange.owner]);
+      for (let j = 0; j <= 24; j++) {
+        const u = j / 24;
+        rect(
+          (swap.from.x + (swap.x - swap.from.x) * u) * scale - 1,
+          (swap.from.y + (swap.y - swap.from.y) * u) * scale - 1,
+          3,
+          3,
+          colors[exchange.owner],
+        );
+      }
+      c.restore();
+    }
     if (p.dash) {
       path.push({ px, top });
       if (path.length > GHOSTS) path.shift();
@@ -606,7 +631,11 @@ export function draw(s, t) {
       (p.y - len / 2) * scale,
       THICK * scale,
       len * scale,
-      p.frozen && !p.invisible ? "#aae5ff" : colors[i],
+      swap && ageSwap < SWAP_FX && Math.floor(ageSwap / 60) % 2 === 0
+        ? colors[exchange.owner]
+        : p.frozen && !p.invisible
+          ? "#aae5ff"
+          : colors[i],
     );
     c.globalAlpha = 1;
   });

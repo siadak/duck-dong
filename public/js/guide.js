@@ -136,6 +136,10 @@ export function guide(data) {
       "Porównaj wynik, czas, rekord wymiany i osiągnięcia obu graczy. Mecze z botem liczą się do statystyk i rekordów, Elo zmieniają tylko mecze dwóch profili.",
     ],
     [
+      "Zamiana",
+      "Zamień z rywalem wysokość i odległość od bramki. Po 200 ms ruszacie z nowych miejsc. W deblu celem jest rywal najbliższy w pionie piłce lecącej do jego bramki, a bez takiej piłki najbliższy środka.",
+    ],
+    [
       "Debel 2 na 2",
       "Wybierz tryb w ustawieniach meczu. A1 i A2 bronią lewej strony, B1 i B2 prawej. Możecie się mijać. Przy wspólnym odbiciu wygrywa pierwsza krawędź, potem bliższy środek. Ostatni odbijający zbiera nagrodę, utrudnienia dotyczą obu rywali. Pasek ładuje się dwa razy szybciej.",
     ],
@@ -178,7 +182,7 @@ export function guide(data) {
     ["PPM", "Kliknij, aby wykonać dash do środka."],
     [
       "Spacja",
-      "Przy pełnym pasku uruchom ulti. Gigant, Cofnięcie czasu i Huragan działają od razu. Pozostałe wymagają odbicia w ciągu 3 s.",
+      "Przy pełnym pasku uruchom ulti. Gigant, Zamiana, Cofnięcie czasu i Huragan działają od razu. Pozostałe wymagają odbicia w ciągu 3 s.",
     ],
     ["Esc", "Zwolnij mysz, w meczu z botem włączysz też pauzę."],
   ]);

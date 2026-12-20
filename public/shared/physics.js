@@ -51,6 +51,11 @@ export function target(p, { x, y }) {
   };
 }
 export function move(p, input, dt) {
+  if (p.hold > 0) {
+    p.hold -= dt;
+    if (p.hold < 1e-9) delete p.hold;
+    return;
+  }
   if (p.frozen) {
     p.dashHit = 0;
     p.dash = 0;
@@ -78,7 +83,7 @@ export function move(p, input, dt) {
   p.y += dy * f;
 }
 export function dash(p, input) {
-  if (p.frozen || p.cooldown > 0) return;
+  if (p.hold || p.frozen || p.cooldown > 0) return;
   Object.assign(p, {
     dirX: p.side ? -1 : 1,
     dirY: 0,

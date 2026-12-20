@@ -128,8 +128,22 @@ export function runBot(s, bot, emit, slot = 1) {
   bot.wait -= 1000 / HZ;
   if (bot.wait > 0) return;
   bot.wait += BOT[bot.bot].reaction;
+  const own = s.paddles[slot];
+  if (bot.bot === "hard" && own.special === "swap" && own.meter === FULL) {
+    const { ball, rival } = swapTarget(s, own);
+    if (
+      ball &&
+      rival &&
+      (rival.x - ball.x) * ball.vx > 0 &&
+      Math.abs(ball.y - rival.y) <= (LENGTH * rival.length) / 2
+    ) {
+      arm(own, s, emit);
+      return;
+    }
+  }
   const input = (bot.input = decide(s, bot.bot, Math.random, slot));
   const p = s.paddles[slot];
-  if (input.special) arm(p, s, emit);
+  if (input.special && p.special !== "swap") arm(p, s, emit);
   if (input.dash && dash(p, input)) emit("dash", {});
 }
+import { swapTarget } from "../public/shared/specials/swap.js";

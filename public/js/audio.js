@@ -26,6 +26,7 @@ export function play(type, speed = 0) {
     star: STAR_NOTES,
     bonus: BONUS_NOTES,
     puff: [155, 100, 65],
+    swap: [390],
     rewind: [1600, 1220, 930, 670, 420],
     quack: [670, 415, 325],
     emote: [820, 1030],
@@ -40,8 +41,13 @@ export function play(type, speed = 0) {
     const osc = ctx.createOscillator(),
       gain = ctx.createGain(),
       t = ctx.currentTime + i * 0.07;
-    osc.type = "square";
+    osc.type = type === "swap" ? "sine" : "square";
     osc.frequency.value = freq * pitch(speed);
+    if (type === "swap") {
+      osc.frequency.setValueAtTime(freq, t);
+      osc.frequency.exponentialRampToValueAtTime(1750, t + 0.065);
+      osc.frequency.exponentialRampToValueAtTime(280, t + 0.14);
+    }
     gain.gain.setValueAtTime(type === "wall" ? 0.022 : 0.045, t);
     gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
     osc.connect(gain).connect(ctx.destination);

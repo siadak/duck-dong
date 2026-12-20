@@ -249,3 +249,5 @@ export const BLOCK_HEIGHT = H / BRICKS,
 export const DOUBLE_H = H * 1.3,
   DOUBLE_METER = 2,
   TEAM_BAN_WAIT = 15 * HZ;
+export const SWAP_HOLD = 0.2,
+  SWAP_FX = 300;

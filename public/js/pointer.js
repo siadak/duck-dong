@@ -99,6 +99,9 @@ export function pointer(canvas, socket, getPaddle, setTarget) {
     }
   }
   return {
+    reset(point) {
+      position = { ...point };
+    },
     update(next) {
       if (next !== "start") started = false;
       phase = next;
