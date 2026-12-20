@@ -4,8 +4,9 @@ import {
   rainbow,
   accessories,
   kaczork,
+  arnold,
 } from "../shared/avatar/ducks.js";
-import { hats } from "../shared/avatar/hats.js";
+import { hats, positionedHat } from "../shared/avatar/hats.js";
 import { badges } from "../shared/avatar/badges.js";
 import { api, player } from "./account.js";
 export function avatar(c, a, x, y, withBadge = true) {
@@ -28,7 +29,7 @@ export function avatar(c, a, x, y, withBadge = true) {
       c.fillRect(x + dx, y + dy, 1, 1 + ((i + step) % 3));
     }
   }
-  if (a?.duck !== 15)
+  if (a?.duck !== 15 && a?.duck !== 16)
     layer(duck, 0, 0, (ch, j, i) =>
       a?.duck === 12 && "yws".includes(ch)
         ? rainbow[Math.floor((j - 3) / 2)]
@@ -57,6 +58,19 @@ export function avatar(c, a, x, y, withBadge = true) {
     r: "#fb3149",
     "#": "#18152d",
   };
+  if (a?.duck === 16) {
+    const ink = {
+      ...palette,
+      ...colors,
+      "#": "#18152d",
+      y: body,
+      s: shade,
+      w: light,
+      a: "#cfdaf1",
+      z: colors.a,
+    };
+    layer(arnold, 0, 0, (ch) => ink[ch]);
+  }
   if (a?.duck === 15) {
     const ink = {
       ...palette,
@@ -74,7 +88,7 @@ export function avatar(c, a, x, y, withBadge = true) {
   }
   for (const [dx, dy, pattern] of accessories[a?.duck] ?? [])
     layer(pattern.split("/"), dx, dy, (ch) => palette[ch]);
-  const [, left, top, hat] = hats[a?.hat] || [];
+  const [, left, top, hat] = positionedHat(a?.duck, a?.hat);
   if (hat)
     layer(
       hat.split("/"),
