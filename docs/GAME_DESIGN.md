@@ -227,3 +227,7 @@ Po 30 s pauzy gra toczy się bez brakującej paletki. Partner może się poddać
 **Zamiana** działa od razu. Wymieniasz z rywalem wysokość i odległość od własnej bramki. Obie paletki stoją 200 ms i ruszają z nowych pozycji. W deblu decyduje odległość w pionie od piłki najbliższej bramki rywali spośród lecących w jej stronę. Bez takiej piłki wybierany jest rywal najbliżej środka. Punkt drużyny w tej wymianie liczy się jako gol z ulti.
 
 **Kaczork** to dostępny dla wszystkich wariant zielonej kaczki z kłami, kolczastymi naramiennikami i toporem. W profilu możesz łączyć go z dodatkami i emblematami.
+
+## Wersja 1.2.0-alpha
+
+GRAJ otwiera wybór trybu. Klasyczny i Debel pozwalają wybrać grę ze znajomym lub botem. Turnieje pozostają klasyczne. W Rankingu, Rekordach i Historii każdy tryb ma własną zakładkę. Na telefonie możesz obejrzeć dostępne tryby i kibicować przez link lub kod.

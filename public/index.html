@@ -88,7 +88,7 @@
           Duck Dong działa na komputerze z myszką. Na telefonie możesz oglądać
           mecze jako widz.
         </div>
-        <button id="friend">Graj ze znajomym</button>
+        <button id="play">GRAJ</button>
         <form id="joinCode" class="row">
           <input
             aria-label="Kod pokoju lub turnieju"
@@ -98,8 +98,7 @@
             maxlength="8"
           /><button class="alt">Dołącz kodem</button>
         </form>
-        <button id="cups">Turnieje</button
-        ><button id="bot">Graj z botem</button>
+        <button id="cups">Turnieje</button>
         <div class="row">
           <button id="best" class="alt">Rekordy</button
           ><button id="ranking" class="alt">Ranking</button
@@ -123,15 +122,17 @@
         <output role="alert"></output
         ><button class="alt" id="cupExit">Wróć do menu</button>
       </div>
+      <dialog id="modes" aria-labelledby="modeTitle">
+        <h2 id="modeTitle"></h2>
+        <div id="tiles"></div>
+        <div id="opponents" hidden>
+          <button id="friend">Ze znajomym</button
+          ><button id="bot" class="alt">Z botem</button>
+        </div>
+        <div id="solo" hidden></div>
+      </dialog>
       <form id="setup" hidden>
         <h2>Ustawienia gry</h2>
-        <nav
-          id="gameMode"
-          title="Debel · 4 miejsca, wspólny ban drużyny i osobne ulti"
-        >
-          Tryb <button type="button" id="single">1 na 1</button
-          ><button type="button" id="double" class="alt">Debel 2 na 2</button>
-        </nav>
         <nav id="tabs" hidden></nav>
         <div id="catalogue" hidden></div>
         <div class="fields">

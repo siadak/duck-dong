@@ -35,7 +35,7 @@ export function guide(data) {
   let i = 0;
   function section(title, entries) {
     const h = document.createElement("h3");
-    h.append(pixel(symbols[i++].split("/")), title);
+    h.append(pixel(symbols[i++ % symbols.length].split("/")), title);
     box.append(h);
     for (const entry of entries) {
       const row = document.createElement("div"),
@@ -57,6 +57,18 @@ export function guide(data) {
       box.append(row);
     }
   }
+  section("Klasyczny", [
+    [
+      "1 na 1",
+      "Wybierz GRAJ, potem Ze znajomym lub Z botem. Broń swojej bramki i odbijaj na stronę rywala.",
+    ],
+  ]);
+  section("Debel", [
+    [
+      "2 na 2",
+      "Obie pary bronią swoich bramek. Każda drużyna banuje jedno ulti, każdy gracz dostaje własną moc.",
+    ],
+  ]);
   section("Turnieje", [
     [
       "Konto",

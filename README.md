@@ -21,9 +21,9 @@ Bez `DATABASE_URL` serwer ostrzega o użyciu pamięci. Restart usuwa wtedy takż
 - Na innym urządzeniu użyj tego samego nicku i PIN-u. Na współdzielonym komputerze wyloguj się z menu po grze. W profilu możesz zmienić kaczkę, dodatek i emblemat.
 - **Jak grać?** w menu i poczekalni pokazuje ulti, znajdźki i rundy. Za odbicie dostajesz 2,5–7,5% paska ulti, po stracie punktu 5%, za gwiazdkę 12,5%.
 - Co 3 punkty rozbijaj cegły i celuj w otwory. Ściana znika po punkcie. Na dole widać szybkość najszybszej piłki w km/h.
-- **Graj ze znajomym** otwiera ustawienia. Wybierz limit 5, 7 lub 11 punktów, znajdźki, przeszkody, rundy specjalne i w singlu wspólne ulti (domyślnie Bany). Utwórz pokój i skopiuj link lub podaj czteroznakowy kod. Rywal dołącza przez link albo **Dołącz kodem**, sprawdza ustawienia i zajmuje wolne miejsce.
+- **GRAJ → Klasyczny lub Debel → Ze znajomym** otwiera ustawienia. Wybierz limit 5, 7 lub 11 punktów, znajdźki, przeszkody, rundy specjalne i w singlu wspólne ulti (domyślnie Bany). Utwórz pokój i skopiuj link lub podaj czteroznakowy kod. Rywal dołącza przez link albo **Dołącz kodem**, sprawdza ustawienia i zajmuje wolne miejsce.
 - Do testu lokalnego użyj dwóch kart jako goście lub dwóch oddzielnych profili przeglądarki, np. okna zwykłego i prywatnego. Adres localhost działa na jednym komputerze. Do gry na odległość użyj adresu HTTPS usługi.
-- **Graj z botem** pozwala wybrać łatwy, średni lub trudny poziom i te same reguły. Rewanż zachowuje ustawienia.
+- **GRAJ → Klasyczny lub Debel → Z botem** pozwala wybrać łatwy, średni lub trudny poziom i te same reguły. Rewanż zachowuje ustawienia.
 - Po rozłączeniu wróć przez ten sam link w tej samej karcie przed upływem 30 s. Później tracisz mecz walkowerem. Mecze dwóch zalogowanych graczy zmieniają Elo. Mecze z botem są w historii i statystykach. Mecze z gościem są poza statystykami.
 
 ## Pokój i losowanie w wersji 0.8.0
@@ -185,3 +185,7 @@ Po 30 s pauzy gra toczy się bez brakującej paletki. Partner może się poddać
 **Zamiana** działa od razu. Wymieniasz z rywalem wysokość i odległość od własnej bramki. Obie paletki stoją 200 ms i ruszają z nowych pozycji. W deblu decyduje odległość w pionie od piłki najbliższej bramki rywali spośród lecących w jej stronę. Bez takiej piłki wybierany jest rywal najbliżej środka. Punkt drużyny w tej wymianie liczy się jako gol z ulti.
 
 **Kaczork** to dostępny dla wszystkich wariant zielonej kaczki z kłami, kolczastymi naramiennikami i toporem. W profilu możesz łączyć go z dodatkami i emblematami.
+
+## Wersja 1.2.0-alpha
+
+GRAJ otwiera wybór trybu. Klasyczny i Debel pozwalają wybrać grę ze znajomym lub botem. Turnieje pozostają klasyczne. W Rankingu, Rekordach i Historii każdy tryb ma własną zakładkę. Na telefonie możesz obejrzeć dostępne tryby i kibicować przez link lub kod.

@@ -6,15 +6,16 @@ function hours(ticks) {
   return Math.floor(min / 60) + " godz. " + (min % 60) + " min";
 }
 export const delta = (n) => (n > 0 ? "+" + n : String(n));
-export async function records(kind, doubles = false) {
+export async function records(kind, mode = "classic") {
+  const doubles = mode === "doubles";
   const tabs = document.querySelector("#recordTabs");
-  tabs.hidden = !["ranking", "history"].includes(kind);
+  tabs.hidden = !["ranking", "history", "best"].includes(kind);
   tabs.replaceChildren(
-    ...["1 na 1", "Debel"].map((name, i) => {
+    ...Object.entries(modes).map(([id, [name]]) => {
       const b = document.createElement("button");
       b.textContent = name;
-      b.classList.toggle("alt", !!i !== doubles);
-      b.onclick = () => records(kind, !!i);
+      b.classList.toggle("alt", id !== mode);
+      b.onclick = () => records(kind, id);
       return b;
     }),
   );
@@ -33,7 +34,7 @@ export async function records(kind, doubles = false) {
   box.textContent = "Ładowanie…";
   try {
     const rows = await api(
-      "/" + (doubles ? (ranking ? "pairs" : "doubles") : kind),
+      "/" + (doubles ? (kind !== "history" ? "pairs" : "doubles") : kind),
     );
     if (request !== tabs.request) return;
     if (rows.length === 0) {
@@ -49,9 +50,9 @@ export async function records(kind, doubles = false) {
       for (const value of values) tr.insertCell().append(value);
     }
     if (doubles) {
-      if (ranking) {
+      if (kind !== "history") {
         row(["#", "", "Gracz", "", "Partner", "Elo", "W", "L"]);
-        rows.forEach((r, i) =>
+        rows.slice(0, ranking ? rows.length : 10).forEach((r, i) =>
           row(
             [
               i + 1,
@@ -201,3 +202,4 @@ export function summary(table, s) {
       true,
     );
 }
+import { modes } from "./modes.js";

@@ -32,7 +32,7 @@ import {
 const $ = (q) => document.querySelector(q);
 import { spectatorOnly } from "./device.js";
 $("#mobileInfo").hidden = !spectatorOnly;
-for (const id of ["#friend", "#bot"]) $(id).disabled = spectatorOnly;
+
 const canvas = $("#board"),
   form = $("#setup"),
   panel = $("article"),
@@ -126,20 +126,20 @@ function message(title, detail = "", action = "", handler = null) {
   button.textContent = action;
   button.onclick = handler;
 }
-let doubles = false;
-function setMode(on) {
-  doubles = on;
-  $("#single").classList.toggle("alt", on);
-  $("#double").classList.toggle("alt", !on);
-  $("#special").disabled = on || form.dataset.readonly === "true";
-  if (on) $("#special").value = "ban";
+import { choose, modes } from "./modes.js";
+let mode = "classic";
+function setMode(value = "classic") {
+  mode = value;
+  form.dataset.mode = mode;
+  $("#special").disabled =
+    mode === "doubles" || form.dataset.readonly === "true";
+  if (mode === "doubles") $("#special").value = "ban";
+  $("#setup h2").textContent = modes[mode][0] + " · " + modes[mode][1];
 }
-$("#single").onclick = () => setMode(false);
-$("#double").onclick = () => setMode(true);
 $("#surrender").onclick = () => socket.emit("surrender");
 function readOptions() {
   return {
-    ...(doubles ? { mode: "doubles" } : {}),
+    ...(mode === "classic" ? {} : { mode }),
     advantage: $("#advantage").checked,
     special: $("#special").value,
     rounds: $("#rounds").value,
@@ -196,7 +196,7 @@ $("#settings").onclick = () => {
   $("#tabs button").click();
   readOnly($("#settings").dataset.edit !== "true");
   setOptions(frames.at(-1).s.settings);
-  setMode(frames.at(-1).s.paddles.length === 4);
+  setMode(frames.at(-1).s.settings.mode);
   $("#levelLabel").hidden = true;
   $("#go").textContent = "Zapisz ustawienia";
   form.classList.add("editing");
@@ -246,7 +246,10 @@ socket.on("joined", (data) => {
   side = data.side;
   code = data.code;
   $("#copy").textContent =
-    (data.settings.mode === "doubles" ? "2×2 · " : "") + "⧉ Kod: " + code;
+    modes[data.settings.mode ?? "classic"][0] + " · ⧉ Kod: " + code;
+  $("#copy").prepend(
+    pixel(modes[data.settings.mode ?? "classic"][2].split("/")),
+  );
   $("#waitCode").onclick = copy;
   returnCup = data.cup;
   sessionStorage["duck:" + code] = data.token;
@@ -695,15 +698,14 @@ function showMenu() {
   $("#profile").textContent = player.id ? "Profil i awatar" : "Ustawienia";
   $("#history").hidden = !player.id;
 }
-function setup(bot) {
-  setMode(false);
+function setup(bot, value) {
+  setMode(value);
   menu.hidden = true;
   form.hidden = false;
   $("#levelLabel").hidden = !bot;
   $("#go").textContent = bot ? "Rozpocznij mecz" : "Utwórz pokój";
 }
-$("#friend").onclick = () => setup(false);
-$("#bot").onclick = () => setup(true);
+choose(setup, (dialog) => startTraining(dialog));
 form.addEventListener(
   "submit",
   () => {
