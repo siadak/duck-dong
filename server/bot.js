@@ -70,7 +70,10 @@ export function decide(s, level, random = Math.random) {
       if (Math.abs(angle) <= ANGLE)
         y -= ((angle / ANGLE) * LENGTH * p.length) / 2;
     }
-    input.special = p.meter === FULL;
+    input.special =
+      p.meter === FULL &&
+      (p.special !== "rewind" ||
+        Math.abs(hit.y - p.y) > MOVE * hit.time + (LENGTH * p.length) / 2);
   }
   const distance = Math.abs(y - p.y);
   input.y = y;
@@ -91,6 +94,6 @@ export function runBot(s, bot, emit) {
   bot.wait += BOT[bot.bot].reaction;
   const input = (bot.input = decide(s, bot.bot));
   const p = s.paddles[1];
-  if (input.special) arm(p);
+  if (input.special) arm(p, s, emit);
   if (input.dash && dash(p, input)) emit("dash", {});
 }

@@ -25,7 +25,6 @@ import {
   DASH_CD,
   CURVE_SPIN,
   POWER_HIT,
-  MAGNET_PUSH,
   SWING_THRESHOLD,
   SWING_SPIN,
   WIND_FORCE,
@@ -93,26 +92,7 @@ export function advanceCooldown(p, dt) {
   p.cooldown = Math.max(0, p.cooldown - dt);
   if (p.cooldown < Number.EPSILON * DASH_CD * HZ) p.cooldown = 0;
 }
-export function controlledMove(p, input, dt, balls = [], opponent) {
-  move(p, input, dt);
-  if (!opponent?.magnet || p.frozen) return;
-  let nearest;
-  for (const b of balls) {
-    if (!b.vx || Number(b.vx > 0) !== p.side || (p.x - b.x) * b.vx < 0)
-      continue;
-    if (
-      !nearest ||
-      Math.hypot(p.x - b.x, p.y - b.y) <
-        Math.hypot(p.x - nearest.x, p.y - nearest.y)
-    )
-      nearest = b;
-  }
-  if (nearest)
-    p.y = target(p, {
-      x: p.x,
-      y: p.y + (p.y >= nearest.y ? 1 : -1) * MAGNET_PUSH * dt,
-    }).y;
-}
+export const controlledMove = move;
 export function paddleStep(p, input, dt, balls, opponent) {
   const { x, y } = p;
   advanceCooldown(p, dt);
@@ -235,9 +215,7 @@ export function simulate(s, inputs, dt, emit, onHit = () => false, hooks = {}) {
     ULTRA_MAX,
     ...s.balls.map((b) => Math.hypot(b.vx, b.vy)),
   );
-  const n = Math.ceil(
-      ((fastest + Math.hypot(MOVE + MAGNET_PUSH, DASH_SPEED)) * dt) / STEP,
-    ),
+  const n = Math.ceil(((fastest + Math.hypot(MOVE, DASH_SPEED)) * dt) / STEP),
     h = dt / n;
   const starts = s.paddles.map(({ x, y }) => ({ x, y }));
   s.paddles.forEach((p, j) => {

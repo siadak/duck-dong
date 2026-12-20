@@ -365,7 +365,13 @@ export function createApp(db = memory()) {
         tryDash();
       });
       socket.on("special", () => {
-        if (playing()) arm(room.state.paddles[side]);
+        if (
+          playing() &&
+          arm(room.state.paddles[side], room.state, (type, e) =>
+            io.to(code).emit("fx", { type, ...e }),
+          ) === false
+        )
+          socket.emit("noBall");
       });
       socket.on("dash", (action) => {
         const seq = action?.seq;

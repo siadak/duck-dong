@@ -161,7 +161,7 @@ export function guide(data) {
     ],
     [
       "Gole z ulti",
-      "Po Superstrzale, Teleporcie, Cieniu lub z aktywnym Gigantem, Magnesem albo Huraganem. Złota piłka liczy się podwójnie. Rekordy obejmują też łączny czas gry.",
+      "Po Superstrzale, Teleporcie, Cieniu lub z aktywnym Gigantem, Huraganem albo po cofnięciu czasu w tej wymianie. Złota piłka liczy się podwójnie. Rekordy obejmują też łączny czas gry.",
     ],
     [
       "Muzyka",
@@ -170,7 +170,7 @@ export function guide(data) {
     ["PPM", "Kliknij, aby wykonać dash do środka."],
     [
       "Spacja",
-      "Przy pełnym pasku uruchom ulti. Gigant, Magnes i Huragan działają od razu. Pozostałe wymagają odbicia w ciągu 3 s.",
+      "Przy pełnym pasku uruchom ulti. Gigant, Cofnięcie czasu i Huragan działają od razu. Pozostałe wymagają odbicia w ciągu 3 s.",
     ],
     ["Esc", "Zwolnij mysz, w meczu z botem włączysz też pauzę."],
   ]);

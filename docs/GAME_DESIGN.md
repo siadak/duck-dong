@@ -33,10 +33,10 @@ Zbierz Podkręt. Piłka skręca zgodnie z ruchem pionowym paletki, a przy bezruc
 ## Ulti i ładowanie
 - Każdy ładuje własny pasek. Odbicie daje od 2,5% na środku do 7,5% na krawędzi, liniowo względem odległości od środka. Po stracie punktu przybywa 5%.
 - Co 6–10 s niezależnie od znajdźek pojawia się gwiazdka, do dwóch naraz. Znika po 12 s i miga przez ostatnie 2 s. Trafienie piłką daje ostatniemu odbijającemu 12,5%, iskry, dźwięk i informację przy pasku.
-- Przy pełnym pasku spacja uruchamia Giganta, Magnes lub Huragan od razu. Pozostałe ulti uzbraja na 3 s. Bez odbicia w tym czasie pasek wraca do pełna.
+- Przy pełnym pasku spacja uruchamia Giganta, Cofnięcie czasu lub Huragan od razu. Pozostałe ulti uzbraja na 3 s. Bez odbicia w tym czasie pasek wraca do pełna.
 - **Superstrzał** mnoży prędkość wejściową przez 1,5 z minimum 0,9 × MAX przed zastosowaniem innych mocy i dodaje spin 6 rad/s.
 - **Mur obronny** chroni własną krawędź przez 4 s od odbicia.
-- **Magnes** przez 3 s odpycha rywala od piłki w pionie.
+- **Cofnięcie czasu** cofa najbliższą nadlatującą piłkę o 1,5 s.
 - **Gigant** mnoży aktualną długość paletki przez 2,5 na 5 s i współdziała z pozostałymi mnożnikami.
 - **Teleport** przenosi piłkę do X = W − X przy stałym Y, z ograniczeniem do 120 jednostek przed przednią krawędzią rywala. Błysk i zatrzymanie trwają 250 ms.
 - **Cień** dodaje fałszywą piłkę pod kątem różniącym się o 12°. Obaj widzą nieco przygaszoną kopię z migoczącym obrysem. Cień nie zbiera przedmiotów, nie niszczy cegieł, przenika przez paletkę i znika za planszą bez punktu.
@@ -74,7 +74,7 @@ Powyżej 130 km/h zatrzymanie po trafieniu rośnie liniowo od 120 ms (140 ms dla
 
 ### Technika uderzenia
 
-Pionowe machnięcie powyżej 60% prędkości paletki (900 jednostek/s) nadaje rotację rosnącą liniowo do 2 rad/s przy 1500 jednostkach/s. Podkręt ma pierwszeństwo i daje 6 rad/s. Magnes odpycha paletkę rywala pionowo od najbliższej nadlatującej piłki przez 3 s z prędkością 500 jednostek/s. Klient i serwer stosują tę samą regułę. Na boisku mogą być tylko piłka i jej Cień.
+Pionowe machnięcie powyżej 60% prędkości paletki (900 jednostek/s) nadaje rotację rosnącą liniowo do 2 rad/s przy 1500 jednostkach/s. Podkręt ma pierwszeństwo i daje 6 rad/s. Cofnięcie czasu przywraca tor nadlatującej piłki sprzed 1,5 s. Klient i serwer stosują tę samą regułę. Na boisku mogą być tylko piłka i jej Cień.
 
 ### Muzyka
 
@@ -96,7 +96,7 @@ Otwórz **Ustawienia pokoju → Znajdźki**. Na ekranie pojedynku widać ikony i
 
 ## Wyniki i sieć
 
-Profil i rekordy obejmują łączny czas gry w godzinach i minutach oraz gole z ulti. Gol liczy się po ostatnim odbiciu Superstrzałem, Teleportem lub Cieniem (prawdziwa piłka) albo przy aktywnym Gigancie, Huraganie lub Magnesie strzelca. Złota piłka daje dwa gole. Dane sprzed wprowadzenia pomiarów nie są odtwarzane. Dodatek Szalik kibica i emblemat Bayern znajdziesz w edytorze profilu.
+Profil i rekordy obejmują łączny czas gry w godzinach i minutach oraz gole z ulti. Gol liczy się po ostatnim odbiciu Superstrzałem, Teleportem lub Cieniem (prawdziwa piłka) albo przy aktywnym Gigancie, Huraganie lub po cofnięciu czasu w tej wymianie. Złota piłka daje dwa gole. Dane sprzed wprowadzenia pomiarów nie są odtwarzane. Dodatek Szalik kibica i emblemat Bayern znajdziesz w edytorze profilu.
 
 Po meczu porównasz wynik, zmianę Elo, czas gry z przerwami między punktami, najdłuższą wymianę, maksymalną prędkość, trafienia z dasha, użycia ulti, znajdźki, gwiazdki i punkty w rundach specjalnych. Profil pokazuje bilans, procent wygranych, rekordy, serie zwycięstw, najczęstsze ulti w wygranych bez walkoweru i mecze według poziomu bota. **Rekordy** pokazują po 10 najlepszych profili według prędkości, liczby odbić, serii, goli z ulti i czasu gry, z datą pierwszego osiągnięcia. Liczą się zapisane gry PvP i z botem. Tylko PvP zmienia Elo. Statystyki szczegółowe są w `matches.settings.stats` od wersji 0.6.0.
 
@@ -201,3 +201,5 @@ Po zalogowaniu możesz odblokować na stałe jedno z sześciu płatnych boisk. W
 Kod pokoju działa niezależnie od wielkości liter. Zwykłe kody mają cztery litery lub cyfry bez 0, O, 1, I i L. Z szansą 25% serwer wybiera wolne słowo z listy `ROOM_WORDS` w `public/shared/config.js`. Słowa mogą zawierać I lub L. Gdy wszystkie są zajęte, serwer generuje zwykły kod. Zamknięcie pokoju zwalnia kod. Kody turniejów pozostają bez zmian.
 
 Najedź na podpis Siaduck w stopce, żeby przywołać kaczkę. Poza meczem pojawia się też sama co 20–40 sekund. Dymek jest bezgłośny.
+
+Cofnięcie czasu nie odnawia cegieł ani znajdźek. Przy krótkim locie wraca do serwisu. Po 0,5 s przewijania piłka czeka jeszcze 250 ms. Bez celu pasek zostaje pełny.

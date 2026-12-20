@@ -282,7 +282,14 @@ socket.on("veil", (e) => {
   if (!e.flash) play("puff");
 });
 import { celebrate } from "./fields.js";
+import { showRewind } from "./render.js";
+socket.on("noBall", () => notice("Brak piłki do cofnięcia", NOTICE));
 socket.on("fx", (e) => {
+  if (e.type === "rewind") {
+    showRewind(e.trail);
+    play("rewind");
+    return;
+  }
   if (e.type === "point") celebrate(frames.at(-1)?.s.field);
   if (e.replay) {
     effect(e);

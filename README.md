@@ -54,7 +54,7 @@ Powyżej 130 km/h zatrzymanie po trafieniu rośnie liniowo od 120 ms (140 ms dla
 
 ### Technika uderzenia
 
-Pionowe machnięcie powyżej 60% prędkości paletki (900 jednostek/s) nadaje rotację rosnącą liniowo do 2 rad/s przy 1500 jednostkach/s. Podkręt ma pierwszeństwo i daje 6 rad/s. Magnes odpycha paletkę rywala pionowo od najbliższej nadlatującej piłki przez 3 s z prędkością 500 jednostek/s. Klient i serwer stosują tę samą regułę. Na boisku mogą być tylko piłka i jej Cień.
+Pionowe machnięcie powyżej 60% prędkości paletki (900 jednostek/s) nadaje rotację rosnącą liniowo do 2 rad/s przy 1500 jednostkach/s. Podkręt ma pierwszeństwo i daje 6 rad/s. Cofnięcie czasu przywraca tor nadlatującej piłki sprzed 1,5 s. Klient i serwer stosują tę samą regułę. Na boisku mogą być tylko piłka i jej Cień.
 
 ### Muzyka
 
@@ -76,7 +76,7 @@ Otwórz **Ustawienia pokoju → Znajdźki**. Na ekranie pojedynku widać ikony i
 
 ## Wyniki i sieć
 
-Profil i rekordy obejmują łączny czas gry w godzinach i minutach oraz gole z ulti. Gol liczy się po ostatnim odbiciu Superstrzałem, Teleportem lub Cieniem (prawdziwa piłka) albo przy aktywnym Gigancie, Huraganie lub Magnesie strzelca. Złota piłka daje dwa gole. Dane sprzed wprowadzenia pomiarów nie są odtwarzane. Dodatek Szalik kibica i emblemat Bayern znajdziesz w edytorze profilu.
+Profil i rekordy obejmują łączny czas gry w godzinach i minutach oraz gole z ulti. Gol liczy się po ostatnim odbiciu Superstrzałem, Teleportem lub Cieniem (prawdziwa piłka) albo przy aktywnym Gigancie, Huraganie lub po cofnięciu czasu w tej wymianie. Złota piłka daje dwa gole. Dane sprzed wprowadzenia pomiarów nie są odtwarzane. Dodatek Szalik kibica i emblemat Bayern znajdziesz w edytorze profilu.
 
 Po meczu porównasz wynik, zmianę Elo, czas gry z przerwami między punktami, najdłuższą wymianę, maksymalną prędkość, trafienia z dasha, użycia ulti, znajdźki, gwiazdki i punkty w rundach specjalnych. Profil pokazuje bilans, procent wygranych, rekordy, serie zwycięstw, najczęstsze ulti w wygranych bez walkoweru i mecze według poziomu bota. **Rekordy** pokazują po 10 najlepszych profili według prędkości, liczby odbić, serii, goli z ulti i czasu gry, z datą pierwszego osiągnięcia. Liczą się zapisane gry PvP i z botem. Tylko PvP zmienia Elo. Statystyki szczegółowe są w `matches.settings.stats` od wersji 0.6.0.
 
@@ -94,7 +94,7 @@ Kliknij planszę, aby przejąć mysz. Pierwsze kliknięcie nie wywołuje ataku. 
 | Mysz | Steruj paletką we własnej strefie. Ruch do przodu wzmacnia odbicie. |
 | Lewy przycisk | Przejmij mysz. |
 | Prawy przycisk | Dash do środka o maks. 140 jednostek w 120 ms. Trafienie podczas zrywu lub do 80 ms później daje ×1,7. Odnowienie 1,5 s. |
-| Spacja | Przy pełnym pasku Magnes, Gigant i Huragan działają od razu. Superstrzał, Mur obronny, Teleport i Cień wymagają odbicia w ciągu 3 s. |
+| Spacja | Przy pełnym pasku Cofnięcie czasu, Gigant i Huragan działają od razu. Superstrzał, Mur obronny, Teleport i Cień wymagają odbicia w ciągu 3 s. |
 | Esc | Zwolnij mysz. Bot zaczeka, mecz PvP trwa dalej. Kliknij ponownie, żeby wrócić. |
 
 Bez Pointer Lock gra korzysta z pozycji kursora nad planszą. Jeśli po Esc przeglądarka odrzuci natychmiastową próbę przejęcia myszy, odczekaj chwilę i kliknij ponownie.
@@ -159,3 +159,5 @@ Po zalogowaniu możesz odblokować na stałe jedno z sześciu płatnych boisk. W
 Kod pokoju działa niezależnie od wielkości liter. Zwykłe kody mają cztery litery lub cyfry bez 0, O, 1, I i L. Z szansą 25% serwer wybiera wolne słowo z listy `ROOM_WORDS` w `public/shared/config.js`. Słowa mogą zawierać I lub L. Gdy wszystkie są zajęte, serwer generuje zwykły kod. Zamknięcie pokoju zwalnia kod. Kody turniejów pozostają bez zmian.
 
 Najedź na podpis Siaduck w stopce, żeby przywołać kaczkę. Poza meczem pojawia się też sama co 20–40 sekund. Dymek jest bezgłośny.
+
+Cofnięcie czasu nie odnawia cegieł ani znajdźek. Przy krótkim locie wraca do serwisu. Po 0,5 s przewijania piłka czeka jeszcze 250 ms. Bez celu pasek zostaje pełny.

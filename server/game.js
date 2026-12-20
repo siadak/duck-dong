@@ -99,11 +99,14 @@ export function countdown(s) {
   s.phase = "count";
   s.ticks = (COUNT * HZ) / 1000;
 }
-export function arm(p) {
+import { rememberBalls, rewind } from "./rewind.js";
+export function arm(p, s, emit) {
   if (p.meter === FULL && !p.armed) {
     const def = specials.get(p.special);
     if (def.instant) {
-      def.apply(null, 0, p);
+      if (def.id === "rewind") {
+        if (!s || !rewind(s, p, emit)) return false;
+      } else def.apply(null, 0, p);
       p.uses = (p.uses || 0) + 1;
     } else p.armed = ARM;
     p.meter = 0;
@@ -166,6 +169,7 @@ export function tick(s, inputs, emit, bot) {
     if (s.ticks && !--s.ticks) s.phase = "play";
     return;
   }
+  rememberBalls(s);
   s.rallyTicks++;
   bonuses.advanceBonuses(s);
   for (const p of s.paddles) if (p.defense) p.defense--;
@@ -181,7 +185,7 @@ export function tick(s, inputs, emit, bot) {
           time: s.time,
           speed: kmh(Math.hypot(b.vx, b.vy)),
           ulti:
-            type === "super" || p.giant || p.hurricane || p.magnet
+            type === "super" || p.giant || p.hurricane
               ? specials.get(p.special).name
               : null,
         });
@@ -198,7 +202,7 @@ export function tick(s, inputs, emit, bot) {
   const fromUlti =
     scorer &&
     (scorer.giant ||
-      scorer.magnet ||
+      scorer.rewound ||
       scorer.hurricane ||
       (ball?.ulti && ball.last === winner));
   for (const b of s.balls) measure(s.stats, b);
@@ -220,6 +224,7 @@ export function tick(s, inputs, emit, bot) {
     round: s.round,
     time: s.time,
   });
+  for (const p of s.paddles) delete p.rewound;
   const previous = s.round;
   const points = finishRound(s);
   if (fromUlti) s.stats.sides[winner].goals += points;

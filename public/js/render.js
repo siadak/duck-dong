@@ -285,6 +285,11 @@ function duel(s) {
   }
   c.restore();
 }
+import { REWIND_MS } from "../shared/config.js";
+let tape;
+export function showRewind(trail) {
+  tape = { trail, t: performance.now() };
+}
 export function draw(s, t) {
   beginFrame();
   if (s?.phase === "roulette") {
@@ -330,6 +335,19 @@ export function draw(s, t) {
     c.translate(
       Math.round(force * Math.sin(age)),
       Math.round(force * Math.cos(age)),
+    );
+  }
+  if (tape && t - tape.t < REWIND_MS) {
+    const k = (t - tape.t) / REWIND_MS;
+    for (let y = 0; y < HEIGHT; y += 4) rect(0, y, WIDTH, 1, "#b5efff24");
+    tape.trail.forEach(([x, y], i) =>
+      rect(
+        x * scale - 2,
+        y * scale - 2,
+        4,
+        4,
+        Math.abs(i / tape.trail.length - k) < 0.15 ? "#fff" : "#ad83fe99",
+      ),
     );
   }
   if (!s.replaying) veil(s, t);
@@ -479,23 +497,6 @@ export function draw(s, t) {
     if (!alpha) {
       path.length = 0;
       return;
-    }
-    if (s.paddles[1 - i].magnet) {
-      c.strokeStyle = "#bf8dff";
-      c.lineWidth = 1;
-      for (const dir of [-1, 1]) {
-        c.beginPath();
-        c.ellipse(
-          px + dir * 6,
-          p.y * scale,
-          8 + Math.sin(t / 85) * 3,
-          (len * scale) / 2 + 6,
-          0,
-          0,
-          Math.PI * 2,
-        );
-        c.stroke();
-      }
     }
     if (p.dash) {
       path.push({ px, top });

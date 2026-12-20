@@ -131,22 +131,12 @@ test("machnięcie, próg i Podkręt", () => {
     assert.equal(Math.abs(b.spin), 6);
   }
 });
-test("Magnes i predykcja, niewidzialność i brak multi", () => {
+test("niewidzialność i brak multi", () => {
   assert.ok(!rounds.has("multi"));
   const s = game(),
     [p, q] = s.paddles,
     b = s.balls[0],
     client = { ...q };
-  p.magnet = 180;
-  b.vx = 300;
-  b.y = 100;
-  paddleStep(q, q, 0.1, [b], p);
-  controlledMove(client, client, 0.1, [b], p);
-  assert.equal(q.y, 275);
-  assert.equal(q.y, client.y);
-  b.vx = -100;
-  paddleStep(q, q, 0.1, [b], p);
-  assert.equal(q.y, 275);
   b.last = 0;
   grant(s, b, "invisible");
   assert.deepEqual(
@@ -170,7 +160,7 @@ test("gole z ulti, złoty gol i sumy", () => {
     "teleport",
     "super",
     "defense",
-    "magnet",
+    "rewind",
     "giant",
     "hurricane",
   ]) {
@@ -180,7 +170,8 @@ test("gole z ulti, złoty gol i sumy", () => {
     s.phase = "play";
     s.round = { id: "gold" };
     p.special = id;
-    if (["magnet", "giant", "hurricane"].includes(id)) p[id] = 1;
+    if (id === "rewind") p.rewound = true;
+    else if (["giant", "hurricane"].includes(id)) p[id] = 1;
     else {
       p.armed = 10;
       onHit(b, p, 500, s);
