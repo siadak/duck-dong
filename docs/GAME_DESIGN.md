@@ -226,7 +226,7 @@ Po 30 s pauzy gra toczy się bez brakującej paletki. Partner może się poddać
 
 **Zamiana** działa od razu. Wymieniasz z rywalem wysokość i odległość od własnej bramki. Obie paletki stoją 200 ms i ruszają z nowych pozycji. W deblu decyduje odległość w pionie od piłki najbliższej bramki rywali spośród lecących w jej stronę. Bez takiej piłki wybierany jest rywal najbliżej środka. Punkt drużyny w tej wymianie liczy się jako gol z ulti.
 
-**Kaczork** to dostępny dla wszystkich wariant zielonej kaczki z kłami, kolczastymi naramiennikami i toporem. W profilu możesz łączyć go z dodatkami i emblematami.
+**Kaczork** to dostępny dla wszystkich oliwkowy ork z wysuniętą szczęką, kłami skierowanymi w górę, czarnym kokiem, jednym kolczastym naramiennikiem i toporem. W profilu możesz łączyć go z dodatkami i emblematami.
 
 ## Wersja 1.2.0-alpha
 
@@ -243,3 +243,7 @@ Serwer oblicza wynik i zapisuje próby. Ranking pokazuje po jednym najlepszym wy
 Dwóch graczy po lewej stronie dzieli strefę do 40% szerokości. Nie ma botów, ulti, znajdźek ani rund specjalnych. Działają dash i podkręt z machnięcia. Serwis z 55% szerokości leci do losowego gracza, potem do osoby, która straciła punkt. Gra toczy się do 5, 7 lub 11, opcjonalnie z przewagą dwóch.
 
 Paletka z napisem RUCH odbiera piłkę. Traf w ścianę na 70% szerokości między 25% i 75% wysokości. Dopiero odbicie od niej zmienia kolejkę i kolor piłki. Jeśli rywal zablokuje piłkę lecącą do ściany, traci punkt („Poza kolejką”). Uderzający odpowiada za aut oraz za ponowny kontakt lub wylot za lewą krawędź przed odbiciem od ściany („Bez ściany”). Ciągły kontakt z paletką podczas oddalania się piłki jest częścią uderzenia. Gdy piłka wraca w lewo, kontakt liczy się ponownie. Przy dwóch kontaktach w jednym podkroku rozstrzyga przednia krawędź paletki mijana jako pierwsza w kierunku lotu. Po odbiciu od ściany pudło obciąża gracza w kolejce. Dotknięcie poza kolejką obciąża osobę, która dotknęła piłki. Elo Króla startuje od 1000 z K równym 32 i zmienia się tylko przy dwóch zalogowanych graczach.
+
+Panel AUT pokazuje bieżącą wymianę i prędkość oraz rekordy osobiste i ogólne. Do wymiany liczą się odbicia obu paletek. Jej długość przypisujemy obu zalogowanym uczestnikom. Prędkość po odbiciu należy wyłącznie do autora strzału. Gość i widz widzą kreski zamiast własnych rekordów. Zalogowany gracz może ustanowić rekord także przeciw gościowi. W trakcie meczu panel pokazuje nowe wyniki od razu. Po meczu dwie listy top 10 korzystają ze statystyk wszystkich zapisanych meczów Króla.
+
+Podczas odliczania, wymian i przerw po punkcie gra motyw w d-moll w tempie 156 BPM. W wyrównanej końcówce przyspiesza o 9%, a przy piłce meczowej dochodzi akcent basowy. Muzykę wraz z perkusją wyłącza przełącznik Muzyka.
