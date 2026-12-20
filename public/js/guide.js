@@ -76,7 +76,7 @@ export function guide(data) {
     ],
     [
       "Utrata punktu",
-      "Nie odbił oznacza pudło. Aut za ścianą i Bez ściany obciążają uderzającego. Poza kolejką oznacza, że piłki dotknął niewłaściwy gracz.",
+      "Pudło to „Nie odbił”. Po strzale tracisz punkt za aut za ścianą lub ponowny kontakt przed ścianą („Bez ściany”). Jeśli rywal zablokuje strzał, to on traci punkt („Poza kolejką”). Przy dwóch kontaktach liczy się pierwsza paletka na torze piłki.",
     ],
     [
       "Serwis",

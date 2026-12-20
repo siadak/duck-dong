@@ -52,6 +52,7 @@ for (const [reason, shot, x, y, vx, loser] of [
   test("Król — " + reason + " i serwis do przegrywającego przy x=" + x, () => {
     const s = king();
     s.waitingWall = shot;
+    if (shot) s.balls[0].last = s.turn;
     step(s, x, y, vx);
     assert.equal(s.reason, reason);
     assert.equal(s.phase, "break");
@@ -70,4 +71,55 @@ test("Król — przewaga dwóch punktów i limit zwykłego uderzenia", () => {
   step(s, -4, 120, -500);
   assert.equal(s.phase, "over");
   assert.equal(s.winner, 1);
+});
+
+test("Król — blokujący traci punkt przed ścianą", () => {
+  const s = king();
+  step(s, 49, s.paddles[0].y, -START);
+  Object.assign(s.paddles[1], { x: 120, y: s.paddles[0].y });
+  for (let i = 0; i < 20 && s.phase === "play"; i++)
+    tick(s, structuredClone(s.paddles), () => {});
+  assert.equal(s.reason, "Poza kolejką");
+  assert.deepEqual(s.score, [1, 0]);
+  assert.equal(s.turn, 1);
+});
+
+test("Król — ponowny kontakt po odłączeniu piłki obciąża strzelca", () => {
+  const s = king();
+  const y = s.paddles[0].y;
+  step(s, 49, y, -START);
+  step(s, 90, y, START);
+  assert.ok(!s.balls[0].leaving);
+  s.paddles[0].x = 105;
+  step(s, 99, y, START);
+  assert.equal(s.reason, "Bez ściany");
+  assert.deepEqual(s.score, [0, 1]);
+});
+
+for (const vx of [START, -START])
+  test("Król — kolejność kontaktów przy vx=" + vx, () => {
+    const s = king();
+    s.waitingWall = true;
+    s.balls[0].last = 0;
+    Object.assign(s.paddles[0], { x: 102, y: 225 });
+    Object.assign(s.paddles[1], { x: 98, y: 225 });
+    step(s, 100, 225, vx);
+    assert.equal(s.reason, vx > 0 ? "Poza kolejką" : "Bez ściany");
+    assert.deepEqual(s.score, vx > 0 ? [1, 0] : [0, 1]);
+  });
+
+test("Król — zwykła wymiana zmienia kolejkę dopiero na ścianie", () => {
+  const s = king();
+  Object.assign(s.paddles[0], { x: 180, y: 225 });
+  step(s, 189, 225, -START);
+  assert.equal(s.turn, 0);
+  s.paddles[0].y = 100;
+  s.paddles[1].y = 225;
+  for (let i = 0; i < 200 && s.stats.rally < 2 && s.phase === "play"; i++)
+    tick(s, structuredClone(s.paddles), () => {});
+  assert.equal(s.wallHits, 1);
+  assert.equal(s.turn, 1);
+  assert.equal(s.balls[0].last, 1);
+  assert.equal(s.stats.rally, 2);
+  assert.deepEqual(s.score, [0, 0]);
 });

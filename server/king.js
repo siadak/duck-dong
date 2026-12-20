@@ -38,17 +38,23 @@ function adjudicate(s, b, emit) {
       Math.abs(p.x - b.x) <= THICK / 2 + R &&
       Math.abs(p.y - b.y) <= LENGTH / 2 + R,
   );
-  // A departing ball is still touching the paddle that hit it.
+  // Both paddles have equal thickness. Order their edges along the flight.
+  contacts.sort(
+    (a, c) =>
+      (b.vx > 0 ? a.x - c.x : c.x - a.x) ||
+      Math.abs(b.y - a.y) - Math.abs(b.y - c.y),
+  );
   if (s.waitingWall) {
     if (!contacts.some((p) => p.slot === b.last)) delete b.leaving;
-    if (contacts.some((p) => !b.leaving || p.slot !== b.last || b.vx < 0))
-      return lose("Bez ściany");
+    for (const p of contacts) {
+      if (p.slot !== b.last) return lose("Poza kolejką", p.slot);
+      // Continuous contact while departing is still the original shot.
+      if (!b.leaving || b.vx < 0) return lose("Bez ściany", p.slot);
+    }
     return;
   }
-  if (!contacts.length) return;
-  const p = contacts.sort(
-    (a, c) => c.x - a.x || Math.abs(b.y - a.y) - Math.abs(b.y - c.y),
-  )[0];
+  const [p] = contacts;
+  if (!p) return;
   if (p.slot !== s.turn) return lose("Poza kolejką", p.slot);
   reflect(b, { ...p, vx: 0 });
   b.last = p.slot;
