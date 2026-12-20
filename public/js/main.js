@@ -335,7 +335,6 @@ socket.on("fx", (e) => {
   );
 });
 socket.on("state", (s) => {
-  walker.hidden = s.phase !== "waiting";
   record(s, side, skip);
   const again = $("#again");
   again.hidden = !(
@@ -776,7 +775,7 @@ const createCup = cupUI({
 import { initUI, hint } from "./ui.js";
 initUI();
 import { creditDuck } from "./credit.js";
-const walker = creditDuck();
+creditDuck();
 import { reward } from "./fields.js";
 account((user, restored) => {
   if (

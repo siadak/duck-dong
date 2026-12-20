@@ -2080,29 +2080,40 @@ footer {
   justify-items: center;
   gap: 4px;
 }
+#signature {
+  grid-area: 2/1/3/-1;
+  justify-self: end;
+  position: relative;
+  margin-top: 6px;
+}
 #author {
+  display: block;
+  padding: 3px 5px;
+  border: 1px solid #37344e;
+  background: #0b0a1e;
   font-size: clamp(6px, 0.82cqw, 11px);
-  color: #ddd8ff;
+  color: #ccc6ef;
 }
 #walker {
   position: absolute;
-  left: 100%;
-  top: 0;
-  width: 92px;
-  height: 100%;
+  right: 100%;
+  bottom: 0;
+  width: 94px;
+  height: 22px;
   overflow: hidden;
   pointer-events: none;
 }
 #walker canvas {
   position: absolute;
-  bottom: 2px;
-  left: -16px;
+  bottom: 1px;
+  right: -16px;
   width: 16px;
+  transform: scaleX(-1);
 }
 #walker b {
   position: absolute;
-  left: 42px;
-  bottom: 6px;
+  right: 42px;
+  bottom: 3px;
   padding: 4px;
   background: white;
   color: #131229;
@@ -2120,11 +2131,11 @@ footer {
 @keyframes walk {
   0%,
   100% {
-    left: -16px;
+    right: -16px;
   }
   35%,
   65% {
-    left: 22px;
+    right: 22px;
   }
 }
 @keyframes hop {
@@ -2141,17 +2152,8 @@ footer {
   }
 }
 @container (max-width:720px) {
-  #walker {
-    left: 50%;
-    transform: translateX(-50%);
-    background: #15142f;
-    height: 24px;
-  }
-  #walker:not(.walk) {
-    display: none;
-  }
   #author {
-    font-size: 1.55cqw;
+    font-size: clamp(6px, 1.3cqw, 8px);
   }
 }
 #hint:empty,
@@ -2165,7 +2167,19 @@ footer {
 }
 @container (max-width:500px) {
   footer {
-    font-size: 1.9cqw;
+    font-size: 1.6cqw;
+  }
+}
+@container (max-width:360px) {
+  #version {
+    grid-area: 2/1/3/-1;
+  }
+  #signature {
+    grid-row: 3;
+  }
+  #credit {
+    grid-column: 3;
+    justify-self: end;
   }
 }
 /* Shared rows within the individual panels */
@@ -2320,7 +2334,11 @@ section.doubles:has(#replay:not([hidden])) {
   }
 }
 @media (min-height: 750px) and (max-height: 900px) {
-  main:has(section.doubles) :is(footer, #legend) {
+  main:has(section.doubles) footer {
+    padding: 0;
+    font-size: 8px;
+  }
+  main:has(section.doubles) #legend {
     display: none;
   }
   main:has(section.doubles) header {
@@ -2470,4 +2488,35 @@ section.doubles:has(#replay:not([hidden])) {
   justify-content: end;
   column-gap: 9px;
   text-align: right;
+}
+@media (min-height: 750px) and (max-height: 900px) {
+  main:has(section.doubles) #signature {
+    margin-top: 1px;
+  }
+  main:has(section.doubles) #author {
+    font-size: 7px;
+    padding-block: 2px;
+  }
+}
+@media (min-width: 1350px) and (min-height: 750px) and (max-height: 765px) {
+  main:has(section.doubles) footer {
+    position: absolute;
+    right: 101%;
+    bottom: 0;
+    width: 174px;
+    grid-template-columns: 1fr;
+    gap: 4px;
+    justify-items: end;
+  }
+  main:has(section.doubles) footer > * {
+    grid-area: auto;
+    justify-self: end;
+  }
+  main:has(section.doubles) #signature {
+    margin-top: 24px;
+  }
+  main:has(section.doubles) #walker {
+    right: 0;
+    bottom: 100%;
+  }
 }
