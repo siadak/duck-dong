@@ -33,7 +33,8 @@ test("Król — zmiana ruchu tylko na ścianie, obie paletki odbijają w prawo",
     step(s, 49, s.paddles[i].y, -START);
     assert.equal(s.turn, i);
     assert.ok(s.waitingWall);
-    assert.equal(b.vx, START * GAIN);
+    assert.ok(Math.abs(Math.hypot(b.vx, b.vy) - START * GAIN) < 1e-6);
+    assert.ok(Math.abs(Math.atan2(b.vy, b.vx)) >= Math.PI / 18 - 1e-10);
     step(s, 551, 225, 400);
     assert.equal(s.turn, 1 - i);
     assert.ok(!s.waitingWall);
@@ -64,7 +65,7 @@ test("Król — przewaga dwóch punktów i limit zwykłego uderzenia", () => {
   const s = king();
   s.score = [4, 4];
   step(s, 49, s.paddles[0].y, -MAX);
-  assert.equal(s.balls[0].vx, MAX);
+  assert.ok(Math.abs(Math.hypot(s.balls[0].vx, s.balls[0].vy) - MAX) < 1e-6);
   step(s, 558, 42, 500);
   assert.equal(s.phase, "break");
   s.phase = "play";
@@ -114,7 +115,8 @@ test("Król — zwykła wymiana zmienia kolejkę dopiero na ścianie", () => {
   step(s, 189, 225, -START);
   assert.equal(s.turn, 0);
   s.paddles[0].y = 100;
-  s.paddles[1].y = 225;
+  s.paddles[1].y =
+    225 + (2 * s.wall.x - 180 - s.paddles[1].x) * Math.tan(Math.PI / 18);
   for (let i = 0; i < 200 && s.stats.rally < 2 && s.phase === "play"; i++)
     tick(s, structuredClone(s.paddles), () => {});
   assert.equal(s.wallHits, 1);

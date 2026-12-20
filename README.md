@@ -194,6 +194,10 @@ GRAJ otwiera wybór trybu. Klasyczny i Debel pozwalają wybrać grę ze znajomym
 
 ### Trening
 
+W Treningu i Królu piłka po odbiciu od paletki odchodzi pod kątem co najmniej 10° od poziomu. Przy trafieniu dokładnie w środek kierunek wyznacza pionowy ruch paletki. Przy nieruchomej paletce piłka leci tam, gdzie jest więcej miejsca, a przy remisie na przemian w dół i w górę.
+
+Tylko w Treningu serwer porównuje wysokość środka paletki przy kolejnych odbiciach. Gdy różnica jest mniejsza niż 1 jednostka, zmienia kąt o losowe 4–8°. Jeśli wylosowany kierunek naruszyłby minimum 10°, odchylenie działa w drugą stronę. Pierwsze odbicie i odbicia po zmianie wysokości o co najmniej 1 jednostkę pozostają przewidywalne.
+
 Start, kliknięcie na planszy i odliczanie rozpoczynają próbę z jednym życiem. Każde odbicie paletką daje punkt i podnosi prędkość o 6% do 999 km/h. Pełny mur stoi na środku. Działają dash i podkręt z machnięcia, bez ulti i losowych wydarzeń. Spacja lub Enter po próbie pozwala spróbować ponownie.
 
 Serwer oblicza wynik i zapisuje próby. Ranking pokazuje po jednym najlepszym wyniku na konto lub identyfikator gościa w przeglądarce, top 50 i własne miejsce. Rekordy pokazują pierwszą dziesiątkę. Profil zawiera rekord, liczbę prób i maksymalną prędkość.

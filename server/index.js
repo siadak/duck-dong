@@ -539,7 +539,7 @@ export function createApp(db = memory()) {
         }
         continue;
       }
-      let kingHit = false;
+      let wallHit = false;
       const paused =
         state.phase !== "cupWait" &&
         state.phase !== "over" &&
@@ -547,11 +547,8 @@ export function createApp(db = memory()) {
           players.some((p) => p && !p.online && !p.expired));
       if (!paused && state.phase !== "cupWait") {
         const emit = (type, b) => {
-          if (
-            state.settings.mode === "king" &&
-            (type === "hit" || type === "dashHit")
-          )
-            kingHit = true;
+          if (state.wall?.solid && (type === "hit" || type === "dashHit"))
+            wallHit = true;
           io.to(code).emit("fx", {
             ...safeEffect(type, b, state),
             at: Date.now(),
@@ -601,7 +598,7 @@ export function createApp(db = memory()) {
           },
         );
       const final = state.phase === "over" && state.result && !room.reportSent;
-      if (final || kingHit || frame % (HZ / SEND) === 0) {
+      if (final || wallHit || frame % (HZ / SEND) === 0) {
         const missing =
           paused &&
           players
@@ -615,6 +612,8 @@ export function createApp(db = memory()) {
           ...state,
           teams: undefined,
           clustersNext: undefined,
+          nextWallSign: undefined,
+          lastHitY: undefined,
           spawn: undefined,
           starSpawn: undefined,
           nextId: undefined,
@@ -641,7 +640,7 @@ export function createApp(db = memory()) {
         if (remember(room, packet)) {
           function send(p, side) {
             if (p?.socket)
-              (final || kingHit ? p.socket : p.socket.volatile).emit(
+              (final || wallHit ? p.socket : p.socket.volatile).emit(
                 "state",
                 project(packet, side),
               );
@@ -649,7 +648,7 @@ export function createApp(db = memory()) {
           players.forEach(send);
           for (const v of room.viewers) send(v, -1);
         } else
-          (final || kingHit ? target : target.volatile).emit("state", packet);
+          (final || wallHit ? target : target.volatile).emit("state", packet);
       }
     }
     tickMs = +(performance.now() - start).toFixed(2);

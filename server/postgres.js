@@ -40,6 +40,7 @@ export async function postgres(pool) {
 CREATE TABLE IF NOT EXISTS king_matches(id uuid primary key,data jsonb not null,created_at timestamptz not null default now());
  CREATE TABLE IF NOT EXISTS king_ratings(pair text primary key,data jsonb not null);
 CREATE TABLE IF NOT EXISTS training_attempts(id uuid primary key,owner text not null,nick text not null,score integer not null,speed integer not null,created_at timestamptz not null default now());
+ CREATE TABLE IF NOT EXISTS app_migrations(id text PRIMARY KEY,done_at timestamptz DEFAULT now());
  CREATE INDEX IF NOT EXISTS training_owner ON training_attempts(owner,created_at desc);
 CREATE TABLE IF NOT EXISTS doubles_matches(id uuid primary key,data jsonb not null,created_at timestamptz not null default now());
  CREATE TABLE IF NOT EXISTS doubles_pairs(pair text primary key,data jsonb not null);
@@ -55,6 +56,12 @@ CREATE TABLE IF NOT EXISTS doubles_matches(id uuid primary key,data jsonb not nu
  CREATE INDEX IF NOT EXISTS matches_left ON matches(player1_id,created_at DESC);
  CREATE INDEX IF NOT EXISTS matches_right ON matches(player2_id,created_at DESC);
  `);
+  // One atomic statement. Only the server that claimed the migration deletes attempts.
+  await query(`WITH claimed AS (
+    INSERT INTO app_migrations(id) VALUES ('reset-training-2026-12')
+    ON CONFLICT (id) DO NOTHING RETURNING id
+  )
+  DELETE FROM training_attempts WHERE EXISTS (SELECT 1 FROM claimed)`);
   const count = recipients().length
     ? (
         await query(

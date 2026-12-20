@@ -72,7 +72,7 @@ export function guide(data) {
   section("Król", [
     [
       "Na zmianę",
-      "Obaj po lewej. Pulsująca paletka z napisem RUCH odbiera piłkę. Traf w środkową połowę ściany. Po odbiciu od niej kolor piłki wskaże drugiego gracza.",
+      "Obaj po lewej. Pulsująca paletka z napisem RUCH odbiera piłkę. Traf w środkową połowę ściany. Po odbiciu od niej kolor piłki wskaże drugiego gracza. Piłka odchodzi od paletki pod kątem co najmniej 10°. Przy trafieniu środkiem kierunek wyznacza ruch paletki w pionie.",
     ],
     [
       "Utrata punktu",
@@ -91,6 +91,10 @@ export function guide(data) {
     [
       "Jedno życie",
       "Kliknij planszę. Odbijaj od pełnego muru na środku. Każde odbicie daje punkt i 6% prędkości do 999 km/h. Możesz używać dasha i podkręcać piłkę machnięciem.",
+    ],
+    [
+      "Kąt odbicia",
+      "Minimalny kąt to 10°. Przy trafieniu środkiem porusz paletką w górę lub w dół, żeby wybrać kierunek. Gdy kolejne odbicia nastąpią na tej samej wysokości paletki (różnica poniżej 1 jednostki), kąt zmieni się losowo o 4–8°.",
     ],
     [
       "Wyniki",
