@@ -101,3 +101,9 @@
 - Wspólny rekord wymiany pokazuje oba nicki. Odczyt rekordów trwa najwyżej 3 sekundy.
 - Nowa skórka Arnold i dopasowane dodatki Kaczorka.
 - Plakietka „Stworzone przez siaduck” pod numerem wersji. Kaczka pojawia się także podczas meczu.
+
+## 1.2.3-alpha
+
+- **Jednorazowy reset rekordów Treningu.** Pierwszy start z PostgreSQL usuwa wszystkie wcześniejsze próby, historię i powiązane statystyki Treningu. Poprzednia wersja pozwalała zdobywać punkty bez poruszania paletką. Kolejne restarty zachowują nowe wyniki.
+- Trening i Król mają minimalny kąt odbicia 10°. Tylko w Treningu kolejne trafienia przy niezmienionej wysokości paletki dostają losowe odchylenie 4–8°.
+- W Treningu serwer od razu wysyła stan po odbiciu. Zatrzymanie trwa do 40 ms lub do 60 ms po dashu, jak w Królu.
