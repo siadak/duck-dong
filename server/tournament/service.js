@@ -2,6 +2,7 @@ import {
   create,
   registration,
   repeatCup,
+  invited,
   openCups,
   codeType,
 } from "./registration.js";
@@ -192,11 +193,7 @@ export function tournaments(io, db, auth, rooms) {
           if (old) {
             publish(old);
             for (const peer of ns.sockets.values())
-              if (
-                old.players.some(
-                  (q) => !q.removed && q.player_id === peer.data.user?.id,
-                )
-              )
+              if (invited(old, peer.data.user?.id))
                 peer.emit("cupInvite", { name: t.name, code: t.code });
           }
           return { code: t.code };

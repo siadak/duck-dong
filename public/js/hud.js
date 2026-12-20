@@ -1,9 +1,10 @@
 import { spectatorOnly } from "./device.js";
-import { WIDTH, HEIGHT } from "../shared/config.js";
+import { WIDTH, HEIGHT as STANDARD_HEIGHT } from "../shared/config.js";
 export const hud = document.querySelector("#hud").getContext("2d");
 const board = document.querySelector("#board");
 let ratio = 0;
-function resize() {
+export function resize() {
+  const HEIGHT = board.height;
   ratio = window.devicePixelRatio || 1;
   const main = document.querySelector("main");
   const available = innerWidth - 16;
@@ -19,6 +20,10 @@ function resize() {
     setWidth(scale * WIDTH);
     if (main.offsetHeight <= innerHeight) break;
     scale--;
+  }
+  if (scale === 1 && HEIGHT > STANDARD_HEIGHT) {
+    setWidth(WIDTH);
+    if (main.offsetHeight <= innerHeight) return syncCanvas();
   }
   if (scale < 2) {
     let width = Math.min(

@@ -1,6 +1,6 @@
 # Duck Dong – projekt gry
 
-Duck Dong to Pong 1 na 1 online w przeglądarce, nastawiony na umiejętności. Gramy na komputerze, myszką, ze znajomymi przez link. Grafika: pixel art z kaczkami, rysowany w kodzie.
+Duck Dong to Pong 1 na 1 lub 2 na 2 online w przeglądarce, nastawiony na umiejętności. Gramy na komputerze, myszką, ze znajomymi przez link. Grafika: pixel art z kaczkami, rysowany w kodzie.
 
 ## Plansza
 - Pozioma, jednostki logiczne 800 x 450, skalowana do okna z zachowaniem proporcji.
@@ -198,9 +198,11 @@ Po zmianie `UNLOCK_ALL_FIELDS_FOR` uruchom ponownie proces z nową konfiguracją
 
 Po zalogowaniu możesz odblokować na stałe jedno z sześciu płatnych boisk. Wybierz miniaturę i kliknij **Odblokuj**. Po zamknięciu okna wrócisz do niego przez **Profil i awatar → Odbierz darmowe boisko**. Odblokowane tło ustawisz w profilu. Klasyczne pozostaje darmowe, a Bayern jest poza promocją. Goście i konta z pełnym dostępem nie widzą oferty. Trwały zapis po restarcie wymaga PostgreSQL.
 
-Kod pokoju działa niezależnie od wielkości liter. Zwykłe kody mają cztery litery lub cyfry bez 0, O, 1, I i L. Z szansą 25% serwer wybiera wolne słowo z listy `ROOM_WORDS` w `public/shared/config.js`. Słowa mogą zawierać I lub L. Gdy wszystkie są zajęte, serwer generuje zwykły kod. Zamknięcie pokoju zwalnia kod. Kody turniejów pozostają bez zmian.
+Kod pokoju działa niezależnie od wielkości liter. Zwykłe kody mają cztery litery lub cyfry bez 0, O, 1, I i L. Z szansą 25% serwer wybiera wolne słowo z listy `ROOM_WORDS` w `public/shared/config.js`. Słowa mogą zawierać I lub L. Gdy wszystkie są zajęte, serwer generuje zwykły kod. Zamknięcie pokoju zwalnia kod. Od wersji 1.1 nowe turnieje korzystają z tej samej puli kodów.
 
 Najedź na podpis Siaduck w stopce, żeby przywołać kaczkę. Poza meczem pojawia się też sama co 20–40 sekund. Dymek jest bezgłośny.
+
+## Wersja 1.1.0-alpha
 
 Cofnięcie czasu nie odnawia cegieł ani znajdźek. Przy krótkim locie wraca do serwisu. Po 0,5 s przewijania piłka czeka jeszcze 250 ms. Bez celu pasek zostaje pełny.
 
@@ -211,3 +213,13 @@ W podsumowaniu PvP wszyscy mogą wybrać Rewanż. Miejsca i ustawienia zostają,
 Otwarte zapisy pokazują publiczne turnieje. Pole Kod rozpoznaje pokoje i turnieje. Nowe turnieje mają cztery znaki, stare linki nadal działają. Etykieta kodu kopiuje link. Powtórz turniej otwiera kolejną edycję z tymi samymi ustawieniami. Zaproszeni gracze zapisują się samodzielnie.
 
 Silnik przypisuje każdej drużynie listę miejsc. W singlu są to A1 i B1. Historia debla zawiera uczestników wraz z drużyną i miejscem, a wyniki singla pozostają oddzielne.
+
+### Debel 2 na 2
+
+Wybierz tryb w ustawieniach przed utworzeniem pokoju. Domyślnie grasz 1 na 1. Turnieje pozostają singlowe. W deblu właściciel, admin i moderator mogą posadzić lub usunąć bota na wolnym miejscu. Gdy A1, A2, B1 i B2 są zajęte, wszyscy ludzie klikają Gotowy. Gra treningowa dobiera trzy boty z wybranego poziomu.
+
+Obie drużyny banują równocześnie. Liczy się pierwszy prawidłowy wybór drużyny. Bot pomaga po 15 s, serwer po 20 s. Ruletka przydziela cztery różne ulti. Każdy ładuje własny pasek dwa razy szybciej. Cofnięcie czasu i Mur obronny chronią drużynę, Huragan działa w stronę rywali. Gwiazdki i znajdźki przypadają ostatniej odbijającej osobie. Zamrożenie i skrócenie działają na obu rywali. Obaj tracą też widoczność przy ukryciu piłki lub gracza.
+
+Plansza ma 800 × 585 jednostek. Partnerzy startują w ¼ i ¾ wysokości, mogą się mijać w całej strefie 30%. Pierwsza napotkana krawędź odbija piłkę. Przy remisie decyduje odległość środka paletki od piłki. Serwis leci do drużyny, która straciła punkt.
+
+Po 30 s pauzy gra toczy się bez brakującej paletki. Partner może się poddać po Esc. Powracający gracz wchodzi od kolejnej wymiany. Utrata obu graczy to walkower. Ranking par jest niezależny od singla. Ukończone mecze czterech zalogowanych osób zmieniają Elo pary od 1000 z K równym 32, niezależnie od kolejności partnerów. Mecze z gośćmi i botami oraz walkowery trafiają tylko do historii i statystyk debla.

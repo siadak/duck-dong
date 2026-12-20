@@ -11,7 +11,13 @@ test("cofanie przez odbicie i ścianę bez przywracania planszy", () => {
   Object.assign(b, { x: 630, y: 20, vx: 100, vy: -200, last: 0, spin: 2 });
   assert.equal(arm(p, s), false);
   assert.equal(p.meter, FULL);
+  s.items = [{ x: 700, y: 30 }];
+  s.wall = { bricks: [1] };
   for (let i = 0; i < 150; i++) {
+    if (i === 80) {
+      s.items = [];
+      s.wall = null;
+    }
     rememberBalls(s);
     b.x++;
     if (i === 61) b.vy = 200;
@@ -97,6 +103,7 @@ import {
   openCups,
   codeType,
   repeatCup,
+  invited,
 } from "../server/tournament/registration.js";
 test("wspólne kody, lista i kolejna edycja", () => {
   const p = { id: "p", nick: "P" },
@@ -110,7 +117,12 @@ test("wspólne kody, lista i kolejna edycja", () => {
   assert.equal(openCups(cups)[0].owner, "P");
   a.status = "finished";
   assert.equal(openCups(cups).length, 0);
+  a.players.push({ player_id: "x" }, { player_id: "y", removed: true });
+  assert.ok(invited(a, "x"));
+  assert.ok(!invited(a, "y"));
+  assert.ok(!invited(a, "z"));
   const b = repeatCup(a, p, 2, cups);
+  assert.deepEqual(b.players, []);
   assert.equal(b.previous, a.code);
   assert.equal(b.name, "Liga #2");
   assert.deepEqual(a.settings, b.settings);
@@ -140,4 +152,29 @@ test("pełny mecz 1 na 1 z ziarnem 73", (t) => {
     [s.score, s.stats.ticks, s.stats.longest],
     [[4, 5], 2852, 3],
   );
+});
+import { simulate, extrapolateBall } from "../public/shared/physics.js";
+import { ULTRA_MAX } from "../public/shared/config.js";
+test("bloczki przepuszczają paletkę i odbijają ULTRA na kliencie i serwerze, po punkcie znikają", () => {
+  const s = game({ rounds: "off" }),
+    p = s.paddles[0],
+    b = s.balls[0];
+  s.phase = "play";
+  s.wall = {
+    blocks: [
+      { x: 200, y: 100 },
+      { x: 200, y: 300 },
+    ],
+  };
+  Object.assign(p, { x: 200, y: 300 });
+  Object.assign(b, { x: 180, y: 100, vx: ULTRA_MAX });
+  assert.ok(extrapolateBall(b, 16, s.paddles, s.wall).vx < 0);
+  assert.equal(s.wall.blocks.length, 2);
+  simulate(s, structuredClone(s.paddles), 1 / HZ, () => {});
+  assert.ok(b.vx < 0);
+  assert.equal(s.wall.blocks.length, 1);
+  assert.equal(p.x, 200);
+  b.x = -10;
+  tick(s, s.paddles, () => {});
+  assert.equal(s.wall, null);
 });

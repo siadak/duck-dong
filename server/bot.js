@@ -56,14 +56,17 @@ export function intercept(ball, p, wall, paddles = [null, p]) {
   }
 }
 export function decide(s, level, random = Math.random, slot = 1) {
-  const own = s.paddles[slot];
-  if (!own.side && s.paddles.length === 4) {
+  if (slot % 2 === 0 && s.paddles.length === 4) {
     const flip = (o) => ({ ...o, x: W - o.x, vx: -o.vx, spin: -o.spin });
     const swap = [1, 0, 3, 2];
     const input = decide(
       {
         ...s,
-        paddles: swap.map((i) => flip(s.paddles[i])),
+        paddles: swap.map((i, slot) => ({
+          ...flip(s.paddles[i]),
+          side: slot % 2,
+          slot,
+        })),
         balls: s.balls.map(flip),
         items: s.items.map(flip),
         wall: s.wall?.blocks

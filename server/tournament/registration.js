@@ -101,3 +101,6 @@ export function openCups(cups) {
 export function codeType(cups, rooms, code) {
   return cups.has(code) ? "cup" : rooms.has(code) ? "room" : null;
 }
+export function invited(t, id) {
+  return !!id && t.players.some((q) => !q.removed && q.player_id === id);
+}

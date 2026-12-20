@@ -126,8 +126,20 @@ function message(title, detail = "", action = "", handler = null) {
   button.textContent = action;
   button.onclick = handler;
 }
+let doubles = false;
+function setMode(on) {
+  doubles = on;
+  $("#single").classList.toggle("alt", on);
+  $("#double").classList.toggle("alt", !on);
+  $("#special").disabled = on || form.dataset.readonly === "true";
+  if (on) $("#special").value = "ban";
+}
+$("#single").onclick = () => setMode(false);
+$("#double").onclick = () => setMode(true);
+$("#surrender").onclick = () => socket.emit("surrender");
 function readOptions() {
   return {
+    ...(doubles ? { mode: "doubles" } : {}),
     advantage: $("#advantage").checked,
     special: $("#special").value,
     rounds: $("#rounds").value,
@@ -184,6 +196,7 @@ $("#settings").onclick = () => {
   $("#tabs button").click();
   readOnly($("#settings").dataset.edit !== "true");
   setOptions(frames.at(-1).s.settings);
+  setMode(frames.at(-1).s.paddles.length === 4);
   $("#levelLabel").hidden = true;
   $("#go").textContent = "Zapisz ustawienia";
   form.classList.add("editing");
@@ -232,7 +245,8 @@ socket.on("joined", (data) => {
   setIcons(data.icons, catalog.specials, catalog.rounds);
   side = data.side;
   code = data.code;
-  $("#copy").textContent = "⧉ Kod: " + code;
+  $("#copy").textContent =
+    (data.settings.mode === "doubles" ? "2×2 · " : "") + "⧉ Kod: " + code;
   $("#waitCode").onclick = copy;
   returnCup = data.cup;
   sessionStorage["duck:" + code] = data.token;
@@ -247,7 +261,8 @@ function setSide(value) {
   side = value;
   frames = [];
   input = null;
-  $("#hint").textContent = side < 0 ? "Widz" : side ? "Drużyna B" : "Drużyna A";
+  $("#hint").textContent =
+    side < 0 ? "Widz" : side % 2 ? "Drużyna B" : "Drużyna A";
   $("#legend").style.visibility = side < 0 ? "hidden" : "visible";
 }
 socket.on("side", setSide);
@@ -338,6 +353,12 @@ socket.on("state", (s) => {
   soundtrack(musicMode(s));
   const prev = frames.at(-1)?.s;
   const own = s.paddles[side];
+  $("#surrender").hidden = !(
+    own &&
+    !own.absent &&
+    s.paddles[side ^ 2]?.absent &&
+    s.phase !== "over"
+  );
   $("#room").hidden = s.phase !== "waiting";
   updateChat(s, side);
   draft(s, side);
@@ -634,6 +655,7 @@ for (const kind of ["history", "ranking", "statistics", "best"])
     records(kind);
   };
 function showMenu() {
+  $("#surrender").hidden = true;
   $("#cupOptions").hidden = $("#cupOptions").disabled = true;
   $("#setup h2").textContent = "Ustawienia gry";
   $("#records").hidden = true;
@@ -645,6 +667,7 @@ function showMenu() {
   $("#history").hidden = !player.id;
 }
 function setup(bot) {
+  setMode(false);
   menu.hidden = true;
   form.hidden = false;
   $("#levelLabel").hidden = !bot;

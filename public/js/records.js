@@ -6,7 +6,20 @@ function hours(ticks) {
   return Math.floor(min / 60) + " godz. " + (min % 60) + " min";
 }
 export const delta = (n) => (n > 0 ? "+" + n : String(n));
-export async function records(kind) {
+export async function records(kind, doubles = false) {
+  const tabs = document.querySelector("#recordTabs");
+  tabs.hidden = !["ranking", "history"].includes(kind);
+  tabs.replaceChildren(
+    ...["1 na 1", "Debel"].map((name, i) => {
+      const b = document.createElement("button");
+      b.textContent = name;
+      b.classList.toggle("alt", !!i !== doubles);
+      b.onclick = () => records(kind, !!i);
+      return b;
+    }),
+  );
+  const request = Symbol();
+  tabs.request = request;
   const ranking = kind === "ranking";
   const panel = document.querySelector("#records"),
     box = panel.querySelector("div");
@@ -19,7 +32,10 @@ export async function records(kind) {
   }[kind];
   box.textContent = "Ładowanie…";
   try {
-    const rows = await api("/" + kind);
+    const rows = await api(
+      "/" + (doubles ? (ranking ? "pairs" : "doubles") : kind),
+    );
+    if (request !== tabs.request) return;
     if (rows.length === 0) {
       box.textContent = ranking
         ? "Brak graczy"
@@ -31,6 +47,41 @@ export async function records(kind) {
       const tr = table.insertRow();
       if (own) tr.className = "own";
       for (const value of values) tr.insertCell().append(value);
+    }
+    if (doubles) {
+      if (ranking) {
+        row(["#", "", "Gracz", "", "Partner", "Elo", "W", "L"]);
+        rows.forEach((r, i) =>
+          row(
+            [
+              i + 1,
+              ...r.players.flatMap((p) => [portrait(p.avatar), p.nick]),
+              r.elo,
+              r.wins,
+              r.losses,
+            ],
+            r.players.some((p) => p.id === player.id),
+          ),
+        );
+      } else {
+        row(["Data", "A", "B", "Wynik", "Rezultat", "Elo"]);
+        for (const r of rows) {
+          const team = r.participants.find((p) => p.id === player.id).team;
+          row([
+            new Date(r.created_at).toLocaleDateString("pl-PL"),
+            ...[0, 1].map((t) =>
+              r.participants
+                .filter((p) => p.team === t)
+                .map((p) => p.nick)
+                .join(" + "),
+            ),
+            r.score.join(" : "),
+            team === r.winner ? "Wygrana" : "Porażka",
+            r.change == null ? "—" : delta(team ? -r.change : r.change),
+          ]);
+        }
+      }
+      return box.replaceChildren(table);
     }
     if (kind === "statistics") {
       const p = rows;
@@ -49,6 +100,12 @@ export async function records(kind) {
       row(["Ulti w wygranych", p.favorite]);
       for (const [key, value] of Object.entries(p.bot))
         row(["Bot · " + BOT[key].name, value]);
+      const d = await api("/double-stats");
+      if (request !== tabs.request) return;
+      row(["Debel", "Mecze · " + d.matches]);
+      row(["Wygrane", d.wins]);
+      row(["Najlepszy partner", d.partner]);
+      row(["Gole z ulti", d.goals]);
       return box.replaceChildren(table);
     }
     if (kind === "best") {
@@ -125,7 +182,10 @@ export function summary(table, s) {
     s.names,
   );
   if (s.result?.change != null)
-    row("Elo", [delta(s.result.change), delta(-s.result.change)]);
+    row(
+      "Elo",
+      s.names.map((_, i) => delta(i % 2 ? -s.result.change : s.result.change)),
+    );
   for (const [key, name] of Object.entries({
     speed: "Max km/h",
     dashes: "Trafienia z dasha",

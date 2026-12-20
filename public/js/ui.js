@@ -38,7 +38,7 @@ export function icon(name, color = "#50ecd7") {
 const hints = {
   level: "Trudniejszy bot reaguje szybciej i celniej odbija.",
   special:
-    "Wspólna moc obu graczy. W trybie Bany każdy wyklucza jedną moc przed losowaniem.",
+    "W singlu moc jest wspólna. W deblu każda drużyna banuje jedną moc. Czterech graczy losuje różne ulti.",
   pickups:
     "Szansa na znajdźkę w wymianie wynosi 0, 25, 50, 75 lub 100%. CHAOS daje dwie naraz.",
   rounds:

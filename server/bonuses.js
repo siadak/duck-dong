@@ -10,6 +10,7 @@ import {
   STAR_MAX,
   STAR_LIFE,
   STAR_METER,
+  DOUBLE_METER,
   FULL,
   MAX_ITEMS,
   PICKUP_RATES,
@@ -111,9 +112,11 @@ export function advanceBonuses(s) {
   const limit = s.settings.pickups === "CHAOS" ? MAX_ITEMS : 1;
   while (s.items.length < limit) {
     const pos = position(s.height);
-    while (!space(pos))
+    let attempts = 0;
+    while (!space(pos) && attempts++ < height)
       pos.y =
         ITEM_RADIUS + ((pos.y + 2 * ITEM_RADIUS) % (height - 2 * ITEM_RADIUS));
+    if (!space(pos)) break;
     s.items.push({
       ...pos,
       id: bonuses[Math.floor(Math.random() * bonuses.length)].id,
@@ -129,7 +132,10 @@ export function collect(s, b, emit) {
     if (touches(star)) {
       s.stars.splice(s.stars.indexOf(star), 1);
       const p = s.paddles[b.last];
-      p.meter = Math.min(FULL, p.meter + STAR_METER * s.teams[0].length);
+      p.meter = Math.min(
+        FULL,
+        p.meter + STAR_METER * (s.paddles.length === 4 ? DOUBLE_METER : 1),
+      );
       emit("star", { ...star, side: b.last });
     }
   const index = s.items.findIndex(touches);

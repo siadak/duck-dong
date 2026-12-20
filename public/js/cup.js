@@ -78,13 +78,18 @@ export function cupUI({ setup, rules }) {
   });
   socket.on("cupInvite", (t) => {
     const toast = button("Zaproszenie · " + t.name + " · Dołącz", () =>
-      go(t.code),
+      joinEdition(t.code),
     );
     toast.className = "invite";
     document.body.append(toast);
     setTimeout(() => toast.remove(), 15000);
   });
   const canPlay = () => player.id && !spectatorOnly;
+  function joinEdition(code) {
+    if (!canPlay()) return go(code);
+    unlock();
+    send("join", { code }, () => go(code));
+  }
   function send(action, extra = {}, success = () => {}) {
     error.textContent = "";
     socket
@@ -138,7 +143,15 @@ export function cupUI({ setup, rules }) {
               round_robin: "Liga",
             }[t.format],
         );
-        line.append(button("Dołącz", () => go(t.code)));
+        line.append(
+          button(
+            list.some((q) => q.code === t.code) ? "Otwórz" : "Dołącz",
+            () =>
+              list.some((q) => q.code === t.code)
+                ? go(t.code)
+                : joinEdition(t.code),
+          ),
+        );
         body.append(line);
       }
       for (const finished of [false, true]) {
@@ -223,7 +236,7 @@ export function cupUI({ setup, rules }) {
       body.append(
         button(
           "Dołącz do #" + (Number(t.name.match(/ #(\d+)$/)?.[1] || 1) + 1),
-          () => go(t.next),
+          () => joinEdition(t.next),
         ),
       );
     else if (owner && t.status === "finished")

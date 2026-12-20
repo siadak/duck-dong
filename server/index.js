@@ -27,7 +27,7 @@ import { Server } from "socket.io";
 import { HZ, SEND, RETURN, MAX_STEPS } from "../public/shared/config.js";
 import { emote, post, inherit, configure, manage, back } from "./lobby.js";
 import { pick } from "./draft.js";
-import { skipReplay, arm, game, tick, playersConnected } from "./game.js";
+import { skipReplay, arm, game, tick } from "./game.js";
 
 export function createApp(db = memory()) {
   const app = express();
@@ -128,7 +128,10 @@ export function createApp(db = memory()) {
       }
       let code =
         typeof data?.code === "string" ? data.code.toUpperCase() : data?.code;
-      if (!code || (typeof code === "string" && code.length === 10)) {
+      if (
+        !code ||
+        (typeof code === "string" && [6, 10].includes(code.length))
+      ) {
         try {
           await cups.ensure();
         } catch {
@@ -145,20 +148,23 @@ export function createApp(db = memory()) {
       if (!code) {
         code = roomCode(cups.used);
         if (!code) return reject("Brak wolnych kodów pokoi");
+        const state = game(data.settings),
+          practice =
+            typeof data.botLevel === "string" &&
+            Object.hasOwn(BOT, data.botLevel);
         rooms.set(code, {
           chat: [],
           order: 0,
           blocked: new Set(),
           elapsed: 0,
           viewers: new Set(),
-          players: [
-            null,
-            typeof data.botLevel === "string" &&
-            Object.hasOwn(BOT, data.botLevel)
-              ? makeBot(data.botLevel)
+          practice,
+          state,
+          players: state.paddles.map((p, i) =>
+            i && practice
+              ? { ...makeBot(data.botLevel), input: { ...p } }
               : null,
-          ],
-          state: game(data.settings),
+          ),
         });
       }
       const room = rooms.get(code);
@@ -196,7 +202,7 @@ export function createApp(db = memory()) {
       )
         return reject("Ten profil już gra");
       if (creator) side = 0;
-      if (side < 0 && (ps[1]?.bot || room.viewers.size >= WATCHERS))
+      if (side < 0 && (room.practice || room.viewers.size >= WATCHERS))
         return reject("Pokój jest pełny");
       joined = true;
       const player = ps[side] ?? {
@@ -217,7 +223,9 @@ export function createApp(db = memory()) {
       else ps[side] = player;
       clearTimeout(player.timer);
       delete player.deadline;
+      const wasExpired = player.expired;
       player.online = true;
+      if (side >= 0) restoreSeat(room, side);
       if (room.cup) cups.presence(room.cup);
       player.socket = socket;
       if (side >= 0) room.state.mousePaused = false;
@@ -269,10 +277,17 @@ export function createApp(db = memory()) {
       });
       if (
         side >= 0 &&
-        ps.every((p) => p?.online) &&
-        (ps[1]?.bot || room.state.phase !== "waiting")
+        ps.every((p) => p?.online || p?.expired) &&
+        (room.practice || room.state.phase !== "waiting")
       )
-        playersConnected(room.state);
+        if (!wasExpired) startRoom(room);
+      socket.on("botSeat", (data) => {
+        if (botSeat(room, player, data?.slot, data?.level))
+          say(player.nick + " zmienia skład botów");
+      });
+      socket.on("surrender", () => {
+        if (canGiveUp(room.state, side)) forfeit(room.state, side);
+      });
       socket.on("configure", (options) => {
         if (configure(room, player, options))
           say(player.nick + " zmienia ustawienia pokoju");
@@ -301,7 +316,9 @@ export function createApp(db = memory()) {
         if (!room.cup && !spectatorOnly && seat(room, player, to)) {
           side = to;
           spectators();
-          say(player.nick + " → " + ["poczekalnia", "A", "B"][to + 1]);
+          say(
+            player.nick + " → " + ["poczekalnia", "A", "B", "A2", "B2"][to + 1],
+          );
           socket.emit("side", side);
         }
       });
@@ -317,12 +334,16 @@ export function createApp(db = memory()) {
         if (
           side >= 0 &&
           room.state.phase === "start" &&
-          ps.every((p) => p?.online)
+          ps.every((p) => p?.online || p?.expired)
         )
           room.state.clicked[side] = true;
       });
       socket.on("draftPick", (data) => {
-        if (side >= 0 && ps.every((p) => p?.online) && !room.state.mousePaused)
+        if (
+          side >= 0 &&
+          ps.every((p) => p?.online || p?.expired) &&
+          !room.state.mousePaused
+        )
           if (
             !pick(room.state, side, data?.id) &&
             room.state.phase === "draft" &&
@@ -332,7 +353,7 @@ export function createApp(db = memory()) {
       });
       socket.on("mousePause", (value) => {
         if (
-          !ps[1]?.bot ||
+          !room.practice ||
           typeof value !== "boolean" ||
           !["play", "break", "count"].includes(room.state.phase)
         )
@@ -341,9 +362,10 @@ export function createApp(db = memory()) {
       });
       const playing = () =>
         side >= 0 &&
+        !room.state.paddles[side]?.absent &&
         room.state.phase === "play" &&
         !room.state.mousePaused &&
-        ps.every((p) => p?.online);
+        ps.every((p) => p?.online || p?.expired);
       let pendingDash;
       function tryDash() {
         if (pendingDash === undefined || pendingDash > player.ack) return;
@@ -406,7 +428,7 @@ export function createApp(db = memory()) {
         )
           return;
         say(player.nick + " opuszcza pokój");
-        if (side >= 0 && room.state.phase === "over" && !ps[1]?.bot)
+        if (side >= 0 && room.state.phase === "over" && !room.practice)
           room.returning = true;
         if (side < 0 || room.state.phase === "waiting") {
           if (side < 0) {
@@ -414,7 +436,7 @@ export function createApp(db = memory()) {
             spectators();
           } else {
             ps[side] = null;
-            for (const p of ps) if (p) p.ready = false;
+            for (const p of ps) if (p) p.ready = !!p.bot;
           }
           if (player.role === "owner") {
             inherit(room);
@@ -423,7 +445,8 @@ export function createApp(db = memory()) {
             );
             if (successor) say(successor.nick + " · Właściciel");
           }
-          if (!ps.some(Boolean) && !room.viewers.size) closeRoom(code);
+          if (!ps.some((p) => p && !p.bot) && !room.viewers.size)
+            closeRoom(code);
           return;
         }
         player.deadline = Date.now() + RETURN;
@@ -433,7 +456,10 @@ export function createApp(db = memory()) {
             forfeit(room.state, side);
             return;
           }
-          if (forfeit(room.state, side)) void finish(db, ps, room.state);
+          if (ps.length === 4) {
+            expireSeat(room, side);
+            if (room.state.forfeit) void finish(db, ps, room.state);
+          } else if (forfeit(room.state, side)) void finish(db, ps, room.state);
           if (ps.every((p) => !p?.online || p.bot) && !room.viewers.size)
             closeRoom(code);
         }, RETURN);
@@ -452,20 +478,22 @@ export function createApp(db = memory()) {
         state.phase === "over" &&
         state.result &&
         room.reportSent &&
-        !players[1]?.bot &&
+        !room.practice &&
         (room.returning || ++room.elapsed >= SUMMARY)
       ) {
         room.reportSent = false;
         room.returning = false;
         resetRoom(room);
         room.elapsed = 0;
-        if (!players.some(Boolean) && !room.viewers.size) closeRoom(code);
+        if (!players.some((p) => p && !p.bot) && !room.viewers.size)
+          closeRoom(code);
         continue;
       }
       const paused =
         state.phase !== "cupWait" &&
         state.phase !== "over" &&
-        (!!state.mousePaused || players.some((p) => p && !p.online));
+        (!!state.mousePaused ||
+          players.some((p) => p && !p.online && !p.expired));
       if (!paused && state.phase !== "cupWait") {
         const emit = (type, b) =>
           io.to(code).emit("fx", {
@@ -475,12 +503,15 @@ export function createApp(db = memory()) {
               ? Object.fromEntries(room.samples ?? [])
               : undefined,
           });
-        if (!state.replay && players[1]?.bot) runBot(state, players[1], emit);
+        if (!state.replay)
+          players.forEach((p, i) => {
+            if (p?.bot) runBot(state, p, emit, i);
+          });
         tick(
           state,
           players.map((p, i) => p?.input ?? state.paddles[i]),
           emit,
-          players[1]?.bot,
+          room.practice ? players[1]?.bot : undefined,
         );
         const { active, events } = transitions(state, room.veiled);
         room.veiled = active;
@@ -516,12 +547,19 @@ export function createApp(db = memory()) {
           state.field = selectField(players, room.viewers);
         const packet = {
           ...state,
+          teams: undefined,
+          clustersNext: undefined,
+          spawn: undefined,
+          starSpawn: undefined,
+          nextId: undefined,
+          botAt: undefined,
+          saving: undefined,
           phase: state.replay ? "replay" : state.phase,
           deadline: missing?.deadline,
           disconnected: missing?.nick,
           serverNow: Date.now(),
           stats: state.phase === "over" ? state.stats : undefined,
-          bot: !!players[1]?.bot,
+          bot: !!room.practice,
           lobby: state.phase === "waiting" ? roster(room) : undefined,
           paused,
           tickMs,
@@ -573,3 +611,10 @@ export function advanceClock(next, now, step) {
 }
 import { PING_INTERVAL, TICK_BUDGET } from "../public/shared/config.js";
 import { rematch } from "./lobby.js";
+import {
+  startRoom,
+  botSeat,
+  canGiveUp,
+  expireSeat,
+  restoreSeat,
+} from "./lobby.js";

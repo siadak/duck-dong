@@ -17,6 +17,37 @@ for (const mode of ["memory", "postgres"])
             );
       t.after(() => db.close());
       assert.deepEqual(Object.keys(db).sort(), Object.keys(memory()).sort());
+      const participants = Array.from({ length: 4 }, (_, slot) => ({
+        id: randomUUID(),
+        team: slot % 2,
+        slot,
+        nick: "Test" + slot,
+      }));
+      const m = {
+        mode: "doubles",
+        winner: 0,
+        score: [7, 4],
+        settings: {},
+        participants,
+      };
+      assert.equal(await db.recordDouble(m), 16);
+      const first = participants[0].id;
+      [participants[0].id, participants[2].id] = [participants[2].id, first];
+      assert.equal(await db.recordDouble(m), 15);
+      assert.ok(
+        (await db.pairs()).some(
+          (p) =>
+            p.elo === 1031 &&
+            p.wins === 2 &&
+            p.players.some((q) => q.id === first),
+        ),
+      );
+      participants[1].bot = "easy";
+      assert.equal(await db.recordDouble(m), null);
+      participants[1].bot = null;
+      participants[1].id = null;
+      assert.equal(await db.recordDouble(m), null);
+      assert.equal((await db.doubles(first)).length, 4);
       const key = randomUUID();
       const p = await db.register("Gracz", key, "hash");
       assert.equal(p.elo, 1000);

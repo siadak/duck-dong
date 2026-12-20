@@ -5,8 +5,10 @@ export function seat(room, player, to) {
     from = players.indexOf(player);
   if (
     state.phase !== "waiting" ||
-    players[1]?.bot ||
-    ![-1, 0, 1].includes(to) ||
+    room.practice ||
+    !Number.isInteger(to) ||
+    to < -1 ||
+    to >= players.length ||
     from === to ||
     players[to] ||
     (to === -1 && viewers.size >= WATCHERS)
@@ -19,14 +21,13 @@ export function seat(room, player, to) {
     players[to] = player;
     player.input = { ...state.paddles[to] };
   }
-  for (const p of [...players, player]) if (p) p.ready = false;
+  for (const p of [...players, player]) if (p) p.ready = !!p.bot;
   return true;
 }
 export function ready(room, player) {
   if (room.state.phase !== "waiting" || !room.players.includes(player)) return;
   player.ready = !player.ready;
-  if (room.players.every((p) => p?.online && p.ready))
-    playersConnected(room.state);
+  if (room.players.every((p) => p?.online && p.ready)) startRoom(room);
 }
 export function resetRoom(room) {
   const { players, state } = room;
@@ -39,19 +40,20 @@ export function resetRoom(room) {
       players[i] = null;
       return;
     }
-    if (state.result?.change != null)
+    if (players.length === 2 && state.result?.change != null)
       p.elo += (i ? -1 : 1) * state.result.change;
     p.ready = !!p.bot;
     p.input = { ...room.state.paddles[i] };
   });
   inherit(room);
-  if (players[1]?.bot && players[0]) playersConnected(room.state);
+  if (room.practice && players[0]) startRoom(room);
 }
 export function roster(room) {
   const info = (p) =>
     p && {
       elo: p.elo ?? null,
       role: p.role,
+      bot: p.bot,
       uid: p.uid,
       nick: p.nick,
       avatar: p.avatar,
@@ -66,7 +68,7 @@ export function roster(room) {
 export function back(room, player) {
   if (
     room.state.phase !== "over" ||
-    room.players[1]?.bot ||
+    room.practice ||
     !room.players.includes(player)
   )
     return false;
@@ -77,7 +79,7 @@ export function back(room, player) {
 
 const members = (r) => [...r.players, ...r.viewers].filter((p) => p?.online);
 export function inherit(r) {
-  const all = members(r);
+  const all = members(r).filter((p) => !p.bot);
   if (!all.length || all.some((p) => p.role === "owner")) return;
   const oldest = (role) =>
     all.filter((p) => p.role === role).sort((a, b) => a.order - b.order)[0];
@@ -92,11 +94,15 @@ export function configure(r, p, options) {
     typeof options !== "object"
   )
     return false;
-  const next = game({ ...r.state.settings, ...options });
+  const next = game({
+    ...r.state.settings,
+    ...options,
+    mode: r.state.settings.mode,
+  });
   if (JSON.stringify(next.settings) === JSON.stringify(r.state.settings))
     return false;
   r.state = next;
-  for (const player of r.players) if (player) player.ready = false;
+  for (const player of r.players) if (player) player.ready = !!player.bot;
   return true;
 }
 export function manage(r, p, uid, role) {
@@ -107,6 +113,7 @@ export function manage(r, p, uid, role) {
     !all.includes(p) ||
     !["owner", "admin"].includes(p.role) ||
     !q ||
+    q.bot ||
     q === p ||
     q.role === "owner"
   )
@@ -162,6 +169,73 @@ export function rematch(room, player) {
   resetRoom(room);
   room.elapsed = 0;
   room.state.field = state.field;
-  if (room.state.phase === "waiting") playersConnected(room.state);
+  if (room.state.phase === "waiting") startRoom(room);
   return true;
+}
+import { makeBot } from "./bot.js";
+import { BOT } from "../public/shared/config.js";
+import { forfeit } from "./results.js";
+export function startRoom(room) {
+  room.players.forEach((p, i) => {
+    if (p?.bot) room.state.paddles[i].bot = true;
+  });
+  playersConnected(room.state);
+}
+export function botSeat(room, p, slot, level) {
+  const { players, state } = room;
+  if (
+    players.length !== 4 ||
+    room.practice ||
+    state.phase !== "waiting" ||
+    !members(room).includes(p) ||
+    !["owner", "admin", "mod"].includes(p.role) ||
+    !Number.isInteger(slot) ||
+    slot < 0 ||
+    slot >= 4
+  )
+    return false;
+  if (level === null && players[slot]?.bot) players[slot] = null;
+  else if (
+    !players[slot] &&
+    typeof level === "string" &&
+    Object.hasOwn(BOT, level)
+  )
+    players[slot] = {
+      ...makeBot(level),
+      uid: "bot" + slot,
+      role: "bot",
+      input: { ...state.paddles[slot] },
+    };
+  else return false;
+  for (const q of players) if (q) q.ready = !!q.bot;
+  return true;
+}
+export function canGiveUp(s, i) {
+  return !!(
+    s.paddles.length === 4 &&
+    s.paddles[i] &&
+    !s.paddles[i].absent &&
+    s.paddles[i ^ 2].absent &&
+    !["waiting", "over"].includes(s.phase)
+  );
+}
+export function expireSeat(room, i) {
+  const s = room.state,
+    p = room.players[i];
+  if (p?.online || s.phase === "over" || s.phase === "waiting") return;
+  delete s.paddles[i].returning;
+  p.expired = true;
+  delete p.deadline;
+  s.paddles[i].absent = true;
+  if (s.clicked) s.clicked[i] = true;
+  if (s.replay) s.replay.skipped[i] = true;
+  if (room.players[i ^ 2]?.expired) forfeit(s, i);
+}
+export function restoreSeat(room, i) {
+  const p = room.players[i],
+    q = room.state.paddles[i];
+  if (!p.expired) return;
+  delete p.expired;
+  if (room.state.phase === "play" || room.state.rallyTicks) q.returning = true;
+  else delete q.absent;
 }

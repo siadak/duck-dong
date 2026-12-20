@@ -2259,3 +2259,120 @@ button.invite {
   z-index: 20;
   padding: 12px;
 }
+#gameMode {
+  display: flex;
+  align-items: center;
+  position: absolute;
+  right: 52px;
+  top: 8px;
+  font-size: 8px;
+  gap: 4px;
+}
+#gameMode button {
+  width: auto;
+  white-space: nowrap;
+}
+#setup.editing #gameMode,
+#setup:has(#cupOptions:not([hidden])) #gameMode {
+  display: none;
+}
+#gameMode button,
+#recordTabs button,
+#teams:has(> :nth-child(4)) :is(button, select) {
+  font-size: 8px;
+  min-height: 26px;
+  padding: 5px;
+  margin: 2px;
+}
+#recordTabs {
+  text-align: center;
+}
+#teams:has(> :nth-child(4)) {
+  gap: 6px;
+}
+#teams:has(> :nth-child(4)) div {
+  padding: 4px;
+  font-size: 10px;
+}
+#teams div:nth-child(3) {
+  color: #ffa92b;
+}
+#teams div:nth-child(4) {
+  color: #28c5bc;
+}
+#surrender {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  z-index: 6;
+  font-size: 8px;
+}
+section.doubles {
+  aspect-ratio: 480/351;
+}
+article:has(#summary td:nth-child(5)) {
+  width: 96%;
+  left: 50%;
+}
+#summary:has(td:nth-child(5)) td {
+  font-size: 8px;
+  padding: 5px;
+  overflow-wrap: anywhere;
+}
+@container (max-width:720px) {
+  #gameMode {
+    position: static;
+    text-align: center;
+  }
+}
+section.doubles:has(#replay:not([hidden])) {
+  aspect-ratio: 480/351;
+}
+#records #recordTabs {
+  position: absolute;
+  left: 2cqw;
+  top: 1.5cqw;
+  white-space: nowrap;
+}
+#records #recordTabs button {
+  width: auto;
+  padding: 6px 10px;
+}
+@container (max-width:620px) {
+  #records #recordTabs {
+    position: static;
+  }
+}
+@media (min-height: 750px) and (max-height: 900px) {
+  main:has(section.doubles) :is(footer, #legend) {
+    display: none;
+  }
+  main:has(section.doubles) header {
+    margin-block: 0;
+  }
+}
+@media (min-width: 1350px) and (min-height: 750px) and (max-height: 900px) {
+  main:has(section.doubles) {
+    position: relative;
+  }
+  main:has(section.doubles) header {
+    padding: 0;
+  }
+  section.doubles + #social {
+    position: absolute;
+    left: 101%;
+    width: 174px;
+    bottom: 0;
+    display: grid;
+    grid-template-columns: 100%;
+    font-size: 8px;
+  }
+  section.doubles + #social #stands {
+    flex-wrap: wrap;
+    background: none;
+  }
+  section.doubles + #social #stands div {
+    width: 25%;
+    border-bottom: 4px solid #d89a5c;
+  }
+}

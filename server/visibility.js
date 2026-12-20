@@ -20,7 +20,8 @@ export function transitions(s, previous = new Set()) {
     if (!previous.has(key))
       events.push({ x: p.x, y: p.y, color: PLAYER_COLORS[owner] });
   }
-  for (const p of s.paddles) if (p.invisible) enter("p" + p.side, p, p.side);
+  for (const p of s.paddles)
+    if (p.invisible) enter("p" + (p.slot ?? p.side), p, p.side);
   for (const b of s.balls) {
     const key = "b" + b.id;
     if (hidden(b, s)) enter(key, b, 1 - b.hiddenFor);

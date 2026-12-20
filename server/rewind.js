@@ -28,7 +28,7 @@ export function rememberBalls(s) {
 export function rewind(s, p, emit) {
   const dir = p.side ? 1 : -1;
   const b = s.balls
-    .filter((b) => !b.gone && b.vx * dir > 0)
+    .filter((b) => !b.fake && !b.gone && b.vx * dir > 0)
     .sort((a, b) => dir * (b.x - a.x))[0];
   if (!b) return false;
   const ring = paths.get(b),

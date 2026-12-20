@@ -80,8 +80,9 @@ export function game(options = {}) {
         typeof options?.advantage === "boolean"
           ? options.advantage
           : CLASSIC.advantage,
-      special:
-        specials.has(options?.special) || options?.special === "random"
+      special: doubles
+        ? "ban"
+        : specials.has(options?.special) || options?.special === "random"
           ? options.special
           : CLASSIC.special,
       ...roundSettings(options ?? {}),
@@ -270,7 +271,7 @@ export function tick(s, inputs, emit, bot) {
     const loser = s.paddles[slot];
     loser.meter = Math.min(
       FULL,
-      loser.meter + LOSS_METER * s.teams[winner].length,
+      loser.meter + LOSS_METER * (s.paddles.length === 4 ? DOUBLE_METER : 1),
     );
   }
   for (const p of s.paddles)

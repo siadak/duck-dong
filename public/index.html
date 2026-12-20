@@ -125,6 +125,13 @@
       </div>
       <form id="setup" hidden>
         <h2>Ustawienia gry</h2>
+        <nav
+          id="gameMode"
+          title="Debel · 4 miejsca, wspólny ban drużyny i osobne ulti"
+        >
+          Tryb <button type="button" id="single">1 na 1</button
+          ><button type="button" id="double" class="alt">Debel 2 na 2</button>
+        </nav>
         <nav id="tabs" hidden></nav>
         <div id="catalogue" hidden></div>
         <div class="fields">
@@ -208,6 +215,7 @@
         </div>
       </form>
       <div id="records" hidden>
+        <nav id="recordTabs" hidden></nav>
         <h2></h2>
         <div></div>
         <button class="back alt">Wróć</button>
@@ -219,6 +227,7 @@
         ><button value="member">Odbierz rolę</button
         ><button value="kick">Wyrzuć</button><button class="alt">Anuluj</button>
       </dialog>
+      <button id="surrender" hidden>Poddaj mecz</button>
       <div id="room" hidden>
         <div class="row">
           <button id="settings">Ustawienia pokoju</button

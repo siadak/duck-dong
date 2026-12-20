@@ -59,6 +59,7 @@ export function draftScreen(root, defs, socket) {
       return;
     }
     state = s;
+    side %= 2;
     viewer = side;
     root.querySelector("time").textContent = Math.ceil(s.ticks / HZ) + " s";
     const { draft } = s.settings;
@@ -70,14 +71,22 @@ export function draftScreen(root, defs, socket) {
         ? "Bany jednoczesne"
         : draft[side]
           ? "Czekasz na rywala"
-          : conflict || "Zbanuj jedno ulti";
+          : conflict ||
+            (s.paddles.length === 4
+              ? "Jeden ban na drużynę · 4 różne ulti"
+              : "Zbanuj jedno ulti");
     submit.textContent = "Zbanuj";
     moves.replaceChildren();
     for (let i = 0; i < DRAFT_SIZE; i++) {
       const item = document.createElement("span"),
         def = defs.find((d) => d.id === draft[i]);
       item.className = i % 2 ? "right" : "left";
-      item.append(portrait(s.avatars[i]), s.names[i] + " · ", def?.name ?? "—");
+      item.append(
+        portrait(s.avatars[i]),
+        (s.paddles.length === 4 ? ["Drużyna A", "Drużyna B"][i] : s.names[i]) +
+          " · ",
+        def?.name ?? "—",
+      );
       moves.append(item);
     }
     buttons.forEach((b, i) => {

@@ -64,7 +64,7 @@ export function guide(data) {
     ],
     [
       "Zapisy",
-      "Wybierz Otwarte zapisy albo wpisz kod. Kliknij Zapisz się. Po finale organizator może powtórzyć turniej i zaprosić uczestników. Organizator też zapisuje się osobno. Do startu potrzeba co najmniej 3 graczy. Przed startem możesz się wypisać.",
+      "W Otwartych zapisach kliknij Dołącz lub wpisz kod w menu i wybierz Zapisz się. Po finale organizator może powtórzyć turniej i zaprosić uczestników. Organizator też zapisuje się osobno. Do startu potrzeba co najmniej 3 graczy. Przed startem możesz się wypisać.",
     ],
     [
       "Format",
@@ -117,7 +117,7 @@ export function guide(data) {
     ],
     [
       "Powtórka",
-      "Po golu z ulti i po zwycięskim punkcie zobaczysz ostatnie dwa odbicia (do 4 s akcji) w zwolnieniu z prędkością i nazwą użytej mocy, także ukryte obiekty. Spacja lub Pomiń oddaje głos. Potrzeba obu graczy, bot zgadza się od razu.",
+      "Po golu z ulti i po zwycięskim punkcie zobaczysz ostatnie dwa odbicia (do 4 s akcji) w zwolnieniu z prędkością i nazwą użytej mocy, także ukryte obiekty. Spacja lub Pomiń oddaje głos. Potrzeba wszystkich graczy, bot zgadza się od razu.",
     ],
     [
       "Rozłączenie",
@@ -129,11 +129,19 @@ export function guide(data) {
     ],
     [
       "CLASSIC",
-      "Przywraca znajdźki, ścianę, wszystkie rundy z szansą 25%, mecz do 7 bez wymogu przewagi i bany ulti. Poziom bota i czułość zostają. W lobby reset działa od razu i zmiana zeruje gotowość.",
+      "Przywraca znajdźki, przeszkody, wszystkie rundy z szansą 25%, mecz do 7 bez wymogu przewagi i bany ulti. Poziom bota i czułość zostają. W lobby reset działa od razu i zmiana zeruje gotowość.",
     ],
     [
       "Statystyki",
       "Porównaj wynik, czas, rekord wymiany i osiągnięcia obu graczy. Mecze z botem liczą się do statystyk i rekordów, Elo zmieniają tylko mecze dwóch profili.",
+    ],
+    [
+      "Debel 2 na 2",
+      "Wybierz tryb w ustawieniach meczu. A1 i A2 bronią lewej strony, B1 i B2 prawej. Możecie się mijać. Przy wspólnym odbiciu wygrywa pierwsza krawędź, potem bliższy środek. Ostatni odbijający zbiera nagrodę, utrudnienia dotyczą obu rywali. Pasek ładuje się dwa razy szybciej.",
+    ],
+    [
+      "Debel · powrót i Elo",
+      "Po 30 s grasz sam lub wybierasz Poddaj mecz po Esc. Partner może wrócić od następnej wymiany. Brak obu graczy oznacza walkower. Para zaczyna od 1000 Elo. Liczą się ukończone mecze czterech kont bez botów.",
     ],
     [
       "Pokój",
@@ -203,7 +211,7 @@ export function guide(data) {
   section("Ulti meczu", [
     [
       "Bany",
-      "Obaj banujecie jednocześnie. Przy konflikcie wybierz inne ulti. Po 20 s serwer banuje losowo. Ruletka pokazuje wspólne ulti wylosowane przez serwer.",
+      "Obaj banujecie jednocześnie. Przy konflikcie wybierz inne ulti. Po 20 s serwer banuje losowo. W singlu ruletka pokazuje wspólne ulti. W deblu liczy się pierwszy ban drużyny, bot pomaga po 15 s. Każdy dostaje inne ulti.",
     ],
     ...data.specials,
   ]);
