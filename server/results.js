@@ -36,7 +36,8 @@ export async function finish(db, players, s) {
   }
   const winner = s.winner ?? Number(s.score[1] > s.score[0]);
   s.winner = winner;
-  if (s.settings.mode === "doubles") {
+  const king = s.settings.mode === "king";
+  if (king || s.settings.mode === "doubles") {
     s.saving = true;
     try {
       const participants = players.map((p, slot) => ({
@@ -47,8 +48,8 @@ export async function finish(db, players, s) {
         team: slot % 2,
         slot,
       }));
-      const change = await db.recordDouble({
-        mode: "doubles",
+      const change = await db[king ? "recordKing" : "recordDouble"]({
+        mode: s.settings.mode,
         participants,
         winner,
         score: s.score,
@@ -61,7 +62,7 @@ export async function finish(db, players, s) {
       });
       s.result = { change };
     } catch (err) {
-      logFailure("Błąd zapisu debla", err);
+      logFailure("Błąd zapisu meczu", err);
       s.result = { error: true };
     } finally {
       s.saving = false;

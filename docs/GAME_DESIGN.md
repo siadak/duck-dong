@@ -237,3 +237,9 @@ GRAJ otwiera wybór trybu. Klasyczny i Debel pozwalają wybrać grę ze znajomym
 Start, kliknięcie na planszy i odliczanie rozpoczynają próbę z jednym życiem. Każde odbicie paletką daje punkt i podnosi prędkość o 6% do 999 km/h. Pełny mur stoi na środku. Działają dash i podkręt z machnięcia, bez ulti i losowych wydarzeń. Spacja lub Enter po próbie pozwala spróbować ponownie.
 
 Serwer oblicza wynik i zapisuje próby. Ranking pokazuje po jednym najlepszym wyniku na konto lub identyfikator gościa w przeglądarce, top 50 i własne miejsce. Rekordy pokazują pierwszą dziesiątkę. Profil zawiera rekord, liczbę prób i maksymalną prędkość.
+
+### Król
+
+Dwóch graczy po lewej stronie dzieli strefę do 40% szerokości. Nie ma botów, ulti, znajdźek ani rund specjalnych. Działają dash i podkręt z machnięcia. Serwis z 55% szerokości leci do losowego gracza, potem do osoby, która straciła punkt. Gra toczy się do 5, 7 lub 11, opcjonalnie z przewagą dwóch.
+
+Paletka z napisem RUCH odbiera piłkę. Traf w ścianę na 70% szerokości między 25% i 75% wysokości. Dopiero odbicie od niej zmienia kolejkę i kolor piłki. Za aut lub ponowny kontakt przed ścianą odpowiada uderzający. Po odbiciu od ściany pudło obciąża gracza w kolejce. Dotknięcie poza kolejką obciąża osobę, która dotknęła piłki. Elo Króla startuje od 1000 z K równym 32 i zmienia się tylko przy dwóch zalogowanych graczach.

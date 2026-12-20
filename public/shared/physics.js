@@ -46,7 +46,7 @@ export function target(p, { x, y }) {
   const half = (LENGTH * p.length) / 2,
     left = p.side ? W - ZONE : 0;
   return {
-    x: clamp(x, left + THICK / 2, left + ZONE - THICK / 2),
+    x: clamp(x, left + THICK / 2, left + (p.zone ?? ZONE) - THICK / 2),
     y: clamp(y, half, (p.height ?? H) - half),
   };
 }
@@ -201,6 +201,8 @@ export function wallBounce(b, oldX, wall, damage = false) {
   if (wall.solid) {
     const edge = wall.x - WALL_WIDTH / 2 - (b.radius ?? R);
     if (b.vx <= 0 || oldX > edge || b.x < edge) return false;
+    if (wall.top != null && (b.y + R < wall.top || b.y - R > wall.bottom))
+      return false;
     b.x = edge;
     b.vx *= -1;
     b.fire = false;
@@ -260,6 +262,7 @@ export function simulate(s, inputs, dt, emit, onHit = () => false, hooks = {}) {
       const oldX = b.x;
       fly(b, h, 1, s.paddles);
       if (wallBounce(b, oldX, s.wall, !b.fake)) {
+        hooks.onWall?.(s, b);
         hooks.endFlight?.(s, b);
         emit("wall", b);
         if (s.wall?.blocks?.length === 0) s.wall = null;
@@ -268,6 +271,11 @@ export function simulate(s, inputs, dt, emit, onHit = () => false, hooks = {}) {
         b.y = clamp(b.y, r, height - r);
         b.vy *= -1;
         emit("wall", b);
+      }
+      if (hooks.adjudicate) {
+        const loser = hooks.adjudicate(s, b, emit);
+        if (loser !== undefined) return 1 - loser;
+        continue;
       }
       if (b.fake) {
         if (b.x < -r || b.x > W + r) b.gone = true;
@@ -341,7 +349,10 @@ export function extrapolateBall(ball, elapsedMs, paddles = [], wall) {
       b.y = 2 * (b.y < r ? r : height - r) - b.y;
       b.vy *= -1;
     }
-    const p = contact(paddles, b, r, before);
+    const p =
+      wall?.top != null
+        ? contact([paddles[0], null, paddles[1]], b, r, before)
+        : contact(paddles, b, r, before);
     if (!p || b.fake) continue;
     const dir = Math.sign(b.vx),
       face = p.x - dir * (THICK / 2 + (b.radius ?? R));

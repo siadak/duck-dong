@@ -69,6 +69,20 @@ export function guide(data) {
       "Obie pary bronią swoich bramek. Każda drużyna banuje jedno ulti, każdy gracz dostaje własną moc.",
     ],
   ]);
+  section("Król", [
+    [
+      "Na zmianę",
+      "Obaj po lewej. Pulsująca paletka z napisem RUCH odbiera piłkę. Traf w środkową połowę ściany. Po odbiciu od niej kolor piłki wskaże drugiego gracza.",
+    ],
+    [
+      "Utrata punktu",
+      "Nie odbił oznacza pudło. Aut za ścianą i Bez ściany obciążają uderzającego. Poza kolejką oznacza, że piłki dotknął niewłaściwy gracz.",
+    ],
+    [
+      "Serwis",
+      "Po stracie punktu odbierasz serwis. Używaj dasha i podkrętu, bez ulti i bonusów. Elo Króla jest oddzielne.",
+    ],
+  ]);
   section("Trening", [
     [
       "Jedno życie",

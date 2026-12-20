@@ -444,7 +444,9 @@ socket.on("state", (s) => {
           : s.winner === side % 2
             ? "Wygrana"
             : "Przegrana") + (s.forfeit ? " walkowerem" : "!"),
-        s.score.join(" : ") + change,
+        s.score.join(" : ") +
+          change +
+          (s.settings.mode === "king" && !s.forfeit ? " · " + s.reason : ""),
         s.cup ? "" : s.bot ? (result ? "Rewanż" : "") : "Wróć do lobby",
         () => {
           socket.emit(s.bot ? "again" : "back");

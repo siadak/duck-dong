@@ -48,7 +48,8 @@ const hints = {
   wall: "Mur i skupiska bloczków na zmianę. Po sekundzie migania piłka może je rozbić.",
   advantage:
     "Po osiągnięciu limitu trzeba prowadzić dwoma punktami. Gra może trwać bez limitu.",
-  limit: "Ile punktów potrzeba do wygranej. Złota piłka daje dwa punkty.",
+  limit:
+    "Ile punktów potrzeba do wygranej. W Królu każde przewinienie daje rywalowi punkt.",
   cupName: "Nazwa widoczna dla uczestników i widzów.",
   capacity: "Limit zapisów od 4 do 32 osób. Start od trzech graczy.",
   cupFormat:

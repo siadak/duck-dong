@@ -40,7 +40,8 @@ const serve = (side, height = H) => [
 ];
 import { newStats, measure, event } from "./stats.js";
 export function game(options = {}) {
-  const training = options?.mode === "training",
+  const king = options?.mode === "king",
+    training = options?.mode === "training",
     doubles = options?.mode === "doubles",
     height = doubles ? DOUBLE_H : H;
   const teams = doubles
@@ -69,6 +70,14 @@ export function game(options = {}) {
       vy: 0,
     };
   });
+  if (king)
+    for (const p of paddles)
+      Object.assign(p, {
+        side: 0,
+        zone: KING_ZONE,
+        x: INSET,
+        y: p.slot ? height * 0.75 : height * 0.25,
+      });
   if (training) {
     teams[1] = [];
     paddles.length = 1;
@@ -80,7 +89,13 @@ export function game(options = {}) {
     starSpawn: bonuses.starDelay(),
     stars: [],
     settings: {
-      ...(training ? { mode: "training" } : doubles ? { mode: "doubles" } : {}),
+      ...(king
+        ? { mode: "king" }
+        : training
+          ? { mode: "training" }
+          : doubles
+            ? { mode: "doubles" }
+            : {}),
       advantage:
         typeof options?.advantage === "boolean"
           ? options.advantage
@@ -94,6 +109,15 @@ export function game(options = {}) {
       limit: LIMITS.includes(options?.limit) ? options.limit : CLASSIC.limit,
       wall: typeof options?.wall === "boolean" ? options.wall : CLASSIC.wall,
       pickups: pickupMode(options?.pickups),
+      ...(king || training
+        ? {
+            wall: false,
+            pickups: "off",
+            rounds: "off",
+            selected: [],
+            special: "off",
+          }
+        : {}),
     },
     effects: [],
     items: [],
@@ -102,9 +126,15 @@ export function game(options = {}) {
     nextId: 0,
     spawn: bonuses.delay(Math.random, options?.pickups),
     round: null,
-    wall: training ? { solid: true, x: W / 2 } : null,
+    wall: king
+      ? { solid: true, x: KING_WALL, top: KING_TOP, bottom: KING_BOTTOM }
+      : training
+        ? { solid: true, x: W / 2 }
+        : null,
     paddles,
-    balls: serve(training ? false : Math.random() < 0.5, height),
+    ...(king
+      ? kingServe(Number(Math.random() < 0.5))
+      : { balls: serve(training ? false : Math.random() < 0.5, height) }),
     score: [0, 0],
     phase: "waiting",
     ticks: 0,
@@ -113,6 +143,12 @@ export function game(options = {}) {
 import { begin, advanceDraft } from "./draft.js";
 export function playersConnected(s) {
   if (s.phase === "waiting") {
+    if (s.settings.mode === "king") {
+      s.phase = "start";
+      s.clicked = [false, false];
+      s.ticks = CLICK_WAIT;
+      return;
+    }
     if (s.settings.mode === "training") {
       s.phase = "start";
       s.clicked = [false];
@@ -130,6 +166,7 @@ export function countdown(s) {
 }
 import { rememberBalls, rewind } from "./rewind.js";
 export function arm(p, s, emit) {
+  if (s?.wall?.solid) return;
   if (p.meter === FULL && !p.armed) {
     const def = specials.get(p.special);
     if (def.instant) {
@@ -206,6 +243,7 @@ export function tick(s, inputs, emit, bot) {
     if (s.ticks && !--s.ticks) s.phase = "play";
     return;
   }
+  if (s.settings.mode === "king") return kingStep(s, inputs, emit);
   if (s.settings.mode === "training") return train(s, inputs, emit);
   rememberBalls(s);
   s.rallyTicks++;
@@ -352,3 +390,10 @@ function train(s, inputs, emit) {
   );
   if (miss !== undefined) s.phase = "over";
 }
+import {
+  KING_ZONE,
+  KING_WALL,
+  KING_TOP,
+  KING_BOTTOM,
+} from "../public/shared/config.js";
+import { kingServe, kingStep } from "./king.js";

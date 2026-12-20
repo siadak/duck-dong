@@ -2455,3 +2455,13 @@ section.doubles:has(#replay:not([hidden])) {
 #solo div {
   font-size: 10px;
 }
+#setup[data-mode="king"] :is(#tabs, #selection, #classic),
+#setup[data-mode="king"] .fields > label:not(:has(#limit, #advantage)) {
+  display: none;
+}
+#setup[data-mode="king"] .setupActions {
+  grid-template-columns: 1fr 1fr;
+}
+#setup[data-mode="king"] .fields {
+  padding-block: 14px;
+}

@@ -62,6 +62,30 @@ for (const mode of ["memory", "postgres"])
       );
       assert.equal(report.rows.filter((r) => r.own).length, 1);
       const p = await db.register("Gracz", key, "hash");
+      const king = {
+        mode: "king",
+        participants: [
+          { id: p.id, team: 0, nick: p.nick },
+          { id: randomUUID(), team: 1, nick: "B" },
+        ],
+        score: [7, 1],
+        winner: 0,
+        settings: { stats: { longest: 13 } },
+      };
+      assert.equal(await db.recordKing(king), 16);
+      assert.equal((await db.kingRating(p.id)).elo, 1016);
+      assert.equal((await db.find(key)).elo, 1000);
+      assert.equal((await db.kingHistory(p.id)).length, 1);
+      assert.ok((await db.kings(true)).some((r) => r.longest === 13));
+      king.participants[1].id = null;
+      assert.equal(await db.recordKing(king), null);
+      assert.deepEqual(await db.kingStats(p.id), {
+        wins: 2,
+        losses: 0,
+        longest: 13,
+        elo: 1016,
+      });
+      assert.equal((await db.kingRating(p.id)).elo, 1016);
       assert.equal(p.elo, 1000);
       assert.equal(await db.register("Gracz", key, "hash"), undefined);
       assert.equal((await db.find(key)).id, p.id);
