@@ -374,13 +374,12 @@ export function tick(s, inputs, emit, bot) {
 import { wins } from "../public/shared/score.js";
 import { nextObstacle } from "../public/shared/blocks.js";
 import { TRAINING_MAX, GAIN, RECORD_NOTICE } from "../public/shared/config.js";
+import { wallShot } from "./wall-shot.js";
 function train(s, inputs, emit) {
   if (s.recordNotice) s.recordNotice--;
   const miss = simulate(s, inputs, 1 / HZ, emit, (b, p, incoming) => {
     const speed = Math.min(TRAINING_MAX, incoming * GAIN);
-    const factor = speed / Math.hypot(b.vx, b.vy);
-    b.vx *= factor;
-    b.vy *= factor;
+    wallShot(s, b, p, speed);
     s.score[0]++;
     if (s.score[0] === s.best + 1) s.recordNotice = RECORD_NOTICE;
     s.stats.longest = s.score[0];
