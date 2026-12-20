@@ -258,4 +258,5 @@ export const KING_ZONE = W * 0.4,
   KING_WALL = W * 0.7,
   KING_TOP = H * 0.25,
   KING_BOTTOM = H * 0.75,
-  KING_CUE = HZ;
+  KING_CUE = HZ,
+  KING_NOTICE = 2 * HZ;

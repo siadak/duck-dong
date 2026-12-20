@@ -27,6 +27,19 @@ export function memory() {
         .filter((m) => m.participants.some((p) => p.id === id))
         .slice(0, RECENT);
     },
+    async kingRecords() {
+      const rows = new Map();
+      for (const m of kingGames)
+        m.participants.forEach(({ id, nick }, slot) => {
+          if (!id) return;
+          const r = rows.get(id) ?? { id, nick, longest: 0, speed: 0 };
+          const { stats } = m.settings;
+          r.longest = Math.max(r.longest, stats.longest);
+          r.speed = Math.max(r.speed, stats.sides?.[slot]?.speed ?? 0);
+          rows.set(id, r);
+        });
+      return [...rows.values()];
+    },
     async kingStats(id) {
       const games = kingGames.filter((m) =>
         m.participants.some((p) => p.id === id),
@@ -37,6 +50,7 @@ export function memory() {
       return {
         wins,
         losses: games.length - wins,
+        speed: (await this.kingRecords()).find((r) => r.id === id)?.speed ?? 0,
         longest: games.reduce(
           (n, m) => Math.max(n, m.settings.stats.longest),
           0,

@@ -205,7 +205,9 @@ export function skipReplay(s, side) {
   s.replay.skipped[side] = true;
   if (s.replay.skipped.every(Boolean)) delete s.replay;
 }
+import { fadeKingRecords } from "./king-records.js";
 export function tick(s, inputs, emit, bot) {
+  if (s.kingBoard) fadeKingRecords(s.kingBoard);
   if (s.replay) {
     if (!--s.replay.ticks) delete s.replay;
     return;
