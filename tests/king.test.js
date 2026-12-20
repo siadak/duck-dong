@@ -141,6 +141,7 @@ test("Król — rekordy wymiany obu graczy, prędkość tylko strzelca", () => {
   assert.equal(global.speed.nick, "Bob");
   step(s, 49, s.paddles[0].y, -START);
   assert.equal(global.longest.value, 1);
+  assert.equal(global.longest.nick, "Ada + Bob");
   assert.ok(personal.every((p) => p.longest === 1 && p.longestNotice > 0));
   assert.equal(personal[1].speed, 20);
   assert.equal(personal[0].speed, s.stats.sides[0].speed);
@@ -187,4 +188,74 @@ test("Muzyka Króla tylko przy odliczaniu, grze i przerwie, również w końców
   assert.equal(mode("waiting"), "lobby");
   assert.equal(mode("over"), "menu");
   assert.equal(mode("start"), "normal");
+});
+
+import { loadKingBoard } from "../server/king-records.js";
+import { reflect, extrapolateBall } from "../public/shared/physics.js";
+
+test("Król — start po 3 s bez rekordów, spóźniona odpowiedź jest ignorowana", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const s = game({ mode: "king" });
+  playersConnected(s);
+  const players = [
+    { id: "a", nick: "Ada" },
+    { id: "b", nick: "Bob" },
+  ];
+  const logs = [];
+  let resolve;
+  const db = {
+    kingRecords: () =>
+      new Promise((done) => {
+        resolve = done;
+      }),
+  };
+  const loaded = loadKingBoard(db, players, (_, e) => logs.push(e.code)).then(
+    (board) => {
+      s.kingBoard = board;
+    },
+  );
+  t.mock.timers.tick(2999);
+  await Promise.resolve();
+  assert.equal(s.kingBoard, undefined);
+  t.mock.timers.tick(1);
+  await loaded;
+  assert.deepEqual(logs, ["ETIMEDOUT"]);
+  assert.equal(s.kingBoard, null);
+  s.clicked = [true, true];
+  tick(s, s.paddles, () => {});
+  assert.equal(s.phase, "count");
+  resolve([{ id: "a", nick: "Ada", longest: 100, speed: 130 }]);
+  await new Promise((done) => setImmediate(done));
+  assert.equal(s.kingBoard, null);
+});
+
+for (const burst of [false, true])
+  test(
+    "Król — limit zatrzymania i ekstrapolacja " +
+      (burst ? "po dashu" : "przy 130 km/h"),
+    () => {
+      const s = king(),
+        p = s.paddles[0];
+      p.dashHit = burst ? 0.15 : 0;
+      Object.assign(s.balls[0], { x: 49, y: p.y, vx: -MAX, vy: 0, stop: 0 });
+      let atHit;
+      tick(s, structuredClone(s.paddles), (type, b) => {
+        if (type === "hit" || type === "dashHit") atHit = b.stop;
+      });
+      assert.equal(atHit, burst ? 60 : 40);
+      const b = s.balls[0];
+      assert.ok(b.stop > 0 && b.stop <= atHit);
+      assert.equal(extrapolateBall(b, b.stop, s.paddles, s.wall).x, b.x);
+      assert.ok(extrapolateBall(b, b.stop + 5, s.paddles, s.wall).x > b.x);
+    },
+  );
+test("Klasyczny — zachowuje 120 ms przy MAX i 140 ms po zwykłym dashu", () => {
+  const p = game().paddles[0],
+    b = { vx: -MAX, vy: 0, y: p.y };
+  reflect(b, p);
+  assert.equal(b.stop, 120);
+  p.dashHit = 0.15;
+  b.vx = -START;
+  reflect(b, p);
+  assert.equal(b.stop, 140);
 });

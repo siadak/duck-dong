@@ -1077,13 +1077,18 @@ function drawKing(s, t) {
       text(own + " · " + ownValue, 16, color);
       text(world + " · " + worldValue, 31);
     }
-    text(global?.nick ?? "—", unit ? 61 : 44, "#ffc967");
+    const owner = global?.nick ?? "—";
+    if (!unit && owner.length > 16 && owner.includes(" + ")) {
+      const [a, b] = owner.split(" + ");
+      text(a, 43, "#ffc967");
+      text(b, 54, "#ffc967");
+    } else text(owner, unit ? 61 : 44, "#ffc967");
     const mine = personal?.[key + "Notice"];
     if (mine || global?.notice) {
       const showGlobal = global?.notice && (!mine || global.notice > HZ);
       text(
         showGlobal ? "REKORD OGÓLNY!" : "NOWY REKORD!",
-        unit ? 74 : 60,
+        unit ? 74 : 67,
         showGlobal ? "#ffe05c" : "#62ffcb",
       );
     }

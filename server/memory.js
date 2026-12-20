@@ -34,7 +34,13 @@ export function memory() {
           if (!id) return;
           const r = rows.get(id) ?? { id, nick, longest: 0, speed: 0 };
           const { stats } = m.settings;
-          r.longest = Math.max(r.longest, stats.longest);
+          if (stats.longest >= r.longest) {
+            r.longest = stats.longest;
+            r.owners = m.participants
+              .filter((p) => p.id)
+              .map((p) => p.nick)
+              .join(" + ");
+          }
           r.speed = Math.max(r.speed, stats.sides?.[slot]?.speed ?? 0);
           rows.set(id, r);
         });
