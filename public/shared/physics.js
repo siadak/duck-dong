@@ -187,8 +187,10 @@ export function reflect(b, p, rival) {
   b.vy = speed * Math.sin(angle);
   b.stop = hitstop(speed, burst);
 }
+import { bounceBlock } from "./blocks.js";
 export function wallBounce(b, oldX, wall, damage = false) {
   if (!wall || wall.warn) return false;
+  if (wall.blocks) return bounceBlock(b, wall, b.radius ?? R, damage);
   const r = b.radius ?? R,
     dir = Math.sign(b.vx);
   const face = W / 2 - dir * (r + WALL_WIDTH / 2);
@@ -243,6 +245,7 @@ export function simulate(s, inputs, dt, emit, onHit = () => false, hooks = {}) {
       if (wallBounce(b, oldX, s.wall, !b.fake)) {
         hooks.endFlight?.(s, b);
         emit("wall", b);
+        if (s.wall?.blocks?.length === 0) s.wall = null;
       }
       if (b.y < r || b.y > H - r) {
         b.y = clamp(b.y, r, H - r);
@@ -302,6 +305,7 @@ export function reconcile(predicted, actual, atSend) {
 
 // Stop at the visible paddle until the server confirms the bounce.
 export function extrapolateBall(ball, elapsedMs, paddles = [], wall) {
+  if (wall?.blocks) wall = { ...wall, blocks: [...wall.blocks] };
   const r = ball.radius ?? R;
   const elapsed = clamp(elapsedMs, 0, EXTRAPOLATION_MS);
   const dt = Math.max(0, elapsed - ball.stop) / 1000;
@@ -313,7 +317,7 @@ export function extrapolateBall(ball, elapsedMs, paddles = [], wall) {
   for (let i = 0; i < n; i++) {
     const before = b.x;
     fly(b, dt / n, 1, paddles);
-    wallBounce(b, before, wall);
+    wallBounce(b, before, wall, !!wall?.blocks && !b.fake);
     if (b.y < r || b.y > H - r) {
       b.y = 2 * (b.y < r ? r : H - r) - b.y;
       b.vy *= -1;

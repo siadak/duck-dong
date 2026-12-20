@@ -110,7 +110,7 @@ function rules(settings) {
       (pickupMode(settings.pickups) === "off"
         ? "wył."
         : pickupMode(settings.pickups)),
-    "Ściana " + (settings.wall ? "wł." : "wył."),
+    "Przeszkody co 3 punkty " + (settings.wall ? "wł." : "wył."),
   ].join(" · ");
 }
 toggle($("#sound"));

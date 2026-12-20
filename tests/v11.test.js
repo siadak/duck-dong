@@ -36,3 +36,44 @@ test("krótka piłka wraca do serwisu", () => {
   assert.equal(b.x, x);
   assert.equal(b.stop, 750);
 });
+import { nextObstacle, obstacles, distance } from "../public/shared/blocks.js";
+import { wallBounce } from "../public/shared/physics.js";
+import {
+  W,
+  H,
+  WALL_WIDTH as w,
+  BLOCK_HEIGHT as h,
+} from "../public/shared/config.js";
+test("500 losowań przeszkód i naprzemienność", () => {
+  let n = 123;
+  const rand = () => (n = (n * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 500; i++) {
+    const { blocks } = obstacles(rand);
+    assert.equal(blocks.length, 18);
+    blocks.forEach(({ x, y }, k) => {
+      assert.ok(
+        (k < 9 ? x : W - x) >= 160 + w / 2 &&
+          (k < 9 ? x : W - x) <= 400 - w / 2,
+      );
+      assert.ok(y >= 20 + h / 2 && y <= H - 20 - h / 2);
+      assert.ok(distance({ x, y }, 400, 225) >= 40);
+      for (const a of blocks.slice(0, k - (k % 3)))
+        assert.ok(
+          Math.hypot(
+            Math.max(0, Math.abs(x - a.x) - w),
+            Math.max(0, Math.abs(y - a.y) - h),
+          ) >= 30,
+        );
+    });
+  }
+  const s = {};
+  const wall = nextObstacle(s, () => 0);
+  assert.ok(nextObstacle(s).bricks);
+  assert.ok(nextObstacle(s).blocks);
+  wall.warn = 0;
+  const b = { ...wall.blocks[0], vx: 100 };
+  b.x -= 5;
+  assert.ok(wallBounce(b, b.x - 1, wall, true));
+  assert.equal(wall.blocks.length, 17);
+  assert.equal(b.vx, -100);
+});

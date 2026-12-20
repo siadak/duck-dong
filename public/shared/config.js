@@ -241,3 +241,8 @@ export const ROOM_LENGTH = 4,
     "SIUR",
     "ZUPA",
   ];
+export const BLOCK_HEIGHT = H / BRICKS,
+  CLUSTER_GAP = 30,
+  SERVE_GAP = 40,
+  EDGE_GAP = 20,
+  GOAL_GAP = W * 0.2;

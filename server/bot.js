@@ -27,7 +27,8 @@ export function makeBot(level) {
   };
 }
 export function intercept(ball, p, wall, paddles = [null, p]) {
-  if (ball.vx <= 0 && (!wall || ball.x < W / 2)) return;
+  if (wall?.blocks) wall = { ...wall, blocks: [...wall.blocks] };
+  if (!wall?.blocks && ball.vx <= 0 && (!wall || ball.x < W / 2)) return;
   const b = { ...ball },
     r = b.radius ?? R,
     face = p.x - r - THICK / 2;
@@ -38,8 +39,15 @@ export function intercept(ball, p, wall, paddles = [null, p]) {
     const old = b.x;
     fly(b, 1 / HZ, 1, paddles);
     if (i >= (wall?.warn ?? 0))
-      wallBounce(b, old, wall && { bricks: wall.bricks });
-    if (b.vx < 0 && b.x < W / 2) return;
+      wallBounce(
+        b,
+        old,
+        wall?.blocks
+          ? { blocks: wall.blocks }
+          : wall && { bricks: wall.bricks },
+        !!wall?.blocks,
+      );
+    if (!wall?.blocks && b.vx < 0 && b.x < W / 2) return;
     if (b.y < r || b.y > H - r) {
       b.y = 2 * (b.y < r ? r : H - r) - b.y;
       b.vy *= -1;

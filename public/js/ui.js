@@ -45,7 +45,7 @@ const hints = {
     "Wybierz pulę rund. Losowe ustala trzy na mecz, a pusta lista wyłącza rundy.",
   frequency:
     "Po punkcie szansa wynosi 12, 25, 40 lub 60%. Tylko CHAOS dopuszcza kolejne rundy specjalne i piłkę meczową.",
-  wall: "Co trzy punkty pojawia się ściana z cegieł. Piłka rozbija cegły.",
+  wall: "Mur i skupiska bloczków na zmianę. Po sekundzie migania piłka może je rozbić.",
   advantage:
     "Po osiągnięciu limitu trzeba prowadzić dwoma punktami. Gra może trwać bez limitu.",
   limit: "Ile punktów potrzeba do wygranej. Złota piłka daje dwa punkty.",

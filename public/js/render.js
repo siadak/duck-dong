@@ -357,17 +357,28 @@ export function draw(s, t) {
     s.phase === "play" &&
     (!s.wall.warn || Math.floor(t / BLINK) % 2)
   ) {
-    const h = HEIGHT / s.wall.bricks.length;
-    s.wall.bricks.forEach((hp, i) => {
-      if (hp)
+    if (s.wall.blocks)
+      for (const b of s.wall.blocks)
         rect(
-          WIDTH / 2 - 3,
-          i * h,
-          6,
-          h - 1,
+          (b.x - WALL_WIDTH / 2) * scale,
+          (b.y - BLOCK_HEIGHT / 2) * scale,
+          WALL_WIDTH * scale,
+          BLOCK_HEIGHT * scale - 1,
           s.wall.warn ? "#ffdb58" : "#ff9572",
         );
-    });
+    else {
+      const h = HEIGHT / s.wall.bricks.length;
+      s.wall.bricks.forEach((hp, i) => {
+        if (hp)
+          rect(
+            WIDTH / 2 - 3,
+            i * h,
+            6,
+            h - 1,
+            s.wall.warn ? "#ffdb58" : "#ff9572",
+          );
+      });
+    }
   }
   for (const p of s.paddles)
     if (p.hurricane) {
@@ -805,3 +816,4 @@ function veil(s, t) {
   }
   c.restore();
 }
+import { WALL_WIDTH, BLOCK_HEIGHT } from "../shared/config.js";

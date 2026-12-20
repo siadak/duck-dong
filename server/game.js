@@ -249,7 +249,7 @@ export function tick(s, inputs, emit, bot) {
     s.phase !== "over" &&
     (s.score[0] + s.score[1]) % WALL_EVERY === 0
   ) {
-    s.wall = { warn: WALL_WARN, bricks: Array(BRICKS).fill(1) };
+    s.wall = nextObstacle(s);
   }
   const reason = s.phase === "over" ? "final" : fromUlti ? "ulti" : null;
   if (reason)
@@ -271,3 +271,4 @@ export function tick(s, inputs, emit, bot) {
   });
 }
 import { wins } from "../public/shared/score.js";
+import { nextObstacle } from "../public/shared/blocks.js";

@@ -225,10 +225,10 @@ export function guide(data) {
     ],
     ...data.rounds,
   ]);
-  section("Ściana z cegieł", [
+  section("Przeszkody", [
     [
       "Co 3 punkty",
-      "Po sekundzie migania ściana odbija piłkę do końca wymiany. Trafienie wybija cegłę, a na styku dwie. Celuj w otwory.",
+      "Na zmianę mur i trzy skupiska po trzy bloczki na połowę. Paletki przenikają bloczki. Po sekundzie migania ściana odbija piłkę do końca wymiany. Trafienie wybija cegłę, a na styku dwie. Celuj w otwory.",
     ],
   ]);
   for (const b of document.querySelectorAll(".help"))

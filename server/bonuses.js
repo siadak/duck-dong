@@ -87,6 +87,7 @@ export function advanceBonuses(s) {
   s.stars = s.stars.filter((i) => i.expires > s.time);
   s.items = s.items.filter((i) => i.expires == null || i.expires > s.time);
   const space = (a) =>
+    !s.wall?.blocks?.some((b) => distance(b, a.x, a.y) < ITEM_RADIUS) &&
     ![...s.items, ...s.stars].some(
       (i) => Math.hypot(i.x - a.x, i.y - a.y) < 2 * ITEM_RADIUS,
     );
@@ -135,3 +136,4 @@ export function collect(s, b, emit) {
     emit("bonus", { name, description, side, collector: b.last });
   }
 }
+import { distance } from "../public/shared/blocks.js";
