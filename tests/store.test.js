@@ -70,19 +70,29 @@ for (const mode of ["memory", "postgres"])
         ],
         score: [7, 1],
         winner: 0,
-        settings: { stats: { longest: 13 } },
+        settings: {
+          stats: { longest: 13, sides: [{ speed: 92 }, { speed: 121 }] },
+        },
       };
       assert.equal(await db.recordKing(king), 16);
       assert.equal((await db.kingRating(p.id)).elo, 1016);
       assert.equal((await db.find(key)).elo, 1000);
       assert.equal((await db.kingHistory(p.id)).length, 1);
       assert.ok((await db.kings(true)).some((r) => r.longest === 13));
+      const other = king.participants[1].id;
+      const initial = await db.kingRecords([p.id, other]);
+      assert.equal(initial.find((r) => r.id === other).speed, 121);
+      assert.equal(initial.find((r) => r.id === p.id).speed, 92);
       king.participants[1].id = null;
+      king.settings.stats.sides = [{ speed: 107 }, { speed: 210 }];
+      const previous = king.settings.stats.longest;
+      king.settings.stats.longest = previous - 1;
       assert.equal(await db.recordKing(king), null);
       assert.deepEqual(await db.kingStats(p.id), {
         wins: 2,
         losses: 0,
         longest: 13,
+        speed: 107,
         elo: 1016,
       });
       assert.equal((await db.kingRating(p.id)).elo, 1016);

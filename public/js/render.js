@@ -1017,7 +1017,7 @@ function drawKing(s, t) {
   rect(x, 0, WIDTH - x, HEIGHT, "#06051d99");
   rect(x - w / 2, top, w, bottom - top, "#f7f4ff");
   for (let y = 0; y < HEIGHT; y += 8) rect(x - 1, y, 2, 4, "#9989bb80");
-  label("AUT", 410, 29, 8, "#a399c1");
+  label("AUT", 409, 14, 7, "#a399c1", 100);
   s.paddles.forEach((p, i) => {
     const px = p.x * scale,
       py = (p.y - LENGTH / 2) * scale,
@@ -1041,8 +1041,8 @@ function drawKing(s, t) {
           color,
         );
     }
-    label(s.names[i], 410, 65 + 98 * i, 8, color, 134);
-    label(s.score[i], 410, 102 + 98 * i, 21, color, 90);
+    label(s.names[i], 396, 34 + 22 * i, 8, color, 99);
+    label(s.score[i], 460, 36 + 22 * i, 13, color, 32);
   });
   drawWallBall(s, s.balls[0], active);
   if (s.viewer === s.turn) {
@@ -1057,11 +1057,44 @@ function drawKing(s, t) {
     rect(53, 114, 234, 37, "#16142f");
     label(s.reason, 170, 138, 12, "white", 223);
   }
-  label(
-    kmh(Math.hypot(s.balls[0].vx, s.balls[0].vy)) + " km/h",
-    410,
-    246,
-    8,
-    "white",
+  const speed = kmh(Math.hypot(s.balls[0].vx, s.balls[0].vy));
+  const personal = s.kingBoard?.personal[s.viewer];
+  function record(key, y, title, own, world, unit) {
+    const global = s.kingBoard?.global[key];
+    const text = (v, dy, color = "#dedaf5", size = 7) =>
+      label(v, 409, y + dy, size, color, 132);
+    rect(345, y - 15, 128, 1, "#484465");
+    text(title, 1, "white", 9);
+    const color = colors[s.viewer] ?? "#dedaf5";
+    const ownValue = personal ? personal[key] + unit : "—",
+      worldValue = global ? global.value + unit : "—";
+    if (unit) {
+      text(own, 14, color);
+      text(ownValue, 25, color);
+      text(world, 38);
+      text(worldValue, 49);
+    } else {
+      text(own + " · " + ownValue, 16, color);
+      text(world + " · " + worldValue, 31);
+    }
+    text(global?.nick ?? "—", unit ? 61 : 44, "#ffc967");
+    const mine = personal?.[key + "Notice"];
+    if (mine || global?.notice) {
+      const showGlobal = global?.notice && (!mine || global.notice > HZ);
+      text(
+        showGlobal ? "REKORD OGÓLNY!" : "NOWY REKORD!",
+        unit ? 74 : 60,
+        showGlobal ? "#ffe05c" : "#62ffcb",
+      );
+    }
+  }
+  record(
+    "longest",
+    82,
+    "Wymiana · " + (s.kingRally ?? 0),
+    "Twój rekord",
+    "Rekord",
+    "",
   );
+  record("speed", 176, speed + " km/h", "Twoja maks.", "Maks. ogólna", " km/h");
 }

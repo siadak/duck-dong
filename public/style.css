@@ -2465,3 +2465,9 @@ section.doubles:has(#replay:not([hidden])) {
 #setup[data-mode="king"] .fields {
   padding-block: 14px;
 }
+#setup[data-mode="king"] .fields > label:has(#advantage) {
+  grid-template-columns: auto auto;
+  justify-content: end;
+  column-gap: 9px;
+  text-align: right;
+}

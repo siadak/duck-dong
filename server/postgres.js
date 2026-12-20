@@ -99,6 +99,21 @@ CREATE TABLE IF NOT EXISTS doubles_matches(id uuid primary key,data jsonb not nu
         )
       ).rows.map((r) => ({ ...r.data, created_at: r.created_at }));
     },
+    async kingRecords(ids = []) {
+      return (
+        await query(
+          `with best as (
+ select p->>'id' as id,(array_agg(p->>'nick' order by created_at desc))[1] as nick,
+ max((data#>>'{settings,stats,longest}')::int) as longest,
+ coalesce(max((data#>'{settings,stats,sides}'->(slot::int-1)->>'speed')::int),0) as speed
+ from king_matches cross join lateral jsonb_array_elements(data->'participants') with ordinality as players(p,slot)
+ where p->>'id' is not null group by p->>'id'
+ ), ranked as (select *,row_number() over(order by longest desc,id) as l,row_number() over(order by speed desc,id) as v from best)
+ select id,nick,longest,speed from ranked where l<=10 or v<=10 or id=any($1::text[])`,
+          [ids],
+        )
+      ).rows;
+    },
     async kingStats(id) {
       const { matches, wins, longest } = await one(
         `select count(*)::int as matches,count(*) filter(where data->'participants'->((data->>'winner')::int)->>'id'=$1)::int as wins,coalesce(max((data->'settings'->'stats'->>'longest')::int),0) as longest from king_matches where data->'participants' @> $2::jsonb`,
@@ -109,6 +124,8 @@ CREATE TABLE IF NOT EXISTS doubles_matches(id uuid primary key,data jsonb not nu
         wins,
         losses: matches - wins,
         longest,
+        speed:
+          (await this.kingRecords([id])).find((r) => r.id === id)?.speed ?? 0,
         elo: (await this.kingRating(id))?.elo ?? INITIAL_ELO,
       };
     },

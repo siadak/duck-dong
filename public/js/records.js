@@ -52,6 +52,7 @@ export async function records(kind, mode = "classic") {
         row(["Król · mecze", k.wins + k.losses]);
         row(["Wygrane / przegrane", k.wins + " / " + k.losses]);
         row(["Najdłuższa wymiana", k.longest]);
+        row(["Maks. prędkość", k.speed + " km/h"]);
         row(["Elo Króla", k.elo]);
       } else {
         const solo = await trainingReport();
@@ -65,7 +66,11 @@ export async function records(kind, mode = "classic") {
     if (mode === "king") {
       const history = kind === "history";
       const rows = await api(
-        history ? "/king-history" : "/kings?best=" + Number(kind === "best"),
+        history
+          ? "/king-history"
+          : kind === "best"
+            ? "/king-records"
+            : "/kings",
       );
       if (request !== tabs.request) return;
       const table = document.createElement("table");
@@ -73,6 +78,23 @@ export async function records(kind, mode = "classic") {
         const tr = table.insertRow();
         if (own) tr.className = "own";
         for (const v of values) tr.insertCell().append(v);
+      }
+      if (kind === "best") {
+        line(["#", "Wymiana", "Odbicia", "Maks. prędkość", "km/h"]);
+        const n = Math.max(rows.longest.length, rows.speed.length);
+        for (let i = 0; i < n; i++) {
+          const a = rows.longest[i],
+            b = rows.speed[i];
+          line([
+            i + 1,
+            a?.nick ?? "—",
+            a?.value ?? "—",
+            b?.nick ?? "—",
+            b?.value ?? "—",
+          ]);
+        }
+        if (!n) line(["Brak rekordów"]);
+        return box.replaceChildren(table);
       }
       if (history) {
         line(["Data", "Rywal", "Wynik", "Seria", "Elo"]);

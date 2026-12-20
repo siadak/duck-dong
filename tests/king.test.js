@@ -123,3 +123,68 @@ test("Król — zwykła wymiana zmienia kolejkę dopiero na ścianie", () => {
   assert.equal(s.stats.rally, 2);
   assert.deepEqual(s.score, [0, 0]);
 });
+
+import { kingBoard, kingLeaders } from "../server/king-records.js";
+import { musicMode } from "../public/js/music-mode.js";
+
+test("Król — rekordy wymiany obu graczy, prędkość tylko strzelca", () => {
+  const s = king();
+  const players = [
+    { id: "a", nick: "Ada" },
+    { id: "b", nick: "Bob" },
+  ];
+  const rows = [
+    { ...players[0], longest: 0, speed: 0 },
+    { ...players[1], longest: 0, speed: 20 },
+  ];
+  const { personal, global } = (s.kingBoard = kingBoard(rows, players));
+  assert.equal(global.speed.nick, "Bob");
+  step(s, 49, s.paddles[0].y, -START);
+  assert.equal(global.longest.value, 1);
+  assert.ok(personal.every((p) => p.longest === 1 && p.longestNotice > 0));
+  assert.equal(personal[1].speed, 20);
+  assert.equal(personal[0].speed, s.stats.sides[0].speed);
+  assert.equal(global.speed.nick, "Ada");
+  assert.ok(
+    global.speed.notice && personal[0].speedNotice && global.longest.notice,
+  );
+  assert.equal(personal[1].speedNotice, undefined);
+  step(s, 551, 225, 400);
+  step(s, 49, s.paddles[1].y, -MAX);
+  assert.equal(global.speed.nick, "Bob");
+  assert.equal(global.speed.value, s.stats.sides[1].speed);
+  assert.equal(global.longest.value, 2);
+});
+test("Król — gość bez rekordu, osobiste wyniki nie nadpisują wyższych ogólnych", () => {
+  const s = king();
+  const rows = [
+    { id: "a", nick: "A", longest: 10, speed: 55 },
+    { id: "b", nick: "B", longest: 3, speed: 130 },
+  ];
+  const { personal, global } = (s.kingBoard = kingBoard(rows, [
+    { nick: "Gość" },
+    { id: "c", nick: "C" },
+  ]));
+  assert.equal(personal[0], null);
+  assert.equal(kingLeaders(rows, "speed")[0].id, "b");
+  assert.equal(global.longest.nick, "A");
+  step(s, 49, s.paddles[0].y, -MAX);
+  assert.equal(global.speed.value, 130);
+  assert.equal(global.speed.notice, undefined);
+  assert.ok(personal[1].longestNotice);
+  assert.equal(personal[1].speed, 0);
+});
+test("Muzyka Króla tylko przy odliczaniu, grze i przerwie, również w końcówce", () => {
+  const mode = (phase, score = [0, 0], mode = "king") =>
+    musicMode({ phase, score, settings: { mode, limit: 7 } });
+  for (const phase of ["count", "play", "break"]) {
+    assert.equal(mode(phase), "king");
+    assert.equal(mode(phase, [5, 5]), "king-close");
+    assert.equal(mode(phase, [5, 6]), "king-point");
+    for (const other of ["classic", "training", "doubles"])
+      assert.equal(mode(phase, [0, 0], other), "normal");
+  }
+  assert.equal(mode("waiting"), "lobby");
+  assert.equal(mode("over"), "menu");
+  assert.equal(mode("start"), "normal");
+});

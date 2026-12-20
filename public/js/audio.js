@@ -57,6 +57,13 @@ export function play(type, speed = 0) {
 }
 
 const themes = {
+  king: {
+    step: 30000 / 156,
+    notes: [
+      74, 69, 65, 69, 72, 69, 77, 76, 74, 0, 70, 65, 69, 70, 72, 74, 67, 70, 74,
+      77, 79, 77, 74, 70, 69, 73, 76, 81, 79, 76, 73, 69,
+    ],
+  },
   menu: {
     step: 410,
     notes: [
@@ -98,8 +105,11 @@ function musicStep() {
   const bar = beat % 8 === 0;
   if (bar) theme = pending;
   const lobby = theme === "lobby",
-    close = theme === "point" || theme === "close";
-  const { step, notes } = theme === "menu" ? themes.menu : themes.match;
+    king = theme.startsWith("king"),
+    point = theme.endsWith("point"),
+    close = point || theme.endsWith("close");
+  const { step, notes } =
+    theme === "menu" ? themes.menu : king ? themes.king : themes.match;
   const interval = step / (lobby ? 0.85 : close ? 1.09 : 1);
   const note = notes[beat % notes.length];
   if (ctx.state === "running") {
@@ -119,7 +129,19 @@ function musicStep() {
       );
     }
     if (close && beat % 2 === 0) tone(120, "sine", 0.009, 0.14, 0.006, 44);
-    if (theme === "point" && bar)
+    if (king) {
+      const root = [38, 34, 31, 33][Math.floor(beat / 8) % 4];
+      tone(
+        440 * 2 ** ((root - 69) / 12),
+        "triangle",
+        beat % 2 ? 0.023 : 0.036,
+        0.18,
+        0.006,
+      );
+      if (beat % 2 === 0) drum(0.043, bus);
+      if (close || beat % 2) noise(0.056, 6800, 0.021, bus);
+    }
+    if (point && bar)
       tone(
         110 * 2 ** ((note - 57) / 12),
         "sine",
@@ -160,7 +182,10 @@ function refresh() {
 export function soundtrack(next) {
   if (next === pending) return;
   pending = next;
-  if ([theme, next].some((v) => v === "menu" || v === "lobby")) {
+  if (
+    theme.startsWith("king") !== next.startsWith("king") ||
+    [theme, next].some((v) => v === "menu" || v === "lobby")
+  ) {
     theme = next;
     beat = 0;
     refresh();
@@ -179,7 +204,7 @@ export function musicControl(button) {
     document.addEventListener(event, unlock, { once: true });
 }
 import { INTRO, IMPACT, HZ } from "../shared/config.js";
-function drum(level) {
+function drum(level, out = ctx.destination) {
   const t = ctx.currentTime,
     osc = ctx.createOscillator(),
     gain = ctx.createGain();
@@ -187,11 +212,11 @@ function drum(level) {
   osc.frequency.exponentialRampToValueAtTime(44, t + 0.12);
   gain.gain.setValueAtTime(level, t);
   gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.38);
-  osc.connect(gain).connect(ctx.destination);
+  osc.connect(gain).connect(out);
   osc.start(t);
   osc.stop(t + 0.4);
 }
-function noise(length, frequency, level) {
+function noise(length, frequency, level, out = ctx.destination) {
   const t = ctx.currentTime,
     source = ctx.createBufferSource(),
     filter = ctx.createBiquadFilter(),
@@ -208,7 +233,7 @@ function noise(length, frequency, level) {
   filter.frequency.value = frequency;
   gain.gain.setValueAtTime(level, t);
   gain.gain.exponentialRampToValueAtTime(0.0001, t + length);
-  source.connect(filter).connect(gain).connect(ctx.destination);
+  source.connect(filter).connect(gain).connect(out);
   source.start();
 }
 export function percussion(s, prev, count) {

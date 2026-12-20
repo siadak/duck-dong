@@ -100,6 +100,12 @@ export function authRoutes(app, db) {
     const user = bearer(req) ? await resolve(bearer(req)) : null;
     res.json(await db.training(trainingKey(user?.id, req.body?.guest)));
   });
+  app.get("/king-records", async (req, res) => {
+    const rows = await db.kingRecords();
+    const top = (key) =>
+      kingLeaders(rows, key).map((r) => ({ nick: r.nick, value: r[key] }));
+    res.json({ longest: top("longest"), speed: top("speed") });
+  });
   app.get("/kings", async (req, res) =>
     res.json(await db.kings(req.query.best === "1")),
   );
@@ -180,4 +186,5 @@ export function authRoutes(app, db) {
   return { resolve, authenticated };
 }
 import { doubleStats } from "./pairs.js";
+import { kingLeaders } from "./king-records.js";
 import { trainingKey } from "./training.js";

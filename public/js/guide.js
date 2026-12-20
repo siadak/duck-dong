@@ -82,6 +82,10 @@ export function guide(data) {
       "Serwis",
       "Po stracie punktu odbierasz serwis. Używaj dasha i podkrętu, bez ulti i bonusów. Elo Króla jest oddzielne.",
     ],
+    [
+      "Rekordy",
+      "Wymiana liczy odbicia obu graczy. Prędkość należy do autora uderzenia. Panel AUT pokazuje rekordy na żywo. Po meczu serwer zapisuje wyniki zalogowanych graczy, również w grze z gościem.",
+    ],
   ]);
   section("Trening", [
     [

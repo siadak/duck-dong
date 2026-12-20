@@ -1,3 +1,4 @@
+import { updateKingRecords } from "./king-records.js";
 import {
   KING_SERVE,
   KING_CUE,
@@ -65,6 +66,7 @@ function adjudicate(s, b, emit) {
   if (b.fire) stats.dashes++;
   stats.speed = Math.max(stats.speed, kmh(Math.hypot(b.vx, b.vy)));
   s.stats.longest = Math.max(s.stats.longest, ++s.stats.rally);
+  updateKingRecords(s, p.slot);
   emit(b.fire ? "dashHit" : "hit", b);
 }
 export function kingStep(s, inputs, emit) {

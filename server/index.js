@@ -1,6 +1,7 @@
 import { tournaments } from "./tournament/service.js";
 import { project, transitions, remember, safeEffect } from "./visibility.js";
-import { connectionError, unavailable } from "./connection.js";
+import { kingBoard } from "./king-records.js";
+import { connectionError, unavailable, logFailure } from "./connection.js";
 import { finish, forfeit } from "./results.js";
 import { specials } from "../public/shared/specials/index.js";
 import { seat, ready, resetRoom, roster } from "./lobby.js";
@@ -524,6 +525,28 @@ export function createApp(db = memory()) {
           closeRoom(code);
         continue;
       }
+      if (
+        state.settings.mode === "king" &&
+        state.phase === "start" &&
+        state.kingBoard === undefined
+      ) {
+        if (!room.loadingBoard || room.loadingBoard !== state) {
+          room.loadingBoard = state;
+          const roster = players.map(({ id, nick }) => ({ id, nick }));
+          db.kingRecords(roster.map((p) => p.id).filter(Boolean))
+            .then((rows) => {
+              state.kingBoard = kingBoard(rows, roster);
+            })
+            .catch((e) => {
+              logFailure("Błąd odczytu rekordów Króla", e);
+              state.kingBoard = null;
+            })
+            .finally(() => {
+              if (room.loadingBoard === state) delete room.loadingBoard;
+            });
+        }
+        if (state.kingBoard === undefined) continue;
+      }
       const paused =
         state.phase !== "cupWait" &&
         state.phase !== "over" &&
@@ -602,6 +625,8 @@ export function createApp(db = memory()) {
           deadline: missing?.deadline,
           disconnected: missing?.nick,
           serverNow: Date.now(),
+          kingRally:
+            state.settings.mode === "king" ? state.stats.rally : undefined,
           stats: state.phase === "over" ? state.stats : undefined,
           bot: !!room.practice,
           lobby: state.phase === "waiting" ? roster(room) : undefined,

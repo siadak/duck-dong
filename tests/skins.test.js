@@ -1,6 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ducks, rainbow, accessories } from "../public/shared/avatar/ducks.js";
+import {
+  ducks,
+  rainbow,
+  accessories,
+  kaczork,
+} from "../public/shared/avatar/ducks.js";
 test("nowe skiny zachowują stare indeksy i miejsce na dodatki", () => {
   assert.equal(ducks[9][0], "Robo-kaczka");
   assert.equal(ducks.length, 16);
@@ -15,6 +20,9 @@ test("nowe skiny zachowują stare indeksy i miejsce na dodatki", () => {
 test("Kaczork ma osobne warstwy pod dodatkami i nie zasłania emblematu", () => {
   const id = ducks.findIndex(([name]) => name === "Kaczork");
   assert.equal(id, 15);
-  assert.equal(accessories[id].length, 5);
-  assert.ok(accessories[id].every(([x, y]) => x >= 0 && y >= 0));
+  assert.equal(kaczork.length, 21);
+  assert.ok(kaczork.every((row) => row.length === 18));
+  for (const x of [8, 13])
+    for (let y = 10; y <= 13; y++) assert.equal(kaczork[y][x], "B");
+  assert.notEqual(ducks[id][1], ducks[6][1]);
 });

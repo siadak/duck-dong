@@ -88,3 +88,9 @@
 - GRAJ z czterema kafelkami i osobnymi zakładkami wyników.
 - Trening z jednym życiem, rekordami gości i kont oraz limitem technicznym 999 km/h.
 - Król z naprzemiennym odbijaniem o ścianę, sygnalizacją kolejki i osobnym Elo.
+
+## 1.2.1-alpha
+
+- Król pokazuje bieżącą wymianę, osobiste i ogólne rekordy wymian i prędkości oraz dwa zestawienia top 10. Profil podaje maksymalną prędkość.
+- Nowy motyw muzyczny Króla i poprawione położenie opcji przewagi w formularzu.
+- Kaczork ma nową sylwetkę, kły skierowane w górę, jeden naramiennik i topór.
