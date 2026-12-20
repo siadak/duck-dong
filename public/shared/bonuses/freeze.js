@@ -1,7 +1,7 @@
 import { FREEZE_TIME } from "../config.js";
 export default {
   id: "freeze",
-  description: "Paletka rywala zatrzymuje się na 1 s.",
+  description: "Zatrzymuje paletki rywali na 1 s.",
   name: "Zamrożenie",
   target: "rywal",
   duration: FREEZE_TIME,

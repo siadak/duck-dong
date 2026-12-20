@@ -10,7 +10,7 @@ import {
   LIGHT,
 } from "../shared/config.js";
 import { HIT_FX, GHOSTS } from "../shared/config.js";
-const ghosts = [[], []];
+const ghosts = [[], [], [], []];
 import { avatar } from "./avatar.js";
 import { opacity, visibility } from "./visibility.js";
 const registry = new Map();
@@ -40,7 +40,8 @@ import {
   W,
   H,
   WIDTH,
-  HEIGHT,
+  HEIGHT as BASE_HEIGHT,
+  DOUBLE_H,
   THICK,
   LENGTH,
   R,
@@ -50,13 +51,14 @@ import {
   FX,
 } from "../shared/config.js";
 import { sprite } from "./sprites.js";
+let HEIGHT = BASE_HEIGHT;
 const mask = new OffscreenCanvas(WIDTH, HEIGHT).getContext("2d");
-import { hud, beginFrame, label } from "./hud.js";
+import { resize, hud, beginFrame, label } from "./hud.js";
 const c = document.querySelector("#board").getContext("2d");
 let layer = c;
 c.imageSmoothingEnabled = false;
 const scale = WIDTH / W,
-  colors = PLAYER_COLORS;
+  colors = [...PLAYER_COLORS, "#ffa12a", "#20bebe"];
 import { PLAYER_COLORS, VEIL, HIDE_TIME } from "../shared/config.js";
 function rect(x, y, w, h, color) {
   const k = layer === hud ? hud.canvas.width / WIDTH : 1;
@@ -285,8 +287,28 @@ function duel(s) {
   }
   c.restore();
 }
+import { REWIND_MS } from "../shared/config.js";
+import { SWAP_FX } from "../shared/config.js";
+let exchange;
+export function showSwap(e) {
+  exchange = { ...e, t: performance.now() };
+  for (const m of e.moves) ghosts[m.slot].length = 0;
+}
+let tape;
+export function showRewind(trail) {
+  tape = { trail, t: performance.now() };
+}
 export function draw(s, t) {
+  const two = s?.paddles.length === 4 && s.phase !== "waiting";
+  const h = two ? Math.round(DOUBLE_H * scale) : BASE_HEIGHT;
+  if (h !== HEIGHT) {
+    c.canvas.height = mask.canvas.height = HEIGHT = h;
+    c.imageSmoothingEnabled = false;
+    c.canvas.closest("section").classList.toggle("doubles", two);
+    resize();
+  }
   beginFrame();
+  if (two && ["roulette", "intro"].includes(s.phase)) return teamIntro(s);
   if (s?.phase === "roulette") {
     rect(0, 0, 480, 270, "#14102e");
     const list = pool.filter((d) => !s.settings.draft.includes(d.id)),
@@ -315,7 +337,10 @@ export function draw(s, t) {
   }
   if (s?.phase === "intro") return duel(s);
   if (!s) return scene(t);
+  c.save();
+  c.scale(1, HEIGHT / BASE_HEIGHT);
   drawField(c, s.field, t);
+  c.restore();
   c.save();
   const age = t - hit?.t;
   if (age < 150) {
@@ -332,6 +357,19 @@ export function draw(s, t) {
       Math.round(force * Math.cos(age)),
     );
   }
+  if (tape && t - tape.t < REWIND_MS) {
+    const k = (t - tape.t) / REWIND_MS;
+    for (let y = 0; y < HEIGHT; y += 4) rect(0, y, WIDTH, 1, "#b5efff24");
+    tape.trail.forEach(([x, y], i) =>
+      rect(
+        x * scale - 2,
+        y * scale - 2,
+        4,
+        4,
+        Math.abs(i / tape.trail.length - k) < 0.15 ? "#fff" : "#ad83fe99",
+      ),
+    );
+  }
   if (!s.replaying) veil(s, t);
   for (let y = 0; y < HEIGHT; y += 10) rect(WIDTH / 2 - 1, y, 2, 5, "#414365");
   if (
@@ -339,17 +377,28 @@ export function draw(s, t) {
     s.phase === "play" &&
     (!s.wall.warn || Math.floor(t / BLINK) % 2)
   ) {
-    const h = HEIGHT / s.wall.bricks.length;
-    s.wall.bricks.forEach((hp, i) => {
-      if (hp)
+    if (s.wall.blocks)
+      for (const b of s.wall.blocks)
         rect(
-          WIDTH / 2 - 3,
-          i * h,
-          6,
-          h - 1,
+          (b.x - WALL_WIDTH / 2) * scale,
+          (b.y - BLOCK_HEIGHT / 2) * scale,
+          WALL_WIDTH * scale,
+          BLOCK_HEIGHT * scale - 1,
           s.wall.warn ? "#ffdb58" : "#ff9572",
         );
-    });
+    else {
+      const h = HEIGHT / s.wall.bricks.length;
+      s.wall.bricks.forEach((hp, i) => {
+        if (hp)
+          rect(
+            WIDTH / 2 - 3,
+            i * h,
+            6,
+            h - 1,
+            s.wall.warn ? "#ffdb58" : "#ff9572",
+          );
+      });
+    }
   }
   for (const p of s.paddles)
     if (p.hurricane) {
@@ -386,84 +435,120 @@ export function draw(s, t) {
     icon(item.id, item.x * scale - size / 2, item.y * scale - size / 2, size);
   }
   s.paddles.forEach((p, i) => {
-    const x = i ? WIDTH * 0.75 : WIDTH * 0.25;
-    rect(i ? WIDTH * 0.7 : 0, 0, WIDTH * 0.3, HEIGHT, "#ffffff05");
-    layer = hud;
-    if (s.avatars[i]) {
-      const k = hud.canvas.width / WIDTH;
-      hud.save();
-      hud.scale(k, k);
-      avatar(hud, s.avatars[i], x - 62, 24);
-      hud.restore();
-    }
-    label(s.names[i] || "…", x - 18, 16, 8, colors[i], 138);
-    if (s.pings[i] != null)
-      label(s.pings[i] + " ms", x + 80, 16, 8, pingColor(s.pings[i]), 60);
-    label(s.score[i], x, 42, 18, colors[i]);
-    const meterX = x - HUD.meterWidth / 2;
-    rect(meterX, HUD.meterY, HUD.meterWidth, HUD.meterHeight, "#444567");
-    rect(
-      meterX,
-      HUD.meterY,
-      (HUD.meterWidth * p.meter) / FULL,
-      HUD.meterHeight,
-      colors[i],
-    );
-    const def = registry.get(p.special);
-    if (s.phase !== "waiting") {
-      glyph(def.sprite, meterX - 10, HUD.meterY - 2, colors[i]);
+    if (p.absent) return;
+    if (two) {
+      const x = i % 2 ? 375 : 105,
+        y = i < 2 ? 12 : HEIGHT - 20;
+      layer = hud;
       label(
-        def.instant && p[p.special]
-          ? def.name + " " + Math.ceil(p[p.special] / HZ) + " s"
-          : def.name,
+        s.names[i] + " · " + (s.pings[i] ?? "–") + " ms",
         x,
-        HUD.promptY,
-        HUD.promptSize,
+        y,
+        7,
+        colors[i],
+        186,
+      );
+      rect(x - 90, y + 2, 180, 3, "#444567");
+      rect(x - 90, y + 2, (180 * p.meter) / FULL, 3, colors[i]);
+      label(
+        (p.meter === FULL ? "SPACE · " : "") + registry.get(p.special)?.name,
+        x,
+        y + 14,
+        7,
         colors[i],
       );
-    }
-    const star = stars[i],
-      elapsed = t - star?.t;
-    if (elapsed < FX.celebrate) {
-      label(
-        "+" + STAR_METER.toLocaleString("pl-PL") + "%",
-        x + 89,
-        39,
-        6,
-        "white",
-      );
-      for (let k = 0; k < FX.sparks; k++)
-        rect(
-          star.x * scale + elapsed * 0.06 * Math.cos(k * 7),
-          star.y * scale + elapsed * 0.06 * Math.sin(k * 7),
-          2,
-          2,
-          "#ffdb58",
+      s.effects
+        .filter((e) => e.side === i)
+        .forEach((e, j) =>
+          glyph(
+            registry.get(e.id).sprite,
+            x - 88 + j * 10,
+            i < 2 ? y + 17 : y - 18,
+            colors[i],
+          ),
         );
+      if (i < 2) label(s.score[i], 220 + 40 * i, 22, 16, colors[i], 36);
+    } else {
+      const x = i ? WIDTH * 0.75 : WIDTH * 0.25;
+      rect(i ? WIDTH * 0.7 : 0, 0, WIDTH * 0.3, HEIGHT, "#ffffff05");
+      layer = hud;
+      if (s.avatars[i]) {
+        const k = hud.canvas.width / WIDTH;
+        hud.save();
+        hud.scale(k, k);
+        avatar(hud, s.avatars[i], x - 62, 24);
+        hud.restore();
+      }
+      label(s.names[i] || "…", x - 18, 16, 8, colors[i], 138);
+      if (s.pings[i] != null)
+        label(s.pings[i] + " ms", x + 80, 16, 8, pingColor(s.pings[i]), 60);
+      label(s.score[i], x, 42, 18, colors[i]);
+      const meterX = x - HUD.meterWidth / 2;
+      rect(meterX, HUD.meterY, HUD.meterWidth, HUD.meterHeight, "#444567");
+      rect(
+        meterX,
+        HUD.meterY,
+        (HUD.meterWidth * p.meter) / FULL,
+        HUD.meterHeight,
+        colors[i],
+      );
+      const def = registry.get(p.special);
+      if (s.phase !== "waiting") {
+        glyph(def.sprite, meterX - 10, HUD.meterY - 2, colors[i]);
+        label(
+          def.instant && p[p.special]
+            ? def.name + " " + Math.ceil(p[p.special] / HZ) + " s"
+            : def.name,
+          x,
+          HUD.promptY,
+          HUD.promptSize,
+          colors[i],
+        );
+      }
+      const star = stars[i],
+        elapsed = t - star?.t;
+      if (elapsed < FX.celebrate) {
+        label(
+          "+" + STAR_METER.toLocaleString("pl-PL") + "%",
+          x + 89,
+          39,
+          6,
+          "white",
+        );
+        for (let k = 0; k < FX.sparks; k++)
+          rect(
+            star.x * scale + elapsed * 0.06 * Math.cos(k * 7),
+            star.y * scale + elapsed * 0.06 * Math.sin(k * 7),
+            2,
+            2,
+            "#ffdb58",
+          );
+      }
+      if (p.meter === FULL)
+        label("SPACE", x + 56, HUD.meterY, HUD.promptSize, "white");
+      const active = s.effects.filter((e) => e.side === i);
+      active.forEach((e, j) => {
+        const row = Math.floor(j / HUD.perRow),
+          count = Math.min(HUD.perRow, active.length - row * HUD.perRow);
+        const left =
+          x +
+          ((j % HUD.perRow) - (count - 1) / 2) * (HUD.icon + HUD.iconGap) -
+          HUD.icon / 2;
+        const top = HUD.effectsY + row * (HUD.icon + HUD.iconGap + 3);
+        const frame = !e.negative ? "#4ae792" : "#ff435f";
+        rect(left - 1, top - 1, HUD.icon + 2, HUD.icon + 2, frame);
+        icon(e.id, left, top);
+        const ratio =
+          e.expires === null
+            ? 1
+            : (e.expires - s.time) / registry.get(e.id).duration;
+        rect(left, top + HUD.icon + 2, HUD.icon, 2, "#494464");
+        rect(left, top + HUD.icon + 2, HUD.icon * ratio, 2, frame);
+      });
+      layer = c;
     }
-    if (p.meter === FULL)
-      label("SPACE", x + 56, HUD.meterY, HUD.promptSize, "white");
-    const active = s.effects.filter((e) => e.side === i);
-    active.forEach((e, j) => {
-      const row = Math.floor(j / HUD.perRow),
-        count = Math.min(HUD.perRow, active.length - row * HUD.perRow);
-      const left =
-        x +
-        ((j % HUD.perRow) - (count - 1) / 2) * (HUD.icon + HUD.iconGap) -
-        HUD.icon / 2;
-      const top = HUD.effectsY + row * (HUD.icon + HUD.iconGap + 3);
-      const frame = !e.negative ? "#4ae792" : "#ff435f";
-      rect(left - 1, top - 1, HUD.icon + 2, HUD.icon + 2, frame);
-      icon(e.id, left, top);
-      const ratio =
-        e.expires === null
-          ? 1
-          : (e.expires - s.time) / registry.get(e.id).duration;
-      rect(left, top + HUD.icon + 2, HUD.icon, 2, "#494464");
-      rect(left, top + HUD.icon + 2, HUD.icon * ratio, 2, frame);
-    });
     layer = c;
-    if (p.defense) rect(i ? WIDTH - 4 : 0, 0, 4, HEIGHT, "#be91ff");
+    if (p.defense) rect(i % 2 ? WIDTH - 4 : 0, 0, 4, HEIGHT, "#be91ff");
     const len = LENGTH * p.length;
     const px = p.x * scale,
       top = (p.y - len / 2) * scale;
@@ -480,22 +565,33 @@ export function draw(s, t) {
       path.length = 0;
       return;
     }
-    if (s.paddles[1 - i].magnet) {
-      c.strokeStyle = "#bf8dff";
-      c.lineWidth = 1;
-      for (const dir of [-1, 1]) {
-        c.beginPath();
-        c.ellipse(
-          px + dir * 6,
-          p.y * scale,
-          8 + Math.sin(t / 85) * 3,
-          (len * scale) / 2 + 6,
-          0,
-          0,
-          Math.PI * 2,
+    if (two)
+      label(
+        s.names[i],
+        Math.max(46, Math.min(WIDTH - 46, px)),
+        top < 37 ? top + len * scale + 11 : top - 4,
+        6,
+        colors[i],
+        90,
+      );
+    const swap = exchange?.moves.find((m) => m.slot === i),
+      ageSwap = t - exchange?.t;
+    if (swap && ageSwap < SWAP_FX) {
+      c.save();
+      c.globalAlpha = 1 - ageSwap / SWAP_FX;
+      if (Math.floor(ageSwap / 60) % 2 === 0)
+        rect(px - 4, top - 2, 8, len * scale + 4, colors[exchange.owner]);
+      for (let j = 0; j <= 24; j++) {
+        const u = j / 24;
+        rect(
+          (swap.from.x + (swap.x - swap.from.x) * u) * scale - 1,
+          (swap.from.y + (swap.y - swap.from.y) * u) * scale - 1,
+          3,
+          3,
+          colors[exchange.owner],
         );
-        c.stroke();
       }
+      c.restore();
     }
     if (p.dash) {
       path.push({ px, top });
@@ -516,14 +612,14 @@ export function draw(s, t) {
       );
     if (p.cooldown) {
       rect(
-        px + (i ? -HUD.dashOffset - HUD.barWidth : HUD.dashOffset),
+        px + (i % 2 ? -HUD.dashOffset - HUD.barWidth : HUD.dashOffset),
         top,
         2,
         len * scale,
         "#424567",
       );
       rect(
-        px + (i ? -HUD.dashOffset - HUD.barWidth : HUD.dashOffset),
+        px + (i % 2 ? -HUD.dashOffset - HUD.barWidth : HUD.dashOffset),
         top,
         2,
         len * scale * (1 - p.cooldown / DASH_CD),
@@ -535,7 +631,11 @@ export function draw(s, t) {
       (p.y - len / 2) * scale,
       THICK * scale,
       len * scale,
-      p.frozen && !p.invisible ? "#aae5ff" : colors[i],
+      swap && ageSwap < SWAP_FX && Math.floor(ageSwap / 60) % 2 === 0
+        ? colors[exchange.owner]
+        : p.frozen && !p.invisible
+          ? "#aae5ff"
+          : colors[i],
     );
     c.globalAlpha = 1;
   });
@@ -674,7 +774,7 @@ export function draw(s, t) {
     mask.fillRect(0, 0, WIDTH, HEIGHT);
     mask.globalCompositeOperation = "destination-out";
     for (const p of [
-      ...s.paddles.filter((p) => opacity(p, s.viewer)),
+      ...s.paddles.filter((p) => !p.absent && opacity(p, s.viewer)),
       ...s.balls,
     ]) {
       mask.beginPath();
@@ -703,11 +803,11 @@ export function draw(s, t) {
     layer = hud;
     const pop = age < HIT_FX && hit.type !== "hit";
     const ultra = fastest > POWER_MAX + 1e-8;
-    rect(148, 250, 184, 20, "#12132ed9");
+    rect(148, HEIGHT - 20, 184, 20, "#12132ed9");
     label(
       (ultra ? "ULTRA " : "") + kmh(fastest) + " km/h",
       240,
-      265,
+      HEIGHT - 5,
       pop ? 11 : 8,
       ultra ? ULTRA_COLOR : pop ? "#ffdb58" : "white",
     );
@@ -724,21 +824,30 @@ export function draw(s, t) {
     label(s.round.description, 240, 149, 6, "white", 350);
   }
   if (s.phase === "start") {
-    for (const i of [0, 1])
+    for (const i of s.paddles.keys())
       label(
         s.clicked[i] ? "✓ Gotowy" : "Czeka",
-        120 + i * 240,
-        101,
+        120 + (i % 2) * 240,
+        i < 2 ? 101 : 214,
         10,
         colors[i],
       );
     if (!s.bot) label(Math.ceil(s.ticks / HZ) + " s", 240, 190, 12, "white");
   }
   if (s.phase === "count") {
-    const def = registry.get(s.paddles[0].special);
+    const def = registry.get(
+      s.paddles[s.viewer]?.special ?? s.paddles[0].special,
+    );
     rect(40, 79, 400, 114, "#25234b");
     glyph(def.sprite, 230, 88, "#ffdb58", 3);
-    label("Ulti meczu: " + def.name, 240, 129, 12, "#ffdb58", 390);
+    label(
+      (two ? "Ulti: " : "Ulti meczu: ") + def.name,
+      240,
+      129,
+      12,
+      "#ffdb58",
+      390,
+    );
     label(def.description, 240, 146, 8, "white", 384);
     label(Math.ceil(s.ticks / HZ), 240, 182, 26, "white");
   }
@@ -767,14 +876,20 @@ export function showEmote(side, text) {
 function veil(s, t) {
   c.save();
   for (const e of s.effects) {
-    if (e.id === "invisible" && s.viewer === 1 - e.side) {
+    if (e.id === "invisible" && s.viewer % 2 === 1 - (e.side % 2)) {
       c.globalAlpha = VEIL.zone * (1 + 0.15 * Math.sin(t / 110));
-      rect(e.side ? WIDTH * 0.7 : 0, 0, WIDTH * 0.3, HEIGHT, colors[e.side]);
+      rect(
+        e.side % 2 ? WIDTH * 0.7 : 0,
+        0,
+        WIDTH * 0.3,
+        HEIGHT,
+        colors[e.side],
+      );
       c.globalAlpha = 1;
     }
     const left = e.expires - s.time;
     if (e.id !== "hide" || left > HIDE_TIME || left <= 0) continue;
-    if (s.viewer === e.side) {
+    if (s.viewer % 2 === e.side % 2) {
       const g = c.createRadialGradient(240, 135, 80, 240, 135, 275);
       g.addColorStop(0, "transparent");
       g.addColorStop(1, colors[1 - e.side]);
@@ -803,4 +918,56 @@ function veil(s, t) {
     }
   }
   c.restore();
+}
+import { WALL_WIDTH, BLOCK_HEIGHT } from "../shared/config.js";
+function teamIntro(s) {
+  rect(0, 0, WIDTH, HEIGHT, "#14102e");
+  const rolling = s.phase === "roulette",
+    list = pool.filter((d) => !s.settings.draft.includes(d.id));
+  label(
+    rolling ? "LOSOWANIE ULTI" : "DEBEL  2 × 2",
+    240,
+    30,
+    16,
+    "#ffdb58",
+    430,
+  );
+  s.paddles.forEach((p, i) => {
+    const x = i % 2 ? 356 : 124,
+      y = i < 2 ? 48 : 173,
+      color = colors[i];
+    const goal =
+      (3 + i) * list.length + list.findIndex((d) => d.id === p.special);
+    const d = rolling
+      ? list[Math.round(goal * (1 - (s.ticks / ROLL) ** 2)) % list.length]
+      : registry.get(p.special);
+    rect(x - 110, y, 220, 116, color);
+    rect(x - 108, y + 2, 216, 112, "#25234b");
+    c.save();
+    c.translate(x - 41, y + 9);
+    c.scale(2, 2);
+    avatar(c, s.avatars[i], 0, 0);
+    c.restore();
+    glyph(d.sprite, x + 13, y + 12, color, 4);
+    label(s.names[i], x, y + 60, 9, color, 200);
+    label(d.name, x, y + 77, 8, "white", 204);
+    const words = d.description.split(" ");
+    let line = "",
+      n = 0;
+    for (const word of [...words, " ".repeat(33)]) {
+      if ((line + word).length > 32) {
+        if (n < 3) label(line.trim(), x, y + 90 + 9 * n++, 6, "#cec6ff", 204);
+        line = "";
+      }
+      line += word + " ";
+    }
+  });
+  label(
+    "Bany · " + s.settings.draft.map((id) => registry.get(id).name).join(" / "),
+    240,
+    328,
+    8,
+    "white",
+    465,
+  );
 }

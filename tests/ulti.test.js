@@ -21,8 +21,8 @@ function activate(id) {
   assert.equal(p.armed, 0);
   return { s, p, q, b };
 }
-test("siedem ulti z ikonami i opisem", () => {
-  assert.equal(specials.size, 7);
+test("osiem ulti z ikonami i opisem", () => {
+  assert.equal(specials.size, 8);
   for (const def of specials.values())
     assert.ok(def.name && def.description && def.sprite.length);
 });

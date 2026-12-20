@@ -41,6 +41,7 @@ test("pasek, Superstrzał i zwrot po trzech sekundach", () => {
 });
 test("zapowiedź, odbicie, szczelina, serwis i zniknięcie ściany", () => {
   const s = game({ rounds: false });
+  s.clustersNext = false;
   s.score = [1, 1];
   score(s);
   const b = { x: W / 2, y: 50, vx: 300 };

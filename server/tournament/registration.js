@@ -1,11 +1,12 @@
-import { randomUUID, randomBytes } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { game } from "../game.js";
 import { start } from "./engine.js";
 import { CUP } from "../../public/shared/config.js";
 function requireRule(value, message = "Brak uprawnień") {
   if (!value) throw Error(message);
 }
-export function create(p, data, now) {
+import { roomCode } from "../room-code.js";
+export function create(p, data, now, used = new Set()) {
   requireRule(p?.id);
   const name = typeof data.name === "string" && data.name.trim();
   requireRule(
@@ -20,7 +21,8 @@ export function create(p, data, now) {
   );
   return {
     id: randomUUID(),
-    code: randomBytes(4).toString("hex").toUpperCase(),
+    code: roomCode(used),
+    owner_name: p.nick,
     name,
     owner_id: p.id,
     series: data.series,
@@ -32,7 +34,7 @@ export function create(p, data, now) {
           ? "round_robin"
           : "groups_elim",
     max_players: data.max_players,
-    settings: game(data.settings).settings,
+    settings: game({ ...data.settings, mode: "singles" }).settings,
     status: "registration",
     players: [],
     matches: [],
@@ -73,4 +75,32 @@ export function registration(source, p, action, target, now) {
     }
   }
   return t;
+}
+export function repeatCup(old, p, now, used) {
+  requireRule(old?.status === "finished" && old.owner_id === p?.id);
+  const number = Number(old.name.match(/ #(\d+)$/)?.[1] || 1) + 1,
+    suffix = " #" + number;
+  const name =
+    old.name.replace(/ #\d+$/, "").slice(0, 50 - suffix.length) + suffix;
+  const next = create(p, { ...old, name }, now, used);
+  next.previous = old.code;
+  return next;
+}
+export function openCups(cups) {
+  return [...cups.values()]
+    .filter((t) => t.status === "registration")
+    .map((t) => ({
+      name: t.name,
+      code: t.code,
+      owner: t.owner_name,
+      count: t.players.filter((p) => !p.removed).length,
+      max: t.max_players,
+      format: t.format,
+    }));
+}
+export function codeType(cups, rooms, code) {
+  return cups.has(code) ? "cup" : rooms.has(code) ? "room" : null;
+}
+export function invited(t, id) {
+  return !!id && t.players.some((q) => !q.removed && q.player_id === id);
 }

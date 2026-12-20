@@ -1,7 +1,7 @@
 import { DEFENSE } from "../config.js";
 export default {
   id: "defense",
-  description: "Mur przez 4 s odbija piłki za paletką.",
+  description: "Mur przez 4 s odbija piłki za całą drużyną.",
   sprite: "#######/#.##..#/#######/..###../#######/#..##.#/#######".split("/"),
   target: "ja",
   name: "Mur obronny",

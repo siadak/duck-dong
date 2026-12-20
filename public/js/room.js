@@ -2,7 +2,7 @@ import { icon, hint } from "./ui.js";
 import { spectatorOnly } from "./device.js";
 import { pingColor } from "./ping.js";
 import { portrait } from "./avatar.js";
-import { WATCHERS } from "../shared/config.js";
+import { BOT, WATCHERS } from "../shared/config.js";
 import { pixel, duration } from "./guide.js";
 export function roomUI(socket, copy, catalog) {
   const $ = (q) => document.querySelector(q);
@@ -46,6 +46,7 @@ export function roomUI(socket, copy, catalog) {
     };
     tabs.append(tab);
   }
+  const levels = [];
   let previous, uid, me;
   socket.on("joined", (data) => {
     uid = data.uid;
@@ -80,7 +81,7 @@ export function roomUI(socket, copy, catalog) {
           symbol(p.role, role, p.role === "owner" ? "#ffdb58" : undefined),
         );
       el.append(
-        p.elo == null ? "Gość" : "Elo " + p.elo,
+        p.bot ? "Bot" : p.elo == null ? "Gość" : "Elo " + p.elo,
         symbol(
           "ping",
           p.ping == null ? "Brak pomiaru" : p.ping + " ms",
@@ -92,6 +93,7 @@ export function roomUI(socket, copy, catalog) {
       status.style.color = p.ready ? "#50ecd7" : "#ac9ccf";
       el.append(hint(status, p.ready ? "Gotowy" : "Czeka"));
       if (
+        !p.bot &&
         p.uid !== uid &&
         p.role !== "owner" &&
         ["admin", "owner"].includes(me?.role)
@@ -136,6 +138,39 @@ export function roomUI(socket, copy, catalog) {
       "Poczekalnia · " + viewers.length + "/" + WATCHERS;
     $("#teams").replaceChildren(
       ...teams.map((p, i) => {
+        if (teams.length === 4) {
+          const letter = "AB"[i % 2] + (i < 2 ? 1 : 2),
+            el = document.createElement("div");
+          el.append(letter);
+          if (p) el.append(person(p));
+          else
+            el.append(
+              action("Dołącz do " + letter, () => socket.emit("seat", i)),
+            );
+          if (!p && spectatorOnly) el.lastChild.disabled = true;
+          if ($("#settings").dataset.edit === "true") {
+            if (p?.bot)
+              el.lastChild.append(
+                action("Usuń", () =>
+                  socket.emit("botSeat", { slot: i, level: null }),
+                ),
+              );
+            if (!p) {
+              const select = document.createElement("select");
+              for (const [k, v] of Object.entries(BOT))
+                select.add(new Option(v.name, k));
+              select.value = levels[i] ?? "medium";
+              select.onchange = () => (levels[i] = select.value);
+              el.append(
+                select,
+                action("Dodaj bota", () =>
+                  socket.emit("botSeat", { slot: i, level: select.value }),
+                ),
+              );
+            }
+          }
+          return el;
+        }
         const letter = i ? "B" : "A",
           el = document.createElement("div");
         el.append("Drużyna " + letter, person(p));

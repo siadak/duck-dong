@@ -38,14 +38,14 @@ export function icon(name, color = "#50ecd7") {
 const hints = {
   level: "Trudniejszy bot reaguje szybciej i celniej odbija.",
   special:
-    "Wspólna moc obu graczy. W trybie Bany każdy wyklucza jedną moc przed losowaniem.",
+    "W singlu moc jest wspólna. W deblu każda drużyna banuje jedną moc. Czterech graczy losuje różne ulti.",
   pickups:
     "Szansa na znajdźkę w wymianie wynosi 0, 25, 50, 75 lub 100%. CHAOS daje dwie naraz.",
   rounds:
     "Wybierz pulę rund. Losowe ustala trzy na mecz, a pusta lista wyłącza rundy.",
   frequency:
     "Po punkcie szansa wynosi 12, 25, 40 lub 60%. Tylko CHAOS dopuszcza kolejne rundy specjalne i piłkę meczową.",
-  wall: "Co trzy punkty pojawia się ściana z cegieł. Piłka rozbija cegły.",
+  wall: "Mur i skupiska bloczków na zmianę. Po sekundzie migania piłka może je rozbić.",
   advantage:
     "Po osiągnięciu limitu trzeba prowadzić dwoma punktami. Gra może trwać bez limitu.",
   limit: "Ile punktów potrzeba do wygranej. Złota piłka daje dwa punkty.",

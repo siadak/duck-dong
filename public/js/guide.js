@@ -64,7 +64,7 @@ export function guide(data) {
     ],
     [
       "Zapisy",
-      "Otwórz link i wybierz Zapisz się. Organizator też zapisuje się osobno. Do startu potrzeba co najmniej 3 graczy. Przed startem możesz się wypisać.",
+      "W Otwartych zapisach kliknij Dołącz lub wpisz kod w menu i wybierz Zapisz się. Po finale organizator może powtórzyć turniej i zaprosić uczestników. Organizator też zapisuje się osobno. Do startu potrzeba co najmniej 3 graczy. Przed startem możesz się wypisać.",
     ],
     [
       "Format",
@@ -117,7 +117,7 @@ export function guide(data) {
     ],
     [
       "Powtórka",
-      "Po golu z ulti i po zwycięskim punkcie zobaczysz ostatnie dwa odbicia (do 4 s akcji) w zwolnieniu z prędkością i nazwą użytej mocy, także ukryte obiekty. Spacja lub Pomiń oddaje głos. Potrzeba obu graczy, bot zgadza się od razu.",
+      "Po golu z ulti i po zwycięskim punkcie zobaczysz ostatnie dwa odbicia (do 4 s akcji) w zwolnieniu z prędkością i nazwą użytej mocy, także ukryte obiekty. Spacja lub Pomiń oddaje głos. Potrzeba wszystkich graczy, bot zgadza się od razu.",
     ],
     [
       "Rozłączenie",
@@ -129,15 +129,31 @@ export function guide(data) {
     ],
     [
       "CLASSIC",
-      "Przywraca znajdźki, ścianę, wszystkie rundy z szansą 25%, mecz do 7 bez wymogu przewagi i bany ulti. Poziom bota i czułość zostają. W lobby reset działa od razu i zmiana zeruje gotowość.",
+      "Przywraca znajdźki, przeszkody, wszystkie rundy z szansą 25%, mecz do 7 bez wymogu przewagi i bany ulti. Poziom bota i czułość zostają. W lobby reset działa od razu i zmiana zeruje gotowość.",
+    ],
+    [
+      "Kaczork",
+      "W profilu wybierz zielonego Kaczorka z kłami, kolcami i toporem. Możesz dołożyć własny dodatek i emblemat.",
     ],
     [
       "Statystyki",
       "Porównaj wynik, czas, rekord wymiany i osiągnięcia obu graczy. Mecze z botem liczą się do statystyk i rekordów, Elo zmieniają tylko mecze dwóch profili.",
     ],
     [
+      "Zamiana",
+      "Zamień z rywalem wysokość i odległość od bramki. Po 200 ms ruszacie z nowych miejsc. W deblu celem jest rywal najbliższy w pionie piłce lecącej do jego bramki, a bez takiej piłki najbliższy środka.",
+    ],
+    [
+      "Debel 2 na 2",
+      "Wybierz tryb w ustawieniach meczu. A1 i A2 bronią lewej strony, B1 i B2 prawej. Możecie się mijać. Przy wspólnym odbiciu wygrywa pierwsza krawędź, potem bliższy środek. Ostatni odbijający zbiera nagrodę, utrudnienia dotyczą obu rywali. Pasek ładuje się dwa razy szybciej.",
+    ],
+    [
+      "Debel · powrót i Elo",
+      "Po 30 s grasz sam lub wybierasz Poddaj mecz po Esc. Partner może wrócić od następnej wymiany. Brak obu graczy oznacza walkower. Para zaczyna od 1000 Elo. Liczą się ukończone mecze czterech kont bez botów.",
+    ],
+    [
       "Pokój",
-      "Z linku trafiasz do poczekalni dla 8 widzów. Zajmij miejsce A lub B i kliknij Gotowy. Wróć do lobby od razu po meczu lub po 15 s. Ponownie kliknij Gotowy przed rewanżem. Bot pomija lobby.",
+      "Z linku trafiasz do poczekalni dla 8 widzów. Zajmij miejsce A lub B i kliknij Gotowy. Wróć do lobby od razu po meczu lub po 15 s. Rewanż wymaga głosów wszystkich, powrót lub wyjście anuluje go. Bot pomija lobby.",
     ],
     [
       "F3",
@@ -161,7 +177,7 @@ export function guide(data) {
     ],
     [
       "Gole z ulti",
-      "Po Superstrzale, Teleporcie, Cieniu lub z aktywnym Gigantem, Magnesem albo Huraganem. Złota piłka liczy się podwójnie. Rekordy obejmują też łączny czas gry.",
+      "Po Superstrzale, Teleporcie, Cieniu lub z aktywnym Gigantem, Huraganem albo po cofnięciu czasu w tej wymianie. Złota piłka liczy się podwójnie. Rekordy obejmują też łączny czas gry.",
     ],
     [
       "Muzyka",
@@ -170,7 +186,7 @@ export function guide(data) {
     ["PPM", "Kliknij, aby wykonać dash do środka."],
     [
       "Spacja",
-      "Przy pełnym pasku uruchom ulti. Gigant, Magnes i Huragan działają od razu. Pozostałe wymagają odbicia w ciągu 3 s.",
+      "Przy pełnym pasku uruchom ulti. Gigant, Zamiana, Cofnięcie czasu i Huragan działają od razu. Pozostałe wymagają odbicia w ciągu 3 s.",
     ],
     ["Esc", "Zwolnij mysz, w meczu z botem włączysz też pauzę."],
   ]);
@@ -203,7 +219,7 @@ export function guide(data) {
   section("Ulti meczu", [
     [
       "Bany",
-      "Obaj banujecie jednocześnie. Przy konflikcie wybierz inne ulti. Po 20 s serwer banuje losowo. Ruletka pokazuje wspólne ulti wylosowane przez serwer.",
+      "Obaj banujecie jednocześnie. Przy konflikcie wybierz inne ulti. Po 20 s serwer banuje losowo. W singlu ruletka pokazuje wspólne ulti. W deblu liczy się pierwszy ban drużyny, bot pomaga po 15 s. Każdy dostaje inne ulti.",
     ],
     ...data.specials,
   ]);
@@ -225,10 +241,10 @@ export function guide(data) {
     ],
     ...data.rounds,
   ]);
-  section("Ściana z cegieł", [
+  section("Przeszkody", [
     [
       "Co 3 punkty",
-      "Po sekundzie migania ściana odbija piłkę do końca wymiany. Trafienie wybija cegłę, a na styku dwie. Celuj w otwory.",
+      "Na zmianę mur i trzy skupiska po trzy bloczki na połowę. Paletki przenikają bloczki. Po sekundzie migania ściana odbija piłkę do końca wymiany. Trafienie wybija cegłę, a na styku dwie. Celuj w otwory.",
     ],
   ]);
   for (const b of document.querySelectorAll(".help"))

@@ -2,7 +2,7 @@
 
 [Historia wydań](CHANGELOG.md) · [Zrzuty ekranów](docs/alpha/)
 
-Przeglądarkowy Pong 1 na 1 ze znajomym lub botem. Gra wymaga myszy i klawiatury. [Projekt gry](docs/GAME_DESIGN.md) opisuje mechaniki i synchronizację.
+Przeglądarkowy Pong 1 na 1 lub 2 na 2 ze znajomymi i botami. Gra wymaga myszy i klawiatury. [Projekt gry](docs/GAME_DESIGN.md) opisuje mechaniki i synchronizację.
 
 ## Lokalnie
 Zainstaluj Node.js 20 lub nowszy. W katalogu projektu wykonaj
@@ -21,7 +21,7 @@ Bez `DATABASE_URL` serwer ostrzega o użyciu pamięci. Restart usuwa wtedy takż
 - Na innym urządzeniu użyj tego samego nicku i PIN-u. Na współdzielonym komputerze wyloguj się z menu po grze. W profilu możesz zmienić kaczkę, dodatek i emblemat.
 - **Jak grać?** w menu i poczekalni pokazuje ulti, znajdźki i rundy. Za odbicie dostajesz 2,5–7,5% paska ulti, po stracie punktu 5%, za gwiazdkę 12,5%.
 - Co 3 punkty rozbijaj cegły i celuj w otwory. Ściana znika po punkcie. Na dole widać szybkość najszybszej piłki w km/h.
-- **Graj ze znajomym** otwiera ustawienia. Wybierz limit 5, 7 lub 11 punktów, znajdźki, ścianę, rundy specjalne i wspólne ulti (domyślnie Bany). Utwórz pokój i skopiuj link lub podaj czteroznakowy kod. Rywal dołącza przez link albo **Dołącz kodem**, sprawdza ustawienia i zajmuje wolne miejsce.
+- **Graj ze znajomym** otwiera ustawienia. Wybierz limit 5, 7 lub 11 punktów, znajdźki, przeszkody, rundy specjalne i w singlu wspólne ulti (domyślnie Bany). Utwórz pokój i skopiuj link lub podaj czteroznakowy kod. Rywal dołącza przez link albo **Dołącz kodem**, sprawdza ustawienia i zajmuje wolne miejsce.
 - Do testu lokalnego użyj dwóch kart jako goście lub dwóch oddzielnych profili przeglądarki, np. okna zwykłego i prywatnego. Adres localhost działa na jednym komputerze. Do gry na odległość użyj adresu HTTPS usługi.
 - **Graj z botem** pozwala wybrać łatwy, średni lub trudny poziom i te same reguły. Rewanż zachowuje ustawienia.
 - Po rozłączeniu wróć przez ten sam link w tej samej karcie przed upływem 30 s. Później tracisz mecz walkowerem. Mecze dwóch zalogowanych graczy zmieniają Elo. Mecze z botem są w historii i statystykach. Mecze z gościem są poza statystykami.
@@ -30,7 +30,7 @@ Bez `DATABASE_URL` serwer ostrzega o użyciu pamięci. Restart usuwa wtedy takż
 
 Gospodarz zajmuje A. Link lub kod prowadzi do poczekalni dla 8 widzów. Wybierz wolną drużynę A lub B i kliknij **Gotowy**. Zmiana miejsca zeruje gotowość. Gdy obaj gracze są gotowi, zaczyna się mecz. Widzowie oglądają wszystkie fazy bez sterowania. Ich rozłączenie nie pauzuje gry. Po meczu gracz może od razu wybrać **Wróć do lobby**. Pozostali oglądają wynik do własnego kliknięcia lub przez 15 s. Menu i zamknięcie karty w lobby zwalniają miejsce. Rewanż wymaga ponownej gotowości. Bot pomija lobby.
 
-W trybie **Bany** obaj gracze jednocześnie wykluczają po jednym z 7 ulti przez wspólne 20 s. Pierwsze zgłoszenie wygrywa konflikt, druga osoba wybiera ponownie. Bot banuje losowo po 1–2 s. Rozłączenie gracza zatrzymuje zegar. Serwer uzupełnia brakujące bany i losuje z pozostałej piątki. Ruletka z tykaniem pokazuje wynik przez 2,5 s. **Losowe** pomija bany, wskazanie konkretnego ulti pomija też ruletkę. Po pojedynku (4 s) kliknij planszę, aby przejąć mysz. Po obu kliknięciach lub 10 s od końca pojedynku zaczyna się odliczanie 3–2–1. Bot zawsze czeka na kliknięcie. Te same zasady obowiązują przy rewanżu.
+W trybie **Bany** obaj gracze jednocześnie wykluczają po jednym z 8 ulti przez wspólne 20 s. Pierwsze zgłoszenie wygrywa konflikt, druga osoba wybiera ponownie. Bot banuje losowo po 1–2 s. Rozłączenie gracza zatrzymuje zegar. Serwer uzupełnia brakujące bany i losuje z pozostałej piątki. Ruletka z tykaniem pokazuje wynik przez 2,5 s. **Losowe** pomija bany, wskazanie konkretnego ulti pomija też ruletkę. Po pojedynku (4 s) kliknij planszę, aby przejąć mysz. Po obu kliknięciach lub 10 s od końca pojedynku zaczyna się odliczanie 3–2–1. Bot zawsze czeka na kliknięcie. Te same zasady obowiązują przy rewanżu.
 
 ### Zarządzanie pokojem
 
@@ -54,7 +54,7 @@ Powyżej 130 km/h zatrzymanie po trafieniu rośnie liniowo od 120 ms (140 ms dla
 
 ### Technika uderzenia
 
-Pionowe machnięcie powyżej 60% prędkości paletki (900 jednostek/s) nadaje rotację rosnącą liniowo do 2 rad/s przy 1500 jednostkach/s. Podkręt ma pierwszeństwo i daje 6 rad/s. Magnes odpycha paletkę rywala pionowo od najbliższej nadlatującej piłki przez 3 s z prędkością 500 jednostek/s. Klient i serwer stosują tę samą regułę. Na boisku mogą być tylko piłka i jej Cień.
+Pionowe machnięcie powyżej 60% prędkości paletki (900 jednostek/s) nadaje rotację rosnącą liniowo do 2 rad/s przy 1500 jednostkach/s. Podkręt ma pierwszeństwo i daje 6 rad/s. Cofnięcie czasu przywraca tor nadlatującej piłki sprzed 1,5 s. Klient i serwer stosują tę samą regułę. Na boisku mogą być tylko piłka i jej Cień.
 
 ### Muzyka
 
@@ -76,7 +76,7 @@ Otwórz **Ustawienia pokoju → Znajdźki**. Na ekranie pojedynku widać ikony i
 
 ## Wyniki i sieć
 
-Profil i rekordy obejmują łączny czas gry w godzinach i minutach oraz gole z ulti. Gol liczy się po ostatnim odbiciu Superstrzałem, Teleportem lub Cieniem (prawdziwa piłka) albo przy aktywnym Gigancie, Huraganie lub Magnesie strzelca. Złota piłka daje dwa gole. Dane sprzed wprowadzenia pomiarów nie są odtwarzane. Dodatek Szalik kibica i emblemat Bayern znajdziesz w edytorze profilu.
+Profil i rekordy obejmują łączny czas gry w godzinach i minutach oraz gole z ulti. Gol liczy się po ostatnim odbiciu Superstrzałem, Teleportem lub Cieniem (prawdziwa piłka) albo przy aktywnym Gigancie, Huraganie lub po cofnięciu czasu w tej wymianie. Złota piłka daje dwa gole. Dane sprzed wprowadzenia pomiarów nie są odtwarzane. Dodatek Szalik kibica i emblemat Bayern znajdziesz w edytorze profilu.
 
 Po meczu porównasz wynik, zmianę Elo, czas gry z przerwami między punktami, najdłuższą wymianę, maksymalną prędkość, trafienia z dasha, użycia ulti, znajdźki, gwiazdki i punkty w rundach specjalnych. Profil pokazuje bilans, procent wygranych, rekordy, serie zwycięstw, najczęstsze ulti w wygranych bez walkoweru i mecze według poziomu bota. **Rekordy** pokazują po 10 najlepszych profili według prędkości, liczby odbić, serii, goli z ulti i czasu gry, z datą pierwszego osiągnięcia. Liczą się zapisane gry PvP i z botem. Tylko PvP zmienia Elo. Statystyki szczegółowe są w `matches.settings.stats` od wersji 0.6.0.
 
@@ -94,7 +94,7 @@ Kliknij planszę, aby przejąć mysz. Pierwsze kliknięcie nie wywołuje ataku. 
 | Mysz | Steruj paletką we własnej strefie. Ruch do przodu wzmacnia odbicie. |
 | Lewy przycisk | Przejmij mysz. |
 | Prawy przycisk | Dash do środka o maks. 140 jednostek w 120 ms. Trafienie podczas zrywu lub do 80 ms później daje ×1,7. Odnowienie 1,5 s. |
-| Spacja | Przy pełnym pasku Magnes, Gigant i Huragan działają od razu. Superstrzał, Mur obronny, Teleport i Cień wymagają odbicia w ciągu 3 s. |
+| Spacja | Przy pełnym pasku Cofnięcie czasu, Zamiana, Gigant i Huragan działają od razu. Superstrzał, Mur obronny, Teleport i Cień wymagają odbicia w ciągu 3 s. |
 | Esc | Zwolnij mysz. Bot zaczeka, mecz PvP trwa dalej. Kliknij ponownie, żeby wrócić. |
 
 Bez Pointer Lock gra korzysta z pozycji kursora nad planszą. Jeśli po Esc przeglądarka odrzuci natychmiastową próbę przejęcia myszy, odczekaj chwilę i kliknij ponownie.
@@ -156,6 +156,32 @@ Po zmianie `UNLOCK_ALL_FIELDS_FOR` uruchom ponownie proces z nową konfiguracją
 
 Po zalogowaniu możesz odblokować na stałe jedno z sześciu płatnych boisk. Wybierz miniaturę i kliknij **Odblokuj**. Po zamknięciu okna wrócisz do niego przez **Profil i awatar → Odbierz darmowe boisko**. Odblokowane tło ustawisz w profilu. Klasyczne pozostaje darmowe, a Bayern jest poza promocją. Goście i konta z pełnym dostępem nie widzą oferty. Trwały zapis po restarcie wymaga PostgreSQL.
 
-Kod pokoju działa niezależnie od wielkości liter. Zwykłe kody mają cztery litery lub cyfry bez 0, O, 1, I i L. Z szansą 25% serwer wybiera wolne słowo z listy `ROOM_WORDS` w `public/shared/config.js`. Słowa mogą zawierać I lub L. Gdy wszystkie są zajęte, serwer generuje zwykły kod. Zamknięcie pokoju zwalnia kod. Kody turniejów pozostają bez zmian.
+Kod pokoju działa niezależnie od wielkości liter. Zwykłe kody mają cztery litery lub cyfry bez 0, O, 1, I i L. Z szansą 25% serwer wybiera wolne słowo z listy `ROOM_WORDS` w `public/shared/config.js`. Słowa mogą zawierać I lub L. Gdy wszystkie są zajęte, serwer generuje zwykły kod. Zamknięcie pokoju zwalnia kod. Od wersji 1.1 nowe turnieje korzystają z tej samej puli kodów.
 
 Najedź na podpis Siaduck w stopce, żeby przywołać kaczkę. Poza meczem pojawia się też sama co 20–40 sekund. Dymek jest bezgłośny.
+
+## Wersja 1.1.0-alpha
+
+Cofnięcie czasu nie odnawia cegieł ani znajdźek. Przy krótkim locie wraca do serwisu. Po 0,5 s przewijania piłka czeka jeszcze 250 ms. Bez celu pasek zostaje pełny.
+
+Co trzy punkty poza rundami specjalnymi pojawia się na zmianę mur albo po trzy skupiska trzech bloczków na każdej połowie. Pierwszy wariant jest losowy. Po sekundzie ostrzeżenia piłka rozbija bloczki. Paletki przechodzą przez nie swobodnie.
+
+W podsumowaniu PvP wszyscy mogą wybrać Rewanż. Miejsca i ustawienia zostają, bany zaczynają się od nowa. Wyjście lub powrót do lobby anuluje głosowanie. Bot zawsze się zgadza.
+
+Otwarte zapisy pokazują publiczne turnieje. Pole Kod rozpoznaje pokoje i turnieje. Nowe turnieje mają cztery znaki, stare linki nadal działają. Etykieta kodu kopiuje link. Powtórz turniej otwiera kolejną edycję z tymi samymi ustawieniami. Zaproszeni gracze zapisują się samodzielnie.
+
+Silnik przypisuje każdej drużynie listę miejsc. W singlu są to A1 i B1. Historia debla zawiera uczestników wraz z drużyną i miejscem, a wyniki singla pozostają oddzielne.
+
+### Debel 2 na 2
+
+Wybierz tryb w ustawieniach przed utworzeniem pokoju. Domyślnie grasz 1 na 1. Turnieje pozostają singlowe. W deblu właściciel, admin i moderator mogą posadzić lub usunąć bota na wolnym miejscu. Gdy A1, A2, B1 i B2 są zajęte, wszyscy ludzie klikają Gotowy. Gra treningowa dobiera trzy boty z wybranego poziomu.
+
+Obie drużyny banują równocześnie. Liczy się pierwszy prawidłowy wybór drużyny. Bot pomaga po 15 s, serwer po 20 s. Ruletka przydziela cztery różne ulti. Każdy ładuje własny pasek dwa razy szybciej. Cofnięcie czasu i Mur obronny chronią drużynę, Huragan działa w stronę rywali. Gwiazdki i znajdźki przypadają ostatniej odbijającej osobie. Zamrożenie i skrócenie działają na obu rywali. Obaj tracą też widoczność przy ukryciu piłki lub gracza.
+
+Plansza ma 800 × 585 jednostek. Partnerzy startują w ¼ i ¾ wysokości, mogą się mijać w całej strefie 30%. Pierwsza napotkana krawędź odbija piłkę. Przy remisie decyduje odległość środka paletki od piłki. Serwis leci do drużyny, która straciła punkt.
+
+Po 30 s pauzy gra toczy się bez brakującej paletki. Partner może się poddać po Esc. Powracający gracz wchodzi od kolejnej wymiany. Utrata obu graczy to walkower. Ranking par jest niezależny od singla. Ukończone mecze czterech zalogowanych osób zmieniają Elo pary od 1000 z K równym 32, niezależnie od kolejności partnerów. Mecze z gośćmi i botami oraz walkowery trafiają tylko do historii i statystyk debla.
+
+**Zamiana** działa od razu. Wymieniasz z rywalem wysokość i odległość od własnej bramki. Obie paletki stoją 200 ms i ruszają z nowych pozycji. W deblu decyduje odległość w pionie od piłki najbliższej bramki rywali spośród lecących w jej stronę. Bez takiej piłki wybierany jest rywal najbliżej środka. Punkt drużyny w tej wymianie liczy się jako gol z ulti.
+
+**Kaczork** to dostępny dla wszystkich wariant zielonej kaczki z kłami, kolczastymi naramiennikami i toporem. W profilu możesz łączyć go z dodatkami i emblematami.

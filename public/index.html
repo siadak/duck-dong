@@ -91,11 +91,11 @@
         <button id="friend">Graj ze znajomym</button>
         <form id="joinCode" class="row">
           <input
-            aria-label="Kod pokoju"
-            placeholder="Kod pokoju"
+            aria-label="Kod pokoju lub turnieju"
+            placeholder="Kod"
             required
-            pattern="[A-Za-z0-9]{4}"
-            maxlength="4"
+            pattern="[A-Za-z0-9]{4}([A-Za-z0-9]{4})?"
+            maxlength="8"
           /><button class="alt">Dołącz kodem</button>
         </form>
         <button id="cups">Turnieje</button
@@ -125,6 +125,13 @@
       </div>
       <form id="setup" hidden>
         <h2>Ustawienia gry</h2>
+        <nav
+          id="gameMode"
+          title="Debel · 4 miejsca, wspólny ban drużyny i osobne ulti"
+        >
+          Tryb <button type="button" id="single">1 na 1</button
+          ><button type="button" id="double" class="alt">Debel 2 na 2</button>
+        </nav>
         <nav id="tabs" hidden></nav>
         <div id="catalogue" hidden></div>
         <div class="fields">
@@ -167,7 +174,9 @@
             </select></label
           >
           <label>Znajdźki<select id="pickups"></select></label
-          ><label>Ściana<input type="checkbox" id="wall" /></label>
+          ><label
+            >Przeszkody co 3 punkty<input type="checkbox" id="wall"
+          /></label>
           <label
             >Rundy specjalne<select id="rounds">
               <option value="all">Wszystkie</option>
@@ -206,6 +215,7 @@
         </div>
       </form>
       <div id="records" hidden>
+        <nav id="recordTabs" hidden></nav>
         <h2></h2>
         <div></div>
         <button class="back alt">Wróć</button>
@@ -217,6 +227,7 @@
         ><button value="member">Odbierz rolę</button
         ><button value="kick">Wyrzuć</button><button class="alt">Anuluj</button>
       </dialog>
+      <button id="surrender" hidden>Poddaj mecz</button>
       <div id="room" hidden>
         <div class="row">
           <button id="settings">Ustawienia pokoju</button
@@ -241,10 +252,14 @@
         </div>
       </div>
       <article hidden>
+        <button id="waitCode" class="alt" hidden></button>
         <h2></h2>
         <p></p>
         <table id="summary" hidden></table>
-        <button id="action"></button>
+        <div id="rematchVotes" hidden></div>
+        <div class="row">
+          <button id="action"></button><button id="again" hidden>Rewanż</button>
+        </div>
         <button class="alt" id="home">Menu</button>
       </article>
     </section>

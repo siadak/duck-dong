@@ -4,9 +4,9 @@ export function project(s, side) {
   if (side < 0) return s;
   return {
     ...s,
-    balls: s.balls.filter((b) => !(hidden(b, s) && b.hiddenFor === side)),
+    balls: s.balls.filter((b) => !(hidden(b, s) && b.hiddenFor === side % 2)),
     paddles: s.paddles.map((p) => {
-      if (!p.invisible || p.side === side) return p;
+      if (!p.invisible || p.side === side % 2) return p;
       const { x, y, vx, vy, dirX, dirY, ...visible } = p;
       return visible;
     }),
@@ -20,7 +20,8 @@ export function transitions(s, previous = new Set()) {
     if (!previous.has(key))
       events.push({ x: p.x, y: p.y, color: PLAYER_COLORS[owner] });
   }
-  for (const p of s.paddles) if (p.invisible) enter("p" + p.side, p, p.side);
+  for (const p of s.paddles)
+    if (p.invisible) enter("p" + (p.slot ?? p.side), p, p.side);
   for (const b of s.balls) {
     const key = "b" + b.id;
     if (hidden(b, s)) enter(key, b, 1 - b.hiddenFor);

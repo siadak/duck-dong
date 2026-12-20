@@ -37,6 +37,9 @@ export function avatar(c, a, x, y, withBadge = true) {
               : colors[ch],
   );
   const palette = {
+    a: "#daefff",
+    t: "#8695ae",
+    v: "#34364c",
     b: "#3786fe",
     d: "#254397",
     k: "#190e35",

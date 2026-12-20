@@ -37,6 +37,8 @@ export async function postgres(pool) {
  pin_hash text NOT NULL,avatar jsonb NOT NULL DEFAULT '{}',elo integer NOT NULL DEFAULT ${INITIAL_ELO},
  wins integer NOT NULL DEFAULT 0, losses integer NOT NULL DEFAULT 0,created_at timestamptz NOT NULL DEFAULT now());
  CREATE TABLE IF NOT EXISTS sessions(token text PRIMARY KEY,player_id uuid NOT NULL REFERENCES players,created_at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS doubles_matches(id uuid primary key,data jsonb not null,created_at timestamptz not null default now());
+ CREATE TABLE IF NOT EXISTS doubles_pairs(pair text primary key,data jsonb not null);
  CREATE TABLE IF NOT EXISTS matches(
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),mode text NOT NULL CHECK(mode IN ('pvp','bot')),
  player1_id uuid NOT NULL REFERENCES players,player2_id uuid REFERENCES players,bot_level text,
@@ -62,6 +64,26 @@ export async function postgres(pool) {
   );
   const one = async (sql, ...values) => (await query(sql, values)).rows[0];
   return {
+    recordDouble(m) {
+      const id = randomUUID();
+      return retryConnection(() => saveDouble(pool, m, id));
+    },
+    async doubles(id) {
+      return (
+        await query(
+          "select * from doubles_matches where data->'participants' @> $1::jsonb order by created_at desc",
+          [JSON.stringify([{ id }])],
+        )
+      ).rows.map((r) => ({ ...r.data, created_at: r.created_at }));
+    },
+    async pairs() {
+      return (
+        await query(
+          "select data from doubles_pairs order by (data->>'elo')::int desc limit $1",
+          [TOP],
+        )
+      ).rows.map((r) => r.data);
+    },
     saveCup: (t) => retryConnection(() => save(pool, t)),
     cups: async () => (await query(loadSQL)).rows.map((r) => r.cup),
     async record(m, t) {
@@ -227,3 +249,4 @@ async function recordAttempt(pool, m, id, t) {
 }
 
 import { aggregate } from "./stats.js";
+import { saveDouble } from "./pairs.js";

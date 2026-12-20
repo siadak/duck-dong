@@ -3,7 +3,7 @@ export default {
   id: "board",
   name: "Deska",
   description:
-    "Losowo wydłuża Twoją paletkę o 50% lub skraca rywalowi o 35% na 10 s.",
+    "Losowo wydłuża Twoją paletkę o 50% lub skraca paletki rywali o 35% na 10 s.",
   target: "losowo",
   duration: STANDARD,
   sprite: [

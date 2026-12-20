@@ -149,8 +149,10 @@ export const DRAFT_SIZE = 2,
   INTRO = 4 * HZ,
   IMPACT = HZ;
 export const CURVE_SPIN = SPIN * 2.5;
-export const MAGNET_TIME = 3 * HZ,
-  MAGNET_PUSH = 500,
+export const REWIND_TICKS = 1.5 * HZ,
+  HISTORY_TICKS = 2 * HZ,
+  REWIND_MS = 500,
+  REWIND_STOP = 250,
   SWING_THRESHOLD = 0.6,
   SWING_SPIN = 2,
   INVISIBLE = 4 * HZ,
@@ -239,3 +241,13 @@ export const ROOM_LENGTH = 4,
     "SIUR",
     "ZUPA",
   ];
+export const BLOCK_HEIGHT = H / BRICKS,
+  CLUSTER_GAP = 30,
+  SERVE_GAP = 40,
+  EDGE_GAP = 20,
+  GOAL_GAP = W * 0.2;
+export const DOUBLE_H = H * 1.3,
+  DOUBLE_METER = 2,
+  TEAM_BAN_WAIT = 15 * HZ;
+export const SWAP_HOLD = 0.2,
+  SWAP_FX = 300;

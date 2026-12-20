@@ -4,7 +4,7 @@ export default {
   sprite: "#.....#/#.....#/......./..###../......./#.....#/#.....#".split("/"),
   id: "mini",
   name: "Mini paletki",
-  description: "Obie paletki krótsze o 40%.",
+  description: "Wszystkie paletki krótsze o 40%.",
   start(s) {
     for (const p of s.paddles) p.length *= MINI;
   },

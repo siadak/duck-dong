@@ -76,7 +76,20 @@ export function cupUI({ setup, rules }) {
         }).onclick = () => window.focus();
       } catch {}
   });
+  socket.on("cupInvite", (t) => {
+    const toast = button("Zaproszenie · " + t.name + " · Dołącz", () =>
+      joinEdition(t.code),
+    );
+    toast.className = "invite";
+    document.body.append(toast);
+    setTimeout(() => toast.remove(), 15000);
+  });
   const canPlay = () => player.id && !spectatorOnly;
+  function joinEdition(code) {
+    if (!canPlay()) return go(code);
+    unlock();
+    send("join", { code }, () => go(code));
+  }
   function send(action, extra = {}, success = () => {}) {
     error.textContent = "";
     socket
@@ -110,7 +123,37 @@ export function cupUI({ setup, rules }) {
     );
     if (!canPlay())
       body.append(el("div", "Aby grać, zaloguj się na komputerze."));
-    send("list", {}, ({ list }) => {
+    send("list", {}, ({ list, open }) => {
+      body.append(el("h3", "Otwarte zapisy"));
+      if (!open.length) body.append("Brak otwartych zapisów");
+      for (const t of open) {
+        const line = el(
+          "div",
+          t.name +
+            " · " +
+            t.owner +
+            " · " +
+            t.count +
+            "/" +
+            t.max +
+            " · " +
+            {
+              single_elim: "Eliminacja",
+              groups_elim: "Grupy i drabinka",
+              round_robin: "Liga",
+            }[t.format],
+        );
+        line.append(
+          button(
+            list.some((q) => q.code === t.code) ? "Otwórz" : "Dołącz",
+            () =>
+              list.some((q) => q.code === t.code)
+                ? go(t.code)
+                : joinEdition(t.code),
+          ),
+        );
+        body.append(line);
+      }
       for (const finished of [false, true]) {
         body.append(el("h3", finished ? "Zakończone" : "Moje turnieje"));
         const items = list.filter(
@@ -188,21 +231,20 @@ export function cupUI({ setup, rules }) {
       ),
       el("br"),
     );
-    const link = el("input");
-    link.readOnly = true;
-    link.value = location.href;
-    link.onclick = () => link.select();
-    body.append(
-      link,
-      button("Kopiuj link", async () => {
-        try {
-          await navigator.clipboard.writeText(link.value);
-          link.select();
-        } catch {
-          link.select();
-        }
-      }),
-    );
+    body.append(button("⧉ Kod: " + t.code, () => copyCup(t.code)));
+    if (t.next)
+      body.append(
+        button(
+          "Dołącz do #" + (Number(t.name.match(/ #(\d+)$/)?.[1] || 1) + 1),
+          () => joinEdition(t.next),
+        ),
+      );
+    else if (owner && t.status === "finished")
+      body.append(
+        button("Powtórz turniej", () =>
+          send("repeat", {}, ({ code }) => go(code)),
+        ),
+      );
     if (t.status === "registration") {
       if (canPlay())
         body.append(
@@ -426,5 +468,18 @@ function drawCup(t, root, playable) {
         );
       root.append(line);
     }
+  }
+}
+export async function copyCup(code) {
+  const url = location.origin + "/t/" + code;
+  try {
+    await navigator.clipboard.writeText(url);
+    $("#notice").textContent = "Skopiowano";
+    setTimeout(() => {
+      if ($("#notice").textContent === "Skopiowano")
+        $("#notice").textContent = "";
+    }, 1800);
+  } catch {
+    window.prompt("Skopiuj link", url);
   }
 }

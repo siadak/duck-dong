@@ -96,7 +96,7 @@ function leave() {
 }
 $("#home").onclick = $("#exitRoom").onclick = leave;
 window.addEventListener("pagehide", () => socket.disconnect());
-let until = 0;
+$("#again").onclick = () => socket.emit("again");
 function rules(settings) {
   return [
     "Ulti · " +
@@ -110,7 +110,7 @@ function rules(settings) {
       (pickupMode(settings.pickups) === "off"
         ? "wył."
         : pickupMode(settings.pickups)),
-    "Ściana " + (settings.wall ? "wł." : "wył."),
+    "Przeszkody co 3 punkty " + (settings.wall ? "wł." : "wył."),
   ].join(" · ");
 }
 toggle($("#sound"));
@@ -126,8 +126,20 @@ function message(title, detail = "", action = "", handler = null) {
   button.textContent = action;
   button.onclick = handler;
 }
+let doubles = false;
+function setMode(on) {
+  doubles = on;
+  $("#single").classList.toggle("alt", on);
+  $("#double").classList.toggle("alt", !on);
+  $("#special").disabled = on || form.dataset.readonly === "true";
+  if (on) $("#special").value = "ban";
+}
+$("#single").onclick = () => setMode(false);
+$("#double").onclick = () => setMode(true);
+$("#surrender").onclick = () => socket.emit("surrender");
 function readOptions() {
   return {
+    ...(doubles ? { mode: "doubles" } : {}),
     advantage: $("#advantage").checked,
     special: $("#special").value,
     rounds: $("#rounds").value,
@@ -184,6 +196,7 @@ $("#settings").onclick = () => {
   $("#tabs button").click();
   readOnly($("#settings").dataset.edit !== "true");
   setOptions(frames.at(-1).s.settings);
+  setMode(frames.at(-1).s.paddles.length === 4);
   $("#levelLabel").hidden = true;
   $("#go").textContent = "Zapisz ustawienia";
   form.classList.add("editing");
@@ -232,6 +245,9 @@ socket.on("joined", (data) => {
   setIcons(data.icons, catalog.specials, catalog.rounds);
   side = data.side;
   code = data.code;
+  $("#copy").textContent =
+    (data.settings.mode === "doubles" ? "2×2 · " : "") + "⧉ Kod: " + code;
+  $("#waitCode").onclick = copy;
   returnCup = data.cup;
   sessionStorage["duck:" + code] = data.token;
 
@@ -245,7 +261,8 @@ function setSide(value) {
   side = value;
   frames = [];
   input = null;
-  $("#hint").textContent = side < 0 ? "Widz" : side ? "Drużyna B" : "Drużyna A";
+  $("#hint").textContent =
+    side < 0 ? "Widz" : side % 2 ? "Drużyna B" : "Drużyna A";
   $("#legend").style.visibility = side < 0 ? "hidden" : "visible";
 }
 socket.on("side", setSide);
@@ -282,7 +299,20 @@ socket.on("veil", (e) => {
   if (!e.flash) play("puff");
 });
 import { celebrate } from "./fields.js";
+import { resetSwap } from "./input-history.js";
+import { showSwap, showRewind } from "./render.js";
+socket.on("noBall", () => notice("Brak piłki do cofnięcia", NOTICE));
 socket.on("fx", (e) => {
+  if (e.type === "swap") {
+    showSwap(e);
+    play("swap");
+    return;
+  }
+  if (e.type === "rewind") {
+    showRewind(e.trail);
+    play("rewind");
+    return;
+  }
   if (e.type === "point") celebrate(frames.at(-1)?.s.field);
   if (e.replay) {
     effect(e);
@@ -305,8 +335,22 @@ socket.on("fx", (e) => {
 socket.on("state", (s) => {
   walker.hidden = s.phase !== "waiting";
   record(s, side, skip);
-  if (s.phase === "waiting" && performance.now() < until) return;
-  if (s.phase !== "waiting" && s.phase !== "over") until = 0;
+  const again = $("#again");
+  again.hidden = !(
+    s.phase === "over" &&
+    s.result &&
+    !s.bot &&
+    !s.cup &&
+    !s.forfeit &&
+    side >= 0
+  );
+  again.disabled = !!s.votes?.[side];
+  const votes = $("#rematchVotes");
+  votes.hidden = !s.votes;
+  if (s.votes)
+    votes.textContent = s.names
+      .map((n, i) => n + (s.votes[i] ? " ✓" : " …"))
+      .join(" · ");
   if (s.phase !== "waiting") {
     closeSettings();
     $("#manage").close();
@@ -315,6 +359,12 @@ socket.on("state", (s) => {
   soundtrack(musicMode(s));
   const prev = frames.at(-1)?.s;
   const own = s.paddles[side];
+  $("#surrender").hidden = !(
+    own &&
+    !own.absent &&
+    s.paddles[side ^ 2]?.absent &&
+    s.phase !== "over"
+  );
   $("#room").hidden = s.phase !== "waiting";
   updateChat(s, side);
   draft(s, side);
@@ -347,6 +397,7 @@ socket.on("state", (s) => {
     input = null;
   }
   if (s.phase === "waiting") input = null;
+  if (!own?.swapId) relativeFallback = false;
   if (s.phase === "break") predicted.dash = 0;
   if (
     prev?.deadline !== s.deadline ||
@@ -373,22 +424,23 @@ socket.on("state", (s) => {
       message(
         (side < 0
           ? "Koniec meczu"
-          : s.winner === side
+          : s.winner === side % 2
             ? "Wygrana"
             : "Przegrana") + (s.forfeit ? " walkowerem" : "!"),
         s.score.join(" : ") + change,
         s.cup ? "" : s.bot ? (result ? "Rewanż" : "") : "Wróć do lobby",
         () => {
-          until = 0;
           socket.emit(s.bot ? "again" : "back");
         },
       );
-      if (!s.bot && prev?.phase !== "over")
-        until = performance.now() + (SUMMARY * 1000) / HZ;
+
       summary(report, s);
     } else message("");
   }
+  $("#waitCode").hidden = s.phase !== "cupWait";
   if (s.phase === "cupWait") {
+    $("#waitCode").textContent = "⧉ Kod: " + s.cup.code;
+    $("#waitCode").onclick = () => copyCup(s.cup.code);
     const pause = s.cup.readyAt > s.serverNow;
     message(
       pause ? "Przerwa w serii" : "Czekamy na rywala",
@@ -468,11 +520,29 @@ canvas.onmousedown = (e) => {
 };
 canvas.ondragstart = () => false;
 canvas.oncontextmenu = (e) => e.preventDefault();
+let relativeFallback = false;
+socket.on("swap", (e) => {
+  if (!predicted) return;
+  input = resetSwap(predicted, inputs, mouse, e);
+  relativeFallback = mouse.absolute();
+  sendInput(true);
+});
 function trackMouse(e) {
+  if (relativeFallback && input) {
+    if (e.type === "mousemove")
+      input = relativeCursor(
+        predicted,
+        input,
+        e,
+        canvas.getBoundingClientRect(),
+        1,
+      );
+    return;
+  }
   const r = canvas.getBoundingClientRect();
   input = {
     x: ((e.clientX - r.left) * W) / r.width,
-    y: ((e.clientY - r.top) * H) / r.height,
+    y: ((e.clientY - r.top) * (predicted?.height ?? H)) / r.height,
   };
 }
 document.onmousemove = (e) =>
@@ -492,6 +562,7 @@ function sendInput(reliable = false) {
   const seq = inputs.record(predicted, performance.now());
   (reliable ? socket : socket.volatile).emit("input", {
     ...input,
+    swapId: predicted.swapId,
     seq,
   });
   return seq;
@@ -544,7 +615,7 @@ function paint(t) {
         input,
         dt,
         s.phase === "play" ? s.balls : [],
-        s.paddles[1 - side],
+        s.paddles[1 - (side % 2)],
       );
     if (
       input &&
@@ -574,7 +645,10 @@ function paint(t) {
     const paddles = s.paddles.map((p, i) =>
       i === side
         ? predicted
-        : p.invisible || a.s.paddles[i].invisible || b?.s.paddles[i].invisible
+        : p.swapId !== a.s.paddles[i].swapId ||
+            p.invisible ||
+            a.s.paddles[i].invisible ||
+            b?.s.paddles[i].invisible
           ? p
           : mix(a.s.paddles[i], b?.s.paddles[i]),
     );
@@ -610,6 +684,7 @@ for (const kind of ["history", "ranking", "statistics", "best"])
     records(kind);
   };
 function showMenu() {
+  $("#surrender").hidden = true;
   $("#cupOptions").hidden = $("#cupOptions").disabled = true;
   $("#setup h2").textContent = "Ustawienia gry";
   $("#records").hidden = true;
@@ -621,6 +696,7 @@ function showMenu() {
   $("#history").hidden = !player.id;
 }
 function setup(bot) {
+  setMode(false);
   menu.hidden = true;
   form.hidden = false;
   $("#levelLabel").hidden = !bot;
@@ -635,9 +711,16 @@ form.addEventListener(
   },
   { capture: true },
 );
-$("#joinCode").onsubmit = (e) => {
+$("#joinCode").onsubmit = async (e) => {
   e.preventDefault();
-  code = e.target.elements[0].value.toUpperCase();
+  const value = e.target.elements[0].value.toUpperCase();
+  try {
+    const r = await fetch("/codes/" + value);
+    if ((await r.json()).type === "cup") return location.assign("/t/" + value);
+  } catch {
+    return notice("Spróbuj ponownie", NOTICE);
+  }
+  code = value;
   menu.hidden = true;
   $("#levelLabel").hidden = true;
   form.requestSubmit();
@@ -681,3 +764,5 @@ function enterGame() {
   } else showMenu();
 }
 import { musicMode } from "./music-mode.js";
+import { copyCup } from "./cup.js";
+import { relativeCursor } from "../shared/cursor.js";
