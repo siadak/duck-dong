@@ -89,6 +89,10 @@ export function createApp(db = memory()) {
     io = new Server(http, { maxHttpBufferSize: 4096 });
   const rooms = new Map();
   const cups = tournaments(io, db, auth, rooms);
+  app.get("/codes/:code", async (req, res) => {
+    await cups.ensure();
+    res.json({ type: cups.type(req.params.code.toUpperCase()) });
+  });
   app.get("/t/:code", (_, res) =>
     res.sendFile(
       fileURLToPath(new URL("../public/index.html", import.meta.url)),
@@ -124,7 +128,7 @@ export function createApp(db = memory()) {
       }
       let code =
         typeof data?.code === "string" ? data.code.toUpperCase() : data?.code;
-      if (typeof code === "string" && code.length === 10) {
+      if (!code || (typeof code === "string" && code.length === 10)) {
         try {
           await cups.ensure();
         } catch {
@@ -139,7 +143,7 @@ export function createApp(db = memory()) {
         return reject("Na tym urządzeniu możesz oglądać mecze");
       const creator = !code;
       if (!code) {
-        code = roomCode(rooms);
+        code = roomCode(cups.used);
         if (!code) return reject("Brak wolnych kodów pokoi");
         rooms.set(code, {
           chat: [],

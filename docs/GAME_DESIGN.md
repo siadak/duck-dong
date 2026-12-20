@@ -207,3 +207,5 @@ Cofnięcie czasu nie odnawia cegieł ani znajdźek. Przy krótkim locie wraca do
 Co trzy punkty poza rundami specjalnymi pojawia się na zmianę mur albo po trzy skupiska trzech bloczków na każdej połowie. Pierwszy wariant jest losowy. Po sekundzie ostrzeżenia piłka rozbija bloczki. Paletki przechodzą przez nie swobodnie.
 
 W podsumowaniu PvP wszyscy mogą wybrać Rewanż. Miejsca i ustawienia zostają, bany zaczynają się od nowa. Wyjście lub powrót do lobby anuluje głosowanie. Bot zawsze się zgadza.
+
+Otwarte zapisy pokazują publiczne turnieje. Pole Kod rozpoznaje pokoje i turnieje. Nowe turnieje mają cztery znaki, stare linki nadal działają. Etykieta kodu kopiuje link. Powtórz turniej otwiera kolejną edycję z tymi samymi ustawieniami. Zaproszeni gracze zapisują się samodzielnie.

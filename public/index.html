@@ -91,11 +91,11 @@
         <button id="friend">Graj ze znajomym</button>
         <form id="joinCode" class="row">
           <input
-            aria-label="Kod pokoju"
-            placeholder="Kod pokoju"
+            aria-label="Kod pokoju lub turnieju"
+            placeholder="Kod"
             required
-            pattern="[A-Za-z0-9]{4}"
-            maxlength="4"
+            pattern="[A-Za-z0-9]{4}([A-Za-z0-9]{4})?"
+            maxlength="8"
           /><button class="alt">Dołącz kodem</button>
         </form>
         <button id="cups">Turnieje</button
@@ -243,6 +243,7 @@
         </div>
       </div>
       <article hidden>
+        <button id="waitCode" class="alt" hidden></button>
         <h2></h2>
         <p></p>
         <table id="summary" hidden></table>

@@ -1,4 +1,10 @@
-import { create, registration } from "./registration.js";
+import {
+  create,
+  registration,
+  repeatCup,
+  openCups,
+  codeType,
+} from "./registration.js";
 import { selectField } from "../fields.js";
 import { forfeit } from "../results.js";
 import { RETURN, CUP } from "../../public/shared/config.js";
@@ -11,6 +17,12 @@ export function tournaments(io, db, auth, rooms) {
   const ns = io.of("/cups"),
     cups = new Map(),
     online = new Map();
+  const reserved = new Set();
+  const used = {
+    has: (key) => cups.has(key) || rooms.has(key) || reserved.has(key),
+  };
+  const successor = (t) =>
+    [...cups.values()].find((c) => c.previous === t.code);
   let queue = Promise.resolve();
   function schedule(fn) {
     const result = queue.then(fn);
@@ -47,7 +59,12 @@ export function tournaments(io, db, auth, rooms) {
     const groups = [...new Set(players.map((p) => p.group).filter(Boolean))]
       .sort()
       .map((group) => ({ group, rows: standings(t, group) }));
-    ns.to("t:" + t.code).emit("cup", { ...t, players, groups });
+    ns.to("t:" + t.code).emit("cup", {
+      ...t,
+      players,
+      groups,
+      next: successor(t)?.code,
+    });
   }
   function alertPlayer(socket, t, m) {
     const id = socket.data.user?.id;
@@ -133,6 +150,7 @@ export function tournaments(io, db, auth, rooms) {
           now = Date.now();
         if (action === "list")
           return {
+            open: openCups(cups),
             list: [...cups.values()]
               .filter(
                 (t) =>
@@ -157,10 +175,30 @@ export function tournaments(io, db, auth, rooms) {
           (await auth.resolve(socket.handshake.auth.session))?.id !== p.id
         )
           throw Error("Zaloguj się ponownie");
-        if (action === "create" && !socket.data.mobile) {
-          let t = create(p, data, now);
-          while (cups.has(t.code)) t = create(p, data, now);
-          await save(t);
+        if (["create", "repeat"].includes(action) && !socket.data.mobile) {
+          const old = action === "repeat" ? cups.get(code) : null;
+          if (old && successor(old)) throw Error("Turniej już powtórzony");
+          const t =
+            action === "repeat"
+              ? repeatCup(old, p, now, used)
+              : create(p, data, now, used);
+          if (!t.code) throw Error("Brak wolnych kodów");
+          reserved.add(t.code);
+          try {
+            await save(t);
+          } finally {
+            reserved.delete(t.code);
+          }
+          if (old) {
+            publish(old);
+            for (const peer of ns.sockets.values())
+              if (
+                old.players.some(
+                  (q) => !q.removed && q.player_id === peer.data.user?.id,
+                )
+              )
+                peer.emit("cupInvite", { name: t.name, code: t.code });
+          }
           return { code: t.code };
         }
         const t = cups.get(code);
@@ -269,6 +307,8 @@ export function tournaments(io, db, auth, rooms) {
   io.httpServer.once("close", () => clearInterval(timer));
   check();
   return {
+    used,
+    type: (code) => codeType(cups, rooms, code),
     presence: (code) => publish(cups.get(code)),
     ensure: () => schedule(ensure),
     store(room) {

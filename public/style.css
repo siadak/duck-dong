@@ -2245,3 +2245,17 @@ footer {
     grid-template-columns: repeat(2, 1fr);
   }
 }
+#waitCode {
+  width: auto;
+  font-size: 9px;
+  margin: 0 0 1em;
+}
+button.invite {
+  position: fixed;
+  bottom: 2vh;
+  left: 50%;
+  transform: translateX(-50%);
+  width: auto;
+  z-index: 20;
+  padding: 12px;
+}

@@ -92,3 +92,32 @@ test("rewanż, reset banów i anulowanie", () => {
   assert.deepEqual(room.state.settings.draft, [null, null]);
   assert.equal(room.state.phase, "draft");
 });
+import {
+  create,
+  openCups,
+  codeType,
+  repeatCup,
+} from "../server/tournament/registration.js";
+test("wspólne kody, lista i kolejna edycja", () => {
+  const p = { id: "p", nick: "P" },
+    a = create(
+      p,
+      { name: "Liga", max_players: 4, series: "bo1", final_series: "bo3" },
+      1,
+    ),
+    cups = new Map([[a.code, a]]);
+  assert.equal(a.code.length, 4);
+  assert.equal(openCups(cups)[0].owner, "P");
+  a.status = "finished";
+  assert.equal(openCups(cups).length, 0);
+  const b = repeatCup(a, p, 2, cups);
+  assert.equal(b.previous, a.code);
+  assert.equal(b.name, "Liga #2");
+  assert.deepEqual(a.settings, b.settings);
+  assert.notEqual(a.code, b.code);
+  assert.equal(codeType(cups, new Set(), a.code), "cup");
+  assert.equal(
+    codeType(cups, new Set(["ABCD"]), "ABCD"),
+    a.code === "ABCD" ? "cup" : "room",
+  );
+});

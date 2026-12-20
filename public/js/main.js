@@ -232,6 +232,8 @@ socket.on("joined", (data) => {
   setIcons(data.icons, catalog.specials, catalog.rounds);
   side = data.side;
   code = data.code;
+  $("#copy").textContent = "⧉ Kod: " + code;
+  $("#waitCode").onclick = copy;
   returnCup = data.cup;
   sessionStorage["duck:" + code] = data.token;
 
@@ -407,7 +409,10 @@ socket.on("state", (s) => {
       summary(report, s);
     } else message("");
   }
+  $("#waitCode").hidden = s.phase !== "cupWait";
   if (s.phase === "cupWait") {
+    $("#waitCode").textContent = "⧉ Kod: " + s.cup.code;
+    $("#waitCode").onclick = () => copyCup(s.cup.code);
     const pause = s.cup.readyAt > s.serverNow;
     message(
       pause ? "Przerwa w serii" : "Czekamy na rywala",
@@ -654,9 +659,16 @@ form.addEventListener(
   },
   { capture: true },
 );
-$("#joinCode").onsubmit = (e) => {
+$("#joinCode").onsubmit = async (e) => {
   e.preventDefault();
-  code = e.target.elements[0].value.toUpperCase();
+  const value = e.target.elements[0].value.toUpperCase();
+  try {
+    const r = await fetch("/codes/" + value);
+    if ((await r.json()).type === "cup") return location.assign("/t/" + value);
+  } catch {
+    return notice("Spróbuj ponownie", NOTICE);
+  }
+  code = value;
   menu.hidden = true;
   $("#levelLabel").hidden = true;
   form.requestSubmit();
@@ -700,3 +712,4 @@ function enterGame() {
   } else showMenu();
 }
 import { musicMode } from "./music-mode.js";
+import { copyCup } from "./cup.js";

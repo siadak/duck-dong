@@ -64,7 +64,7 @@ export function guide(data) {
     ],
     [
       "Zapisy",
-      "Otwórz link i wybierz Zapisz się. Organizator też zapisuje się osobno. Do startu potrzeba co najmniej 3 graczy. Przed startem możesz się wypisać.",
+      "Wybierz Otwarte zapisy albo wpisz kod. Kliknij Zapisz się. Po finale organizator może powtórzyć turniej i zaprosić uczestników. Organizator też zapisuje się osobno. Do startu potrzeba co najmniej 3 graczy. Przed startem możesz się wypisać.",
     ],
     [
       "Format",
