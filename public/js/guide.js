@@ -132,6 +132,10 @@ export function guide(data) {
       "Przywraca znajdźki, przeszkody, wszystkie rundy z szansą 25%, mecz do 7 bez wymogu przewagi i bany ulti. Poziom bota i czułość zostają. W lobby reset działa od razu i zmiana zeruje gotowość.",
     ],
     [
+      "Kaczork",
+      "W profilu wybierz zielonego Kaczorka z kłami, kolcami i toporem. Możesz dołożyć własny dodatek i emblemat.",
+    ],
+    [
       "Statystyki",
       "Porównaj wynik, czas, rekord wymiany i osiągnięcia obu graczy. Mecze z botem liczą się do statystyk i rekordów, Elo zmieniają tylko mecze dwóch profili.",
     ],

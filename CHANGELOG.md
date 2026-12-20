@@ -81,3 +81,4 @@
 - Rewanż po zgodzie graczy, wspólne pole kodu, otwarte zapisy i kolejne edycje turniejów.
 - Silnik drużynowy i debel 2 na 2 z botami, banami drużyn, historią, statystykami i Elo par. Domyślnym trybem pozostaje 1 na 1.
 - Zamiana jako ósme ulti, z przeniesieniem sterowania i blokadą ruchu na 200 ms.
+- Kaczork do wyboru w profilu, z obsługą dodatków i emblematów.

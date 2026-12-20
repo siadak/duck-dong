@@ -14,6 +14,7 @@ export const ducks = [
   ["Tęczowa kaczka", "#f74757", "#9048dc"],
   ["Imprezowa diva", "#f397d8", "#b247b5"],
   ["Złoty wojownik", "#ffcf13", "#cf7e12", "#ffffce"],
+  ["Kaczork", "#80d83b", "#38883e", "#c5f659", "#60b337", "#ffda57"],
 ];
 export const rainbow = [
   "#fa3947",
@@ -24,6 +25,13 @@ export const rainbow = [
   "#a059dd",
 ];
 export const accessories = {
+  15: [
+    [8, 3, "##.../.###./...##"],
+    [11, 8, "w..w/a..a"],
+    [0, 6, ".w...w./.at.wt./.#ata#./#vvtvv#/#taatv#/.#####."],
+    [8, 10, "w..w../at.a#./#vtvv#/.####."],
+    [12, 10, "...#ta/...ota/..o.ta/.o..#./o....."],
+  ],
   10: [
     [
       1,
