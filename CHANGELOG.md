@@ -94,3 +94,10 @@
 - Król pokazuje bieżącą wymianę, osobiste i ogólne rekordy wymian i prędkości oraz dwa zestawienia top 10. Profil podaje maksymalną prędkość.
 - Nowy motyw muzyczny Króla i poprawione położenie opcji przewagi w formularzu.
 - Kaczork ma nową sylwetkę, kły skierowane w górę, jeden naramiennik i topór.
+
+## 1.2.2-alpha
+
+- Król wysyła stan od razu po odbiciu i ogranicza zatrzymanie piłki do 40 ms lub 60 ms po dashu.
+- Wspólny rekord wymiany pokazuje oba nicki. Odczyt rekordów trwa najwyżej 3 sekundy.
+- Nowa skórka Arnold i dopasowane dodatki Kaczorka.
+- Plakietka „Stworzone przez siaduck” pod numerem wersji. Kaczka pojawia się także podczas meczu.
