@@ -3,8 +3,7 @@ export function creditDuck() {
   const walker = document.querySelector("#walker");
   avatar(walker.querySelector("canvas").getContext("2d"), {}, 0, 0, false);
   function show() {
-    if (walker.hidden || document.hidden || walker.classList.contains("walk"))
-      return;
+    if (document.hidden || walker.classList.contains("walk")) return;
     walker.classList.add("walk");
     setTimeout(() => walker.classList.remove("walk"), 3600);
   }
@@ -19,5 +18,4 @@ export function creditDuck() {
   }
   document.querySelector("#author").addEventListener("mouseenter", show);
   schedule();
-  return walker;
 }

@@ -200,7 +200,7 @@ Po zalogowaniu możesz odblokować na stałe jedno z sześciu płatnych boisk. W
 
 Kod pokoju działa niezależnie od wielkości liter. Zwykłe kody mają cztery litery lub cyfry bez 0, O, 1, I i L. Z szansą 25% serwer wybiera wolne słowo z listy `ROOM_WORDS` w `public/shared/config.js`. Słowa mogą zawierać I lub L. Gdy wszystkie są zajęte, serwer generuje zwykły kod. Zamknięcie pokoju zwalnia kod. Od wersji 1.1 nowe turnieje korzystają z tej samej puli kodów.
 
-Najedź na podpis Siaduck w stopce, żeby przywołać kaczkę. Poza meczem pojawia się też sama co 20–40 sekund. Dymek jest bezgłośny.
+Najedź na plakietkę „Stworzone przez siaduck” pod wersją gry, żeby przywołać kaczkę. Pojawia się też sama co 20–40 sekund w menu, lobby i podczas gry. Dymek jest bezgłośny.
 
 ## Wersja 1.1.0-alpha
 
@@ -226,6 +226,8 @@ Po 30 s pauzy gra toczy się bez brakującej paletki. Partner może się poddać
 
 **Zamiana** działa od razu. Wymieniasz z rywalem wysokość i odległość od własnej bramki. Obie paletki stoją 200 ms i ruszają z nowych pozycji. W deblu decyduje odległość w pionie od piłki najbliższej bramki rywali spośród lecących w jej stronę. Bez takiej piłki wybierany jest rywal najbliżej środka. Punkt drużyny w tej wymianie liczy się jako gol z ulti.
 
+**Arnold** to opalona kaczka kulturysta z czarną opaską, napiętym skrzydłem i hantlem. Zajmuje ostatnie miejsce na liście skórek.
+
 **Kaczork** to dostępny dla wszystkich oliwkowy ork z wysuniętą szczęką, kłami skierowanymi w górę, czarnym kokiem, jednym kolczastym naramiennikiem i toporem. W profilu możesz łączyć go z dodatkami i emblematami.
 
 ## Wersja 1.2.0-alpha
@@ -247,3 +249,7 @@ Paletka z napisem RUCH odbiera piłkę. Traf w ścianę na 70% szerokości międ
 Panel AUT pokazuje bieżącą wymianę i prędkość oraz rekordy osobiste i ogólne. Do wymiany liczą się odbicia obu paletek. Jej długość przypisujemy obu zalogowanym uczestnikom. Prędkość po odbiciu należy wyłącznie do autora strzału. Gość i widz widzą kreski zamiast własnych rekordów. Zalogowany gracz może ustanowić rekord także przeciw gościowi. W trakcie meczu panel pokazuje nowe wyniki od razu. Po meczu dwie listy top 10 korzystają ze statystyk wszystkich zapisanych meczów Króla.
 
 Podczas odliczania, wymian i przerw po punkcie gra motyw w d-moll w tempie 156 BPM. W wyrównanej końcówce przyspiesza o 9%, a przy piłce meczowej dochodzi akcent basowy. Muzykę wraz z perkusją wyłącza przełącznik Muzyka.
+
+W Królu obaj zalogowani uczestnicy rekordowej wymiany są podpisani w panelu AUT. Prędkość nadal przypisujemy tylko autorowi uderzenia. Serwer czeka na rekordy najwyżej 3 sekundy. Po przekroczeniu limitu zapisuje błąd i rozpoczyna mecz bez panelu rekordów osobistych i ogólnych. Późniejsze odpowiedzi nie zmieniają już stanu meczu.
+
+W tym trybie zatrzymanie piłki przy paletce trwa najwyżej 40 ms, a przy odbiciu z dasha 60 ms. Serwer wysyła stan w tym samym kroku symulacji co odbicie. Klient odejmuje pozostały czas zatrzymania z tego stanu przed ekstrapolacją.

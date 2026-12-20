@@ -1,5 +1,31 @@
-import { KING_NOTICE } from "../public/shared/config.js";
+import { logFailure } from "./connection.js";
+import { KING_LOAD_MS, KING_NOTICE } from "../public/shared/config.js";
 
+export async function loadKingBoard(db, players, report = logFailure) {
+  const roster = players.map(({ id, nick }) => ({ id, nick }));
+  let timer;
+  try {
+    const timeout = new Promise((_, reject) => {
+      timer = setTimeout(
+        () =>
+          reject(
+            Object.assign(new Error("kingRecords"), { code: "ETIMEDOUT" }),
+          ),
+        KING_LOAD_MS,
+      );
+    });
+    const rows = await Promise.race([
+      db.kingRecords(roster.map((p) => p.id).filter(Boolean)),
+      timeout,
+    ]);
+    return kingBoard(rows, roster);
+  } catch (e) {
+    report("Błąd odczytu rekordów Króla", e);
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 export function kingLeaders(rows, key) {
   return rows
     .filter((r) => r[key] > 0)
@@ -16,7 +42,10 @@ export function kingBoard(rows, players) {
   };
   for (const key of ["longest", "speed"]) {
     const best = kingLeaders(rows, key)[0];
-    board.global[key] = { nick: best?.nick ?? "—", value: best?.[key] ?? 0 };
+    board.global[key] = {
+      nick: (key === "longest" ? best?.owners : null) ?? best?.nick ?? "—",
+      value: best?.[key] ?? 0,
+    };
     players.forEach((p, i) => {
       if (p.id)
         board.personal[i][key] = rows.find((r) => r.id === p.id)?.[key] ?? 0;
@@ -36,7 +65,17 @@ export function updateKingRecords(s, slot) {
       p[key] = value;
       p[key + "Notice"] = KING_NOTICE;
       if (value > global.value)
-        Object.assign(global, { nick: p.nick, value, notice: KING_NOTICE });
+        Object.assign(global, {
+          nick:
+            key === "longest"
+              ? board.personal
+                  .filter(Boolean)
+                  .map((q) => q.nick)
+                  .join(" + ")
+              : p.nick,
+          value,
+          notice: KING_NOTICE,
+        });
     }
   }
 }

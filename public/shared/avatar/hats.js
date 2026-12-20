@@ -42,3 +42,20 @@ export const hats = [
     "rrwwrrwwrrww/rrwwrrwwrrww/.......rrw../.......wwr../.......rrw../.......www..",
   ],
 ];
+
+const orcOffsets = {
+  1: [-2, -2],
+  2: [-3, -2],
+  4: [-1, -1],
+  7: [0, -2],
+  9: [0, -2],
+  10: [-1, -1],
+  11: [-1, 0],
+};
+export function positionedHat(duck, id) {
+  const hat = hats[id] ?? hats[0];
+  if (duck !== 15 || !hat[3]) return hat;
+  const [name, x, y, art] = hat;
+  const [dx, dy] = orcOffsets[id] ?? [-1, -2];
+  return [name, x + dx, y + dy, art];
+}

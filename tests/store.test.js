@@ -81,6 +81,7 @@ for (const mode of ["memory", "postgres"])
       assert.ok((await db.kings(true)).some((r) => r.longest === 13));
       const other = king.participants[1].id;
       const initial = await db.kingRecords([p.id, other]);
+      assert.equal(initial.find((r) => r.id === p.id).owners, p.nick + " + B");
       assert.equal(initial.find((r) => r.id === other).speed, 121);
       assert.equal(initial.find((r) => r.id === p.id).speed, 92);
       king.participants[1].id = null;

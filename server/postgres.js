@@ -104,12 +104,15 @@ CREATE TABLE IF NOT EXISTS doubles_matches(id uuid primary key,data jsonb not nu
         await query(
           `with best as (
  select p->>'id' as id,(array_agg(p->>'nick' order by created_at desc))[1] as nick,
+ (array_agg(concat_ws(' + ',case when data#>>'{participants,0,id}' is not null then data#>>'{participants,0,nick}' end,
+ case when data#>>'{participants,1,id}' is not null then data#>>'{participants,1,nick}' end)
+ order by (data#>>'{settings,stats,longest}')::int desc,created_at,id))[1] as owners,
  max((data#>>'{settings,stats,longest}')::int) as longest,
  coalesce(max((data#>'{settings,stats,sides}'->(slot::int-1)->>'speed')::int),0) as speed
  from king_matches cross join lateral jsonb_array_elements(data->'participants') with ordinality as players(p,slot)
  where p->>'id' is not null group by p->>'id'
  ), ranked as (select *,row_number() over(order by longest desc,id) as l,row_number() over(order by speed desc,id) as v from best)
- select id,nick,longest,speed from ranked where l<=10 or v<=10 or id=any($1::text[])`,
+ select id,nick,longest,speed,owners from ranked where l<=10 or v<=10 or id=any($1::text[])`,
           [ids],
         )
       ).rows;

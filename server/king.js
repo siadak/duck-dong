@@ -1,5 +1,7 @@
 import { updateKingRecords } from "./king-records.js";
 import {
+  KING_STOP,
+  KING_DASH_STOP,
   KING_SERVE,
   KING_CUE,
   THICK,
@@ -58,6 +60,7 @@ function adjudicate(s, b, emit) {
   if (!p) return;
   if (p.slot !== s.turn) return lose("Poza kolejką", p.slot);
   reflect(b, { ...p, vx: 0 });
+  b.stop = Math.min(b.stop, b.fire ? KING_DASH_STOP : KING_STOP);
   b.last = p.slot;
   b.leaving = true;
   s.waitingWall = true;

@@ -158,7 +158,7 @@ Po zalogowaniu możesz odblokować na stałe jedno z sześciu płatnych boisk. W
 
 Kod pokoju działa niezależnie od wielkości liter. Zwykłe kody mają cztery litery lub cyfry bez 0, O, 1, I i L. Z szansą 25% serwer wybiera wolne słowo z listy `ROOM_WORDS` w `public/shared/config.js`. Słowa mogą zawierać I lub L. Gdy wszystkie są zajęte, serwer generuje zwykły kod. Zamknięcie pokoju zwalnia kod. Od wersji 1.1 nowe turnieje korzystają z tej samej puli kodów.
 
-Najedź na podpis Siaduck w stopce, żeby przywołać kaczkę. Poza meczem pojawia się też sama co 20–40 sekund. Dymek jest bezgłośny.
+Najedź na plakietkę „Stworzone przez siaduck” pod wersją gry, żeby przywołać kaczkę. Pojawia się też sama co 20–40 sekund w menu, lobby i podczas gry. Dymek jest bezgłośny.
 
 ## Wersja 1.1.0-alpha
 
@@ -184,7 +184,9 @@ Po 30 s pauzy gra toczy się bez brakującej paletki. Partner może się poddać
 
 **Zamiana** działa od razu. Wymieniasz z rywalem wysokość i odległość od własnej bramki. Obie paletki stoją 200 ms i ruszają z nowych pozycji. W deblu decyduje odległość w pionie od piłki najbliższej bramki rywali spośród lecących w jej stronę. Bez takiej piłki wybierany jest rywal najbliżej środka. Punkt drużyny w tej wymianie liczy się jako gol z ulti.
 
-**Kaczork** to dostępny dla wszystkich wariant zielonej kaczki z kłami, kolczastymi naramiennikami i toporem. W profilu możesz łączyć go z dodatkami i emblematami.
+**Arnold** to opalona kaczka kulturysta z czarną opaską, napiętym skrzydłem i hantlem. Zajmuje ostatnie miejsce na liście skórek.
+
+**Kaczork** to dostępny dla wszystkich oliwkowy ork z kłami, kolczastym naramiennikiem i toporem. W profilu możesz łączyć go z dodatkami i emblematami.
 
 ## Wersja 1.2.0-alpha
 

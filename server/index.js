@@ -1,7 +1,7 @@
 import { tournaments } from "./tournament/service.js";
 import { project, transitions, remember, safeEffect } from "./visibility.js";
-import { kingBoard } from "./king-records.js";
-import { connectionError, unavailable, logFailure } from "./connection.js";
+import { loadKingBoard } from "./king-records.js";
+import { connectionError, unavailable } from "./connection.js";
 import { finish, forfeit } from "./results.js";
 import { specials } from "../public/shared/specials/index.js";
 import { seat, ready, resetRoom, roster } from "./lobby.js";
@@ -530,30 +530,28 @@ export function createApp(db = memory()) {
         state.phase === "start" &&
         state.kingBoard === undefined
       ) {
-        if (!room.loadingBoard || room.loadingBoard !== state) {
+        if (room.loadingBoard !== state) {
           room.loadingBoard = state;
-          const roster = players.map(({ id, nick }) => ({ id, nick }));
-          db.kingRecords(roster.map((p) => p.id).filter(Boolean))
-            .then((rows) => {
-              state.kingBoard = kingBoard(rows, roster);
-            })
-            .catch((e) => {
-              logFailure("Błąd odczytu rekordów Króla", e);
-              state.kingBoard = null;
-            })
-            .finally(() => {
-              if (room.loadingBoard === state) delete room.loadingBoard;
-            });
+          loadKingBoard(db, players).then((board) => {
+            state.kingBoard = board;
+            if (room.loadingBoard === state) delete room.loadingBoard;
+          });
         }
-        if (state.kingBoard === undefined) continue;
+        continue;
       }
+      let kingHit = false;
       const paused =
         state.phase !== "cupWait" &&
         state.phase !== "over" &&
         (!!state.mousePaused ||
           players.some((p) => p && !p.online && !p.expired));
       if (!paused && state.phase !== "cupWait") {
-        const emit = (type, b) =>
+        const emit = (type, b) => {
+          if (
+            state.settings.mode === "king" &&
+            (type === "hit" || type === "dashHit")
+          )
+            kingHit = true;
           io.to(code).emit("fx", {
             ...safeEffect(type, b, state),
             at: Date.now(),
@@ -561,6 +559,7 @@ export function createApp(db = memory()) {
               ? Object.fromEntries(room.samples ?? [])
               : undefined,
           });
+        };
         if (!state.replay)
           players.forEach((p, i) => {
             if (p?.bot)
@@ -602,7 +601,7 @@ export function createApp(db = memory()) {
           },
         );
       const final = state.phase === "over" && state.result && !room.reportSent;
-      if (final || frame % (HZ / SEND) === 0) {
+      if (final || kingHit || frame % (HZ / SEND) === 0) {
         const missing =
           paused &&
           players
@@ -642,14 +641,15 @@ export function createApp(db = memory()) {
         if (remember(room, packet)) {
           function send(p, side) {
             if (p?.socket)
-              (final ? p.socket : p.socket.volatile).emit(
+              (final || kingHit ? p.socket : p.socket.volatile).emit(
                 "state",
                 project(packet, side),
               );
           }
           players.forEach(send);
           for (const v of room.viewers) send(v, -1);
-        } else (final ? target : target.volatile).emit("state", packet);
+        } else
+          (final || kingHit ? target : target.volatile).emit("state", packet);
       }
     }
     tickMs = +(performance.now() - start).toFixed(2);

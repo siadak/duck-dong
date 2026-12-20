@@ -84,7 +84,7 @@ export function guide(data) {
     ],
     [
       "Rekordy",
-      "Wymiana liczy odbicia obu graczy. Prędkość należy do autora uderzenia. Panel AUT pokazuje rekordy na żywo. Po meczu serwer zapisuje wyniki zalogowanych graczy, również w grze z gościem.",
+      "Wymiana liczy odbicia obu graczy. Przy wspólnym rekordzie panel pokazuje oba nicki. Prędkość należy do autora uderzenia. Panel AUT pokazuje rekordy na żywo. Po meczu serwer zapisuje wyniki zalogowanych graczy, również w grze z gościem.",
     ],
   ]);
   section("Trening", [
@@ -174,6 +174,10 @@ export function guide(data) {
     [
       "Kaczork",
       "W profilu wybierz zielonego Kaczorka z kłami, kolcami i toporem. Możesz dołożyć własny dodatek i emblemat.",
+    ],
+    [
+      "Arnold",
+      "Kaczka kulturysta z czarną opaską i hantlem. Znajdziesz ją na końcu listy skórek w profilu.",
     ],
     [
       "Statystyki",

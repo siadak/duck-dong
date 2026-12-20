@@ -15,6 +15,26 @@ export const ducks = [
   ["Imprezowa diva", "#f397d8", "#b247b5"],
   ["Złoty wojownik", "#ffcf13", "#cf7e12", "#ffffce"],
   ["Kaczork", "#6c9a3a", "#3b5f2d", "#a4bf55", "#548334", "#ff362b"],
+  ["Arnold", "#eba551", "#b46233", "#ffd389"],
+];
+// Flexing wing, dumbbell and black headband.
+export const arnold = [
+  ".......##.##....",
+  "......######....",
+  ".....#wwwwww#...",
+  "....##########..",
+  ".t..t#yyyyyyy#..",
+  "av..va#yyw##y#..",
+  "avttva#yyy##y###",
+  "avyyva#yyyyoooo#",
+  ".tyyst#yyy#zzz#.",
+  ".#wyys#yyys###..",
+  "#wwyy#wwyswwy#..",
+  "#yyys#yyysyyys#.",
+  ".#ss#sssssssss#.",
+  "..##sywwsywws#..",
+  "....#syysyys#...",
+  ".....#######....",
 ];
 export const rainbow = [
   "#fa3947",
