@@ -15,6 +15,25 @@ export function forfeit(state, leaver) {
 export async function finish(db, players, s) {
   if (s.phase !== "over" || s.saving || s.result) return;
   const [left, right] = players;
+  if (s.settings.mode === "training") {
+    s.saving = true;
+    try {
+      const key = trainingKey(left.id, left.guest);
+      await db.recordTraining(key, {
+        nick: left.nick + (left.id ? "" : " (gość)"),
+        score: s.score[0],
+        speed: s.stats.sides[0].speed,
+      });
+      const { best, rank } = await db.training(key);
+      s.result = { best, rank };
+    } catch (err) {
+      logFailure("Błąd zapisu treningu", err);
+      s.result = { error: true };
+    } finally {
+      delete s.saving;
+    }
+    return;
+  }
   const winner = s.winner ?? Number(s.score[1] > s.score[0]);
   s.winner = winner;
   if (s.settings.mode === "doubles") {
@@ -78,3 +97,4 @@ export async function finish(db, players, s) {
     s.saving = false;
   }
 }
+import { trainingKey } from "./training.js";

@@ -49,6 +49,18 @@ for (const mode of ["memory", "postgres"])
       assert.equal(await db.recordDouble(m), null);
       assert.equal((await db.doubles(first)).length, 4);
       const key = randomUUID();
+      for (const score of [8, 12, 4])
+        await db.recordTraining(key, {
+          nick: "Tester",
+          score,
+          speed: score * 9,
+        });
+      const report = await db.training(key);
+      assert.deepEqual(
+        [report.best, report.attempts, report.speed, report.history.length],
+        [12, 3, 108, 3],
+      );
+      assert.equal(report.rows.filter((r) => r.own).length, 1);
       const p = await db.register("Gracz", key, "hash");
       assert.equal(p.elo, 1000);
       assert.equal(await db.register("Gracz", key, "hash"), undefined);

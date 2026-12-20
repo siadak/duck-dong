@@ -146,12 +146,25 @@ export function createApp(db = memory()) {
         return reject("Na tym urządzeniu możesz oglądać mecze");
       const creator = !code;
       if (!code) {
+        let best = 0;
+        if (data.settings?.mode === "training") {
+          if (!user && typeof data.guest !== "string")
+            return reject("Brak identyfikatora gościa");
+          try {
+            best = (await db.training(trainingKey(user?.id, data.guest))).best;
+          } catch {
+            return reject(unavailable);
+          }
+          if (joined || !socket.connected) return;
+        }
         code = roomCode(cups.used);
         if (!code) return reject("Brak wolnych kodów pokoi");
         const state = game(data.settings),
           practice =
-            typeof data.botLevel === "string" &&
-            Object.hasOwn(BOT, data.botLevel);
+            state.settings.mode === "training" ||
+            (typeof data.botLevel === "string" &&
+              Object.hasOwn(BOT, data.botLevel));
+        if (state.settings.mode === "training") state.best = best;
         rooms.set(code, {
           chat: [],
           order: 0,
@@ -461,7 +474,11 @@ export function createApp(db = memory()) {
           if (ps.length === 4) {
             expireSeat(room, side);
             if (room.state.forfeit) void finish(db, ps, room.state);
-          } else if (forfeit(room.state, side)) void finish(db, ps, room.state);
+          } else if (
+            room.state.settings.mode !== "training" &&
+            forfeit(room.state, side)
+          )
+            void finish(db, ps, room.state);
           if (ps.every((p) => !p?.online || p.bot) && !room.viewers.size)
             closeRoom(code);
         }, RETURN);
@@ -653,3 +670,4 @@ function specialEffect(io, code, room, type, e) {
   }
   io.to(code).emit("fx", { type, ...e });
 }
+import { trainingKey } from "./training.js";

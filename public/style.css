@@ -2440,3 +2440,18 @@ section.doubles:has(#replay:not([hidden])) {
 #modes .glyph {
   image-rendering: pixelated;
 }
+#solo {
+  line-height: 2.4;
+  font-size: 12px;
+}
+#solo h3 {
+  color: #50ecd7;
+}
+#solo button {
+  margin: 18px auto 0;
+  display: block;
+  width: 70%;
+}
+#solo div {
+  font-size: 10px;
+}

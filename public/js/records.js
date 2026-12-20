@@ -1,4 +1,4 @@
-import { api, player } from "./account.js";
+import { api, player, trainingReport } from "./account.js";
 import { portrait } from "./avatar.js";
 import { HZ, BOT } from "../shared/config.js";
 function hours(ticks) {
@@ -33,6 +33,27 @@ export async function records(kind, mode = "classic") {
   }[kind];
   box.textContent = "Ładowanie…";
   try {
+    if (mode === "training") {
+      const data = await trainingReport();
+      if (request !== tabs.request) return;
+      const table = document.createElement("table");
+      function line(values, own = false) {
+        const tr = table.insertRow();
+        if (own) tr.className = "own";
+        for (const v of values) tr.insertCell().textContent = v;
+      }
+      if (kind === "history") {
+        line(["Data", "Odbicia", "km/h"]);
+        for (const r of data.history)
+          line([new Date(r.date).toLocaleString("pl-PL"), r.score, r.speed]);
+      } else {
+        line(["#", "Gracz", "Odbicia"]);
+        for (const r of kind === "best" ? data.rows.slice(0, 10) : data.rows)
+          line([r.rank, r.nick, r.score], r.own);
+      }
+      if (table.rows.length === 1) line(["Brak prób"]);
+      return box.replaceChildren(table);
+    }
     const rows = await api(
       "/" + (doubles ? (kind !== "history" ? "pairs" : "doubles") : kind),
     );
@@ -107,6 +128,11 @@ export async function records(kind, mode = "classic") {
       row(["Wygrane", d.wins]);
       row(["Najlepszy partner", d.partner]);
       row(["Gole z ulti", d.goals]);
+      const solo = await trainingReport();
+      if (request !== tabs.request) return;
+      row(["Trening · rekord", solo.best]);
+      row(["Próby", solo.attempts]);
+      row(["Maks. prędkość", solo.speed + " km/h"]);
       return box.replaceChildren(table);
     }
     if (kind === "best") {

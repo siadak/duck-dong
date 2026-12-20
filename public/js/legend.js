@@ -51,6 +51,7 @@ export function legend(root) {
   shortcut("1–4: emotki");
   const chat = shortcut("ENTER · Czat");
   return (p, bot) => {
+    entries[2].hidden = !!p.wallGame;
     chat.hidden = !!bot;
     entries[1].lastChild.textContent = p.cooldown
       ? "PPM · Dash " + p.cooldown.toFixed(1) + " s"

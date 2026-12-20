@@ -198,6 +198,14 @@ export function reflect(b, p, rival) {
 import { bounceBlock } from "./blocks.js";
 export function wallBounce(b, oldX, wall, damage = false) {
   if (!wall || wall.warn) return false;
+  if (wall.solid) {
+    const edge = wall.x - WALL_WIDTH / 2 - (b.radius ?? R);
+    if (b.vx <= 0 || oldX > edge || b.x < edge) return false;
+    b.x = edge;
+    b.vx *= -1;
+    b.fire = false;
+    return true;
+  }
   if (wall.blocks) return bounceBlock(b, wall, b.radius ?? R, damage);
   const r = b.radius ?? R,
     dir = Math.sign(b.vx);

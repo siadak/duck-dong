@@ -341,6 +341,7 @@ export function draw(s, t) {
   c.scale(1, HEIGHT / BASE_HEIGHT);
   drawField(c, s.field, t);
   c.restore();
+  if (s.wall?.solid) return wallGame(s, t);
   c.save();
   const age = t - hit?.t;
   if (age < 150) {
@@ -970,4 +971,39 @@ function teamIntro(s) {
     "white",
     465,
   );
+}
+let ballPath = [];
+function wallGame(s, t) {
+  const b = s.balls[0],
+    x = s.wall.x * scale;
+  const w = WALL_WIDTH * scale;
+  rect(x - w / 2, 0, w, HEIGHT, "#d1ceff");
+  const p = s.paddles[0];
+  rect(
+    p.x * scale - 2,
+    (p.y - LENGTH / 2) * scale,
+    4,
+    LENGTH * scale,
+    p.dash ? "white" : colors[0],
+  );
+  label("ODBICIA", 360, 66, 8, colors[0]);
+  label(s.score[0], 360, 118, 32, "white");
+  label(kmh(Math.hypot(b.vx, b.vy)) + " km/h", 360, 159, 12, colors[1]);
+  label("Rekord · " + Math.max(s.best, s.score[0]), 360, 197, 8, "white");
+  if (s.recordNotice) label("NOWY REKORD!", 360, 229, 10, colors[0]);
+  drawWallBall(s, b, "white");
+  if (s.phase === "count")
+    label(Math.ceil(s.ticks / HZ), 120, 145, 32, "white");
+}
+function drawWallBall(s, b, color) {
+  if (s.phase !== "play") ballPath = [];
+  if (!s.paused && s.phase === "play")
+    ballPath.push([b.x * scale, b.y * scale]);
+  if (ballPath.length > 10) ballPath.shift();
+  ballPath.forEach(([x, y], j) => {
+    c.globalAlpha = j / 16;
+    rect(x - 2, y - 2, 4, 4, color);
+  });
+  c.globalAlpha = 1;
+  rect(b.x * scale - 3, b.y * scale - 3, 6, 6, color);
 }

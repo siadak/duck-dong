@@ -33,6 +33,8 @@ export function resetRoom(room) {
   const { players, state } = room;
   room.reportSent = false;
   room.state = game(state.settings);
+  if (state.settings.mode === "training")
+    room.state.best = state.result?.best ?? state.best;
   players.forEach((p, i) => {
     if (!p) return;
     clearTimeout(p.timer);

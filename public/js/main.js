@@ -2,7 +2,7 @@ import { pointer } from "./pointer.js";
 import { records, summary } from "./records.js";
 import { legend } from "./legend.js";
 import { editAvatar, portrait } from "./avatar.js";
-import { account, player } from "./account.js";
+import { account, player, guestId, trainingReport } from "./account.js";
 import { NOTICE } from "../shared/config.js";
 import { InputHistory } from "./input-history.js";
 import {
@@ -225,9 +225,7 @@ socket.on("connect", () =>
     botLevel,
     spectatorOnly,
     settings: readOptions(),
-    guest: (localStorage.guestId ??= Array.from(
-      crypto.getRandomValues(new Uint32Array(4)),
-    ).join("-")),
+    guest: guestId(),
     nick: player.nick,
     session: player.id ? localStorage.session : null,
     token: sessionStorage["duck:" + code],
@@ -255,7 +253,8 @@ socket.on("joined", (data) => {
   sessionStorage["duck:" + code] = data.token;
 
   history.replaceState(null, "", "/?room=" + code);
-  $("#info").textContent = "POKÓJ " + code;
+  $("#info").textContent =
+    data.settings.mode === "training" ? "TRENING" : "POKÓJ " + code;
   setSide(side);
 });
 import { roomUI } from "./room.js";
@@ -371,7 +370,10 @@ socket.on("state", (s) => {
   $("#room").hidden = s.phase !== "waiting";
   updateChat(s, side);
   draft(s, side);
-  updateLegend({ ...own, replaying: !!s.replay }, s.bot);
+  updateLegend(
+    { ...own, wallGame: !!s.wall?.solid, replaying: !!s.replay },
+    s.bot,
+  );
   if (s.phase === "waiting") {
     showLobby(s, side);
     if (
@@ -415,6 +417,18 @@ socket.on("state", (s) => {
     else if (s.paused) message("Gracz rozłączony");
     else if (s.phase === "waiting") {
       message("");
+    } else if (s.phase === "over" && s.settings.mode === "training") {
+      const r = s.result;
+      message(
+        "Odbicia · " + s.score[0],
+        !r
+          ? "Zapisywanie…"
+          : r.error
+            ? "Błąd zapisu"
+            : "Rekord " + r.best + " · miejsce #" + r.rank,
+        r ? "Jeszcze raz" : "",
+        () => socket.emit("again"),
+      );
     } else if (s.phase === "over") {
       const result = s.result;
       const change = !result
@@ -481,6 +495,18 @@ document.addEventListener("keydown", (e) => {
     if (!e.repeat) skip();
     return;
   }
+  const state = frames.at(-1)?.s;
+  if (
+    state?.settings.mode === "training" &&
+    state.phase === "over" &&
+    state.result &&
+    ["Space", "Enter"].includes(e.code)
+  ) {
+    e.preventDefault();
+    if (!e.repeat) socket.emit("again");
+    return;
+  }
+  if (state?.wall?.solid) return;
   if (side >= 0 && e.code === "Space" && frames.at(-1)?.s.phase === "play") {
     e.preventDefault();
     if (!e.repeat && socket.connected) socket.emit("special");
@@ -768,3 +794,37 @@ function enterGame() {
 import { musicMode } from "./music-mode.js";
 import { copyCup } from "./cup.js";
 import { relativeCursor } from "../shared/cursor.js";
+async function startTraining(dialog) {
+  const box = $("#solo");
+  box.textContent = "Ładowanie…";
+  try {
+    const { best, rows } = await trainingReport();
+    box.replaceChildren();
+    const heading = document.createElement("h3");
+    heading.textContent = "Twój rekord · " + best;
+    box.append(heading, "TOP 5");
+    for (const r of rows.slice(0, 5)) {
+      const line = document.createElement("div");
+      line.textContent = r.rank + ". " + r.nick + " · " + r.score;
+      box.append(line);
+    }
+    if (!rows.length)
+      box.append(
+        document.createElement("div"),
+        "Pierwszy wynik może być Twój!",
+      );
+    const start = document.createElement("button");
+    start.textContent = "Start";
+    start.title = "Jedna próba, jedno życie. Kliknij planszę, aby zacząć.";
+    start.onclick = () => {
+      dialog.close();
+      menu.hidden = true;
+      setMode("training");
+      $("#levelLabel").hidden = true;
+      form.requestSubmit();
+    };
+    box.append(start);
+  } catch (e) {
+    box.textContent = e.message;
+  }
+}

@@ -12,6 +12,7 @@ export function memory() {
   const players = new Map(),
     sessions = new Map();
   return {
+    ...memoryTraining(),
     async recordDouble(m) {
       const change = updatePairs(m, pairs);
       doubles.unshift(
@@ -146,3 +147,4 @@ export function memory() {
 import { aggregate } from "./stats.js";
 import { allIds } from "./fields.js";
 import { updatePairs } from "./pairs.js";
+import { memoryTraining } from "./training.js";

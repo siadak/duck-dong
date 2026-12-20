@@ -251,3 +251,5 @@ export const DOUBLE_H = H * 1.3,
   TEAM_BAN_WAIT = 15 * HZ;
 export const SWAP_HOLD = 0.2,
   SWAP_FX = 300;
+export const TRAINING_MAX = (999 * MAX) / KMH_MAX,
+  RECORD_NOTICE = HZ;

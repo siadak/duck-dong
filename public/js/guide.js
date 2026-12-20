@@ -69,6 +69,16 @@ export function guide(data) {
       "Obie pary bronią swoich bramek. Każda drużyna banuje jedno ulti, każdy gracz dostaje własną moc.",
     ],
   ]);
+  section("Trening", [
+    [
+      "Jedno życie",
+      "Kliknij planszę. Odbijaj od pełnego muru na środku. Każde odbicie daje punkt i 6% prędkości do 999 km/h. Możesz używać dasha i podkręcać piłkę machnięciem.",
+    ],
+    [
+      "Wyniki",
+      "Po próbie naciśnij spację lub Enter. W rankingu liczy się najlepsza próba. Goście mają oddzielne wpisy na tym urządzeniu.",
+    ],
+  ]);
   section("Turnieje", [
     [
       "Konto",
